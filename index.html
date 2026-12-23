@@ -1,0 +1,3233 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Daily Report — ระบบรายงานประจำวันงานโครงการ (Multi-Project + Cloud DB)</title>
+
+  <!-- Google Fonts: Sarabun (ONLY 400 and 700 regular + italic to prevent faux bold) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&family=Sarabun:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+
+  <!-- Dynamic @page orientation controlled by JS -->
+  <style id="dynamic-print-page">
+    @page { size: A4 portrait; margin: 0; }
+  </style>
+
+  <style>
+    /* =====================================================================
+       DARK UI DESIGN TOKENS & RESET
+       ===================================================================== */
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --surface-3: #0f172a;
+      --border: #334155;
+      --border-soft: #1e293b;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --blue: #3b82f6;
+      --blue-hover: #2563eb;
+      --emerald: #10b981;
+      --emerald-hover: #059669;
+      --amber: #f59e0b;
+      --amber-hover: #d97706;
+      --rose: #ef4444;
+      --rose-hover: #dc2626;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 10px 30px rgba(0,0,0,0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Noto Sans Thai", "Sarabun", system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: #60a5fa; text-decoration: none; }
+    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* =====================================================================
+       LAYOUT SHELL
+       ===================================================================== */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+    }
+    .header-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(59,130,246,0.35);
+      flex-shrink: 0;
+    }
+    .brand-title { font-weight: 700; font-size: 15px; line-height: 1.2; color: #fff; }
+    .brand-sub { font-size: 11px; color: var(--text-muted); }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .project-switcher {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-weight: 600;
+      font-size: 13px;
+      max-width: 300px;
+      min-width: 190px;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    /* Sync status pill */
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .sync-pill:hover { border-color: #60a5fa; }
+    .sync-pill.offline { color: #cbd5e1; border-color: #475569; }
+    .sync-pill.online { color: #6ee7b7; border-color: rgba(16,185,129,0.5); background: rgba(16,185,129,0.12); }
+    .sync-pill.syncing { color: #fde68a; border-color: rgba(245,158,11,0.5); background: rgba(245,158,11,0.12); }
+    .sync-pill.error { color: #fca5a5; border-color: rgba(239,68,68,0.5); background: rgba(239,68,68,0.14); }
+    .sync-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .sync-pill.offline .sync-dot { background: #94a3b8; }
+    .sync-pill.online .sync-dot { background: #10b981; }
+    .sync-pill.syncing .sync-dot { background: #f59e0b; animation: pulse 1s infinite; }
+    .sync-pill.error .sync-dot { background: #ef4444; }
+    @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+
+    /* Tabs Nav */
+    .tabs-bar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 16px;
+      overflow-x: auto;
+    }
+    .tabs-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      gap: 4px;
+    }
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 12px 14px;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { color: #fff; background: rgba(59,130,246,0.06); }
+    .tab-btn.active { color: #60a5fa; border-bottom-color: var(--blue); }
+
+    .main-container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px 16px 60px 16px;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* =====================================================================
+       UI COMPONENTS (Cards, Buttons, Inputs, Badges, Tables)
+       ===================================================================== */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .card-title { font-size: 15px; font-weight: 700; color: #fff; margin: 0; }
+    .card-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    .grid { display: grid; gap: 12px; }
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .grid-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    @media (max-width: 1024px) {
+      .grid-5, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .grid-5, .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .kpi-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .kpi-label { font-size: 12px; color: var(--text-muted); }
+    .kpi-value { font-size: 24px; font-weight: 700; color: #fff; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi-note { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+    .kpi-blue { border-left: 3px solid var(--blue); }
+    .kpi-emerald { border-left: 3px solid var(--emerald); }
+    .kpi-amber { border-left: 3px solid var(--amber); }
+    .kpi-rose { border-left: 3px solid var(--rose); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #334155; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-xs { padding: 3px 8px; font-size: 11px; }
+    .btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .btn-primary:hover { background: var(--blue-hover); }
+    .btn-success { background: var(--emerald); border-color: var(--emerald); color: #022c22; }
+    .btn-success:hover { background: var(--emerald-hover); color: #fff; }
+    .btn-warning { background: var(--amber); border-color: var(--amber); color: #1e1b08; }
+    .btn-warning:hover { background: var(--amber-hover); color: #fff; }
+    .btn-danger { background: rgba(239,68,68,0.16); border-color: rgba(239,68,68,0.5); color: #fca5a5; }
+    .btn-danger:hover { background: var(--rose); color: #fff; }
+    .btn-ghost { background: transparent; border-color: transparent; color: var(--text-muted); }
+    .btn-ghost:hover { background: var(--surface-2); color: #fff; }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .input, .select, .textarea {
+      width: 100%;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      color: #fff;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--blue); }
+    .textarea { resize: vertical; min-height: 70px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-blue { background: rgba(59,130,246,0.18); color: #93c5fd; border: 1px solid rgba(59,130,246,0.35); }
+    .badge-emerald { background: rgba(16,185,129,0.18); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.35); }
+    .badge-amber { background: rgba(245,158,11,0.18); color: #fcd34d; border: 1px solid rgba(245,158,11,0.35); }
+    .badge-rose { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
+    .badge-slate { background: rgba(148,163,184,0.16); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.3); }
+
+    .chip-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-3);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .chip:hover { border-color: #60a5fa; color: #fff; }
+    .chip.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .chip.active-emerald { background: var(--emerald); border-color: var(--emerald); color: #022c22; }
+    .chip.active-amber { background: var(--amber); border-color: var(--amber); color: #1f1702; }
+    .chip.active-rose { background: var(--rose); border-color: var(--rose); color: #fff; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .data-table th {
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-weight: 700;
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .data-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-soft);
+      vertical-align: middle;
+    }
+    .data-table tr:hover td { background: rgba(59,130,246,0.05); }
+    .data-table tr:last-child td { border-bottom: none; }
+
+    .counter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+    }
+    .counter-ctrl { display: flex; align-items: center; gap: 6px; }
+    .counter-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .counter-btn:hover { background: var(--blue); border-color: var(--blue); }
+
+    .flex-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .mt-2 { margin-top: 8px; }
+    .mt-3 { margin-top: 12px; }
+    .mt-4 { margin-top: 16px; }
+    .mb-2 { margin-bottom: 8px; }
+    .mb-3 { margin-bottom: 12px; }
+    .text-muted { color: var(--text-muted); }
+    .text-sm { font-size: 12px; }
+    .text-xs { font-size: 11px; }
+    .font-bold { font-weight: 700; }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+
+    /* Calendar Grid */
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .cal-head { text-align: center; font-size: 11px; font-weight: 700; color: var(--text-muted); padding: 4px; }
+    .cal-cell {
+      min-height: 76px;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 0.15s;
+    }
+    .cal-cell:hover { border-color: var(--blue); }
+    .cal-cell.empty { opacity: 0.25; cursor: default; }
+    .cal-day-num { font-size: 12px; font-weight: 700; }
+    .cal-cell.work { border-color: rgba(16,185,129,0.5); background: rgba(16,185,129,0.08); }
+    .cal-cell.holiday { border-color: rgba(245,158,11,0.5); background: rgba(245,158,11,0.08); }
+    .cal-cell.rain { border-color: rgba(239,68,68,0.5); background: rgba(239,68,68,0.08); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 680px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .modal-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface-2);
+    }
+    .modal-title { font-weight: 700; font-size: 15px; color: #fff; }
+    .modal-body { padding: 16px; overflow-y: auto; flex: 1; }
+    .modal-foot {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Toasts (bottom-right) */
+    #toast-container {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 380px;
+      pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+      background: #1e293b;
+      border: 1px solid #475569;
+      box-shadow: var(--shadow);
+      animation: slideIn 0.2s ease-out;
+    }
+    .toast.success { background: #065f46; border-color: #10b981; }
+    .toast.error { background: #7f1d1d; border-color: #ef4444; }
+    .toast.warning { background: #78350f; border-color: #f59e0b; }
+    .toast.info { background: #1e3a8a; border-color: #3b82f6; }
+    @keyframes slideIn { from { transform: translateY(12px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    /* =====================================================================
+       PURE WHITE A4 PRINT AREA (STRICTLY SEPARATED FROM DARK UI)
+       ===================================================================== */
+    .print-stage {
+      background: #1e293b;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      overflow: auto;
+    }
+    .print-zoom-wrap {
+      transform-origin: top center;
+      transition: transform 0.15s;
+    }
+    .print-area {
+      font-family: "TH Sarabun New", "TH SarabunPSK", "Sarabun", "Tahoma", sans-serif;
+      font-size: 16pt;
+      line-height: 1.3;
+      color: #000;
+      background: #fff;
+      font-variant-numeric: tabular-nums;
+      word-break: normal;
+      overflow-wrap: break-word;
+    }
+    .print-area * {
+      font-family: "TH Sarabun New", "TH SarabunPSK", "Sarabun", "Tahoma", sans-serif;
+      color: #000;
+    }
+    .a4-sheet {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto 18px auto;
+      padding: 25mm 20mm 20mm 30mm;
+      background: #fff;
+      box-shadow: 0 12px 35px rgba(0,0,0,0.45);
+      position: relative;
+    }
+    .a4-sheet.landscape {
+      width: 297mm;
+      min-height: 210mm;
+      padding: 12mm 14mm;
+    }
+    .a4-sheet.compact-report {
+      padding: 12mm;
+      font-size: 11.5pt;
+      line-height: 1.25;
+    }
+    .a4-sheet.cover-sheet {
+      border: 3pt double #000;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: center;
+    }
+    .print-area table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    .print-area th, .print-area td {
+      border: 0.75pt solid #000;
+      padding: 3pt 5pt;
+      vertical-align: top;
+      overflow: visible;
+    }
+    .print-area th {
+      background: #f1f5f9 !important;
+      font-weight: 700 !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .print-area .cell-work { background: #dcfce7 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .print-area .cell-holiday { background: #fef3c7 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .print-area .cell-rain { background: #fee2e2 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .print-area .cell-muted { background: #e2e8f0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .print-area .signature-block {
+      break-inside: avoid;
+      page-break-inside: avoid;
+      margin-top: 14pt;
+    }
+    .print-area .sig-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120pt, 1fr));
+      gap: 10pt;
+      text-align: center;
+    }
+    .print-area .sig-line { margin-top: 26pt; margin-bottom: 2pt; }
+    .print-area .page-break {
+      break-before: page;
+      page-break-before: always;
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        color: #000 !important;
+        width: auto !important;
+        height: auto !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .main-container, .tab-panel, #tab-print, .print-stage, .print-zoom-wrap {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        max-width: none !important;
+        width: 100% !important;
+        background: #fff !important;
+        border: none !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
+        transform: none !important;
+      }
+      .a4-sheet {
+        margin: 0 !important;
+        box-shadow: none !important;
+        width: 100% !important;
+        min-height: auto !important;
+      }
+      .print-area table { width: 100% !important; border-collapse: collapse !important; table-layout: fixed; }
+      .print-area th, .print-area td {
+        border: 0.75pt solid #000 !important;
+        padding: 3pt 5pt !important;
+        vertical-align: top;
+        overflow: visible !important;
+      }
+      .print-area th, .print-area strong, .print-area b { font-weight: 700 !important; }
+      .print-area thead { display: table-header-group; }
+      .print-area tfoot { display: table-row-group; }
+      .print-area tr, .print-area img, .print-area .signature-block {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      .print-area .page-break {
+        break-before: page !important;
+        page-break-before: always !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header Bar -->
+  <header class="app-header no-print">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
+        </div>
+        <div>
+          <div class="brand-title">Smart Daily Report</div>
+          <div class="brand-sub">ระบบรายงานประจำวันงานโครงการ (Multi-Project + Google Sheets DB)</div>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <select id="header-project-select" class="project-switcher" title="สลับโครงการ" onchange="handleProjectSwitch(this.value)"></select>
+        <div id="sync-status-pill" class="sync-pill offline" onclick="handleSyncPillClick()" title="คลิกเพื่อตรวจสอบหรือซิงก์ใหม่">
+          <span class="sync-dot"></span>
+          <span id="sync-status-text">โหมดออฟไลน์ (Local Only)</span>
+        </div>
+        <button class="btn btn-sm" id="btn-header-pull" onclick="cloudPullAll()" title="ดึงข้อมูลล่าสุดจาก Google Sheets">↓ ดึงล่าสุด</button>
+        <button class="btn btn-sm btn-primary" id="btn-header-push" onclick="cloudPushPendingOrAll()" title="ส่งข้อมูลขึ้น Google Sheets">↑ ส่งขึ้นชีต</button>
+        <button class="btn btn-sm" onclick="switchTab('settings')" title="ตั้งค่าฐานข้อมูลและโครงการ">⚙ ตั้งค่า</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 6-Tab Navigation -->
+  <nav class="tabs-bar no-print">
+    <div class="tabs-inner">
+      <button class="tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">📊 1. ภาพรวม</button>
+      <button class="tab-btn" data-tab="entry" onclick="switchTab('entry')">✍️ 2. บันทึกรายวัน</button>
+      <button class="tab-btn" data-tab="records" onclick="switchTab('records')">📋 3. รายการ & ตารางคุม</button>
+      <button class="tab-btn" data-tab="print" onclick="switchTab('print')">🖨️ 4. ศูนย์พิมพ์รายงาน A4</button>
+      <button class="tab-btn" data-tab="catalog" onclick="switchTab('catalog')">📚 5. คลังข้อมูล & เทมเพลต</button>
+      <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')">🗄️ 6. จัดการโครงการ & ฐานข้อมูล</button>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="main-container">
+    <section id="tab-dashboard" class="tab-panel active"></section>
+    <section id="tab-entry" class="tab-panel"></section>
+    <section id="tab-records" class="tab-panel"></section>
+    <section id="tab-print" class="tab-panel"></section>
+    <section id="tab-catalog" class="tab-panel"></section>
+    <section id="tab-settings" class="tab-panel"></section>
+  </main>
+
+  <!-- Global Modal -->
+  <div id="modal-backdrop" class="modal-backdrop no-print" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box" id="modal-box">
+      <div class="modal-head">
+        <div class="modal-title" id="modal-title">หัวข้อ</div>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-foot" id="modal-foot"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="no-print"></div>
+
+  <script>
+    // =========================================================================
+    // GOOGLE APPS SCRIPT (GOOGLE SHEETS CLOUD DB) DEFAULT CONFIGURATION
+    // =========================================================================
+    const DEFAULT_GAS_URL = ""; // ผู้ใช้วาง Web App URL (/exec) จาก Google Apps Script ตรงนี้ได้ หรือตั้งค่าผ่านหน้าเว็บได้เลย
+    const DEFAULT_API_KEY = ""; // รหัสผ่าน API (ถ้าตั้งไว้ใน Script Properties: API_KEY)
+
+    const STORAGE_DATA_KEY = "sdr_cloud_db_v1";
+    const STORAGE_CONFIG_KEY = "sdr_cloud_config_v1";
+    const STORAGE_QUEUE_KEY = "sdr_cloud_queue_v1";
+
+    // =========================================================================
+    // DATE, NUMBER & SECURITY UTILITIES (ALL DATES STORED AS DD/MM/YYYY)
+    // =========================================================================
+    const THAI_MONTHS = ["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
+    const THAI_MONTHS_SHORT = ["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+    const THAI_DAYS = ["อา.","จ.","อ.","พ.","พฤ.","ศ.","ส."];
+    const THAI_DIGITS = ["๐","๑","๒","๓","๔","๕","๖","๗","๘","๙"];
+
+    const DAY_TYPES = ["วันทำงาน", "วันหยุดประจำสัปดาห์", "วันหยุดนักขัตฤกษ์", "หยุดฝนตก", "หยุดสั่งการ"];
+    const WEATHER_OPTIONS = ["แจ่มใส", "มีเมฆมาก", "อากาศครึ้ม", "ฝนตกปรอยๆ", "ฝนตกหนัก", "ลมแรง"];
+    const CATALOG_TYPES = [
+      { key: "work", label: "รายการงาน" },
+      { key: "labor", label: "ตำแหน่งแรงงาน" },
+      { key: "equipment", label: "เครื่องจักร/อุปกรณ์" },
+      { key: "material", label: "วัสดุก่อสร้าง" },
+      { key: "issue", label: "ปัญหา/อุปสรรค" }
+    ];
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function toThaiDigits(str) {
+      return String(str ?? "").replace(/\d/g, d => THAI_DIGITS[d]);
+    }
+    function fmtNum(val, useThai = false) {
+      const s = String(val ?? "");
+      return useThai ? toThaiDigits(s) : s;
+    }
+    function fmtCurrency(val, useThai = false) {
+      const n = Number(String(val ?? "0").replace(/,/g, "")) || 0;
+      const s = n.toLocaleString("th-TH", { maximumFractionDigits: 2 });
+      return useThai ? toThaiDigits(s) : s;
+    }
+
+    // Pad helper
+    function pad2(n) { return String(n).padStart(2, "0"); }
+
+    // Input YYYY-MM-DD <-> Storage DD/MM/YYYY
+    function ymdToDmy(ymd) {
+      if (!ymd) return "";
+      const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(ymd).trim());
+      if (!m) return String(ymd);
+      return `${m[3]}/${m[2]}/${m[1]}`;
+    }
+    function dmyToYmd(dmy) {
+      if (!dmy) return "";
+      const s = String(dmy).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+      const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
+      if (!m) return "";
+      return `${m[3]}-${pad2(m[2])}-${pad2(m[1])}`;
+    }
+    function dmyToCompact(dmy) {
+      const ymd = dmyToYmd(dmy);
+      return ymd ? ymd.replace(/-/g, "") : "";
+    }
+    function parseDmy(dmy) {
+      const ymd = dmyToYmd(dmy);
+      if (!ymd) return null;
+      const [y, m, d] = ymd.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+    function dateToDmy(dt) {
+      return `${pad2(dt.getDate())}/${pad2(dt.getMonth() + 1)}/${dt.getFullYear()}`;
+    }
+    function todayDmy() { return dateToDmy(new Date()); }
+    function nowTimestampDmy() {
+      const d = new Date();
+      return `${dateToDmy(d)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    }
+    function addDaysDmy(dmy, days) {
+      const dt = parseDmy(dmy);
+      if (!dt) return "";
+      dt.setDate(dt.getDate() + Number(days || 0));
+      return dateToDmy(dt);
+    }
+    function diffDaysInclusiveDmy(startDmy, endDmy) {
+      const s = parseDmy(startDmy);
+      const e = parseDmy(endDmy);
+      if (!s || !e || e < s) return 0;
+      return Math.round((e - s) / 86400000) + 1;
+    }
+    function calcDayNo(project, reportDmy) {
+      if (!project || !project.startDate || !reportDmy) return 1;
+      const s = parseDmy(project.startDate);
+      const r = parseDmy(reportDmy);
+      if (!s || !r) return 1;
+      return Math.round((r - s) / 86400000) + 1;
+    }
+    function getMonthKeyFromDmy(dmy) {
+      const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(dmy || "").trim());
+      if (!m) return "";
+      return `${m[3]}-${pad2(m[2])}`; // YYYY-MM for easy sorting
+    }
+    function formatMonthLabel(monthKey, buddhist = false, useThai = false) {
+      const m = /^(\d{4})-(\d{2})$/.exec(String(monthKey || ""));
+      if (!m) return "-";
+      const y = buddhist ? Number(m[1]) + 543 : Number(m[1]);
+      const txt = `${THAI_MONTHS[Number(m[2]) - 1]} ${y}`;
+      return useThai ? toThaiDigits(txt) : txt;
+    }
+    function formatDatePrint(dmy, buddhist = true, useThai = false, longMonth = false) {
+      const dt = parseDmy(dmy);
+      if (!dt) return "-";
+      const y = buddhist ? dt.getFullYear() + 543 : dt.getFullYear();
+      const s = longMonth
+        ? `${dt.getDate()} ${THAI_MONTHS[dt.getMonth()]} ${y}`
+        : `${pad2(dt.getDate())}/${pad2(dt.getMonth() + 1)}/${y}`;
+      return useThai ? toThaiDigits(s) : s;
+    }
+    function generateId(prefix) {
+      return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    }
+    function makeReportId(projectId, dmy) {
+      return `${projectId}_${dmyToCompact(dmy)}`;
+    }
+    function getProjectEffectiveEndDmy(project) {
+      const eot = Number(project?.eotDays || 0);
+      return eot > 0 ? addDaysDmy(project.endDate, eot) : project.endDate;
+    }
+    function getProjectTotalDays(project) {
+      const base = Number(project?.durationDays || 0) || diffDaysInclusiveDmy(project?.startDate, project?.endDate);
+      return base + Number(project?.eotDays || 0);
+    }
+
+    // Preset Thai public holidays 2026 & 2027 (DD/MM/YYYY)
+    const THAI_PUBLIC_HOLIDAYS = [
+      { date: "01/01/2026", name: "วันขึ้นปีใหม่" },
+      { date: "03/03/2026", name: "วันมาฆบูชา" },
+      { date: "06/04/2026", name: "วันจักรี" },
+      { date: "13/04/2026", name: "วันสงกรานต์" },
+      { date: "14/04/2026", name: "วันสงกรานต์" },
+      { date: "15/04/2026", name: "วันสงกรานต์" },
+      { date: "01/05/2026", name: "วันแรงงานแห่งชาติ" },
+      { date: "04/05/2026", name: "วันฉัตรมงคล" },
+      { date: "31/05/2026", name: "วันวิสาขบูชา" },
+      { date: "03/06/2026", name: "วันเฉลิมพระชนมพรรษาพระราชินี" },
+      { date: "28/07/2026", name: "วันเฉลิมพระชนมพรรษา ร.10" },
+      { date: "29/07/2026", name: "วันอาสาฬหบูชา" },
+      { date: "12/08/2026", name: "วันแม่แห่งชาติ" },
+      { date: "13/10/2026", name: "วันนวมินทรมหาราช" },
+      { date: "23/10/2026", name: "วันปิยมหาราช" },
+      { date: "05/12/2026", name: "วันพ่อแห่งชาติ" },
+      { date: "10/12/2026", name: "วันรัฐธรรมนูญ" },
+      { date: "31/12/2026", name: "วันสิ้นปี" },
+      { date: "01/01/2027", name: "วันขึ้นปีใหม่" },
+      { date: "21/02/2027", name: "วันมาฆบูชา" },
+      { date: "06/04/2027", name: "วันจักรี" },
+      { date: "13/04/2027", name: "วันสงกรานต์" },
+      { date: "14/04/2027", name: "วันสงกรานต์" },
+      { date: "15/04/2027", name: "วันสงกรานต์" },
+      { date: "01/05/2027", name: "วันแรงงานแห่งชาติ" },
+      { date: "04/05/2027", name: "วันฉัตรมงคล" },
+      { date: "20/05/2027", name: "วันวิสาขบูชา" },
+      { date: "03/06/2027", name: "วันเฉลิมพระชนมพรรษาพระราชินี" },
+      { date: "28/07/2027", name: "วันเฉลิมพระชนมพรรษา ร.10" },
+      { date: "12/08/2027", name: "วันแม่แห่งชาติ" },
+      { date: "13/10/2027", name: "วันนวมินทรมหาราช" },
+      { date: "23/10/2027", name: "วันปิยมหาราช" },
+      { date: "05/12/2027", name: "วันพ่อแห่งชาติ" },
+      { date: "10/12/2027", name: "วันรัฐธรรมนูญ" },
+      { date: "31/12/2027", name: "วันสิ้นปี" }
+    ];
+
+    // =========================================================================
+    // DEFAULT SEED DATA (2 REALISTIC SAMPLE PROJECTS)
+    // =========================================================================
+    function buildSeedData() {
+      const now = nowTimestampDmy();
+      const projects = [
+        {
+          id: "PRJ-001",
+          name: "โครงการปรับปรุงระบบไฟฟ้าและแสงสว่างอาคาร",
+          owner: "กรมท่าอากาศยาน / หน่วยงานเจ้าของโครงการ",
+          contractor: "บริษัท พาวเวอร์เทค เอ็นจิเนียริ่ง จำกัด",
+          contractNo: "สญ.12/2569",
+          contractValue: 4850000,
+          startDate: "01/12/2026",
+          endDate: "29/05/2027",
+          durationDays: 180,
+          eotDays: 0,
+          location: "อาคารผู้โดยสารและอาคารสนับสนุน",
+          logoDataUrl: "",
+          signers: [
+            { role: "ผู้ควบคุมงาน", name: "นายสมศักดิ์ รักงาน", position: "วิศวกรไฟฟ้าชำนาญการ" },
+            { role: "ผู้ควบคุมงาน", name: "นายประวิทย์ ใจซื่อ", position: "นายช่างไฟฟ้า" },
+            { role: "ตัวแทนผู้รับจ้าง", name: "นายอนุชา พัฒนากิจ", position: "ผู้จัดการโครงการ" }
+          ],
+          settings: { thaiDigits: false, buddhistYearPrint: true },
+          updatedAt: now
+        },
+        {
+          id: "PRJ-002",
+          name: "โครงการก่อสร้างถนนคอนกรีตเสริมเหล็กและรางระบายน้ำ",
+          owner: "เทศบาล / องค์กรปกครองส่วนท้องถิ่น",
+          contractor: "ห้างหุ้นส่วนจำกัด โยธาไทยการช่าง",
+          contractNo: "สญ.45/2569",
+          contractValue: 7200000,
+          startDate: "10/12/2026",
+          endDate: "08/04/2027",
+          durationDays: 120,
+          eotDays: 15,
+          location: "ซอยพัฒนา 1 ระยะทาง 850 เมตร",
+          logoDataUrl: "",
+          signers: [
+            { role: "ผู้ควบคุมงาน", name: "นายเกรียงไกร มั่นคง", position: "วิศวกรโยธา" },
+            { role: "ตัวแทนผู้รับจ้าง", name: "นายธนพล สร้างสรรค์", position: "วิศวกรโครงการ" }
+          ],
+          settings: { thaiDigits: false, buddhistYearPrint: true },
+          updatedAt: now
+        }
+      ];
+
+      const reports = [
+        {
+          id: "PRJ-001_20261201", projectId: "PRJ-001", date: "01/12/2026", dayNo: 1,
+          dayType: "วันทำงาน", weatherMorning: "แจ่มใส", weatherAfternoon: "แจ่มใส", rainMm: 0,
+          workSummary: "ประชุมชี้แจงแผนงานและวางแนวติดตั้งท่อร้อยสายไฟชั้น 1",
+          workItems: [{ category: "งานเตรียมการ", detail: "สำรวจพื้นที่และตัดไฟโซน A (LOTO)", qty: "1", unit: "โซน", pct: "100" }],
+          labor: [{ role: "วิศวกรไฟฟ้า", count: 1 }, { role: "ช่างไฟฟ้า", count: 4 }, { role: "ผู้ช่วยช่าง", count: 2 }],
+          equipment: [{ name: "ชุดเครื่องมือช่างไฟ", count: 2, status: "ใช้งานปกติ" }],
+          materials: "ท่อ EMT ขนาด 1 นิ้ว จำนวน 40 เส้น",
+          issues: "", orders: "ให้ตรวจสอบความปลอดภัยก่อนทำงานบนที่สูงทุกครั้ง",
+          progressActual: 1.5, progressPlan: 1.0, recordedBy: "นายสมศักดิ์ รักงาน", updatedAt: now
+        },
+        {
+          id: "PRJ-001_20261202", projectId: "PRJ-001", date: "02/12/2026", dayNo: 2,
+          dayType: "วันทำงาน", weatherMorning: "แจ่มใส", weatherAfternoon: "มีเมฆมาก", rainMm: 0,
+          workSummary: "ติดตั้งราง Cable Tray และเดินท่อร้อยสายไฟ EMT โซน A",
+          workItems: [{ category: "งานท่อร้อยสาย", detail: "ติดตั้ง Cable Tray กว้าง 200 มม.", qty: "45", unit: "ม.", pct: "40" }],
+          labor: [{ role: "วิศวกรไฟฟ้า", count: 1 }, { role: "ช่างไฟฟ้า", count: 5 }, { role: "ผู้ช่วยช่าง", count: 3 }],
+          equipment: [{ name: "รถกระเช้า (Scissor Lift)", count: 1, status: "ใช้งานปกติ" }, { name: "สว่านโรตารี่", count: 2, status: "ใช้งานปกติ" }],
+          materials: "ราง Cable Tray 200 มม. และพุ๊กเหล็ก",
+          issues: "", orders: "",
+          progressActual: 3.2, progressPlan: 2.5, recordedBy: "นายสมศักดิ์ รักงาน", updatedAt: now
+        },
+        {
+          id: "PRJ-001_20261203", projectId: "PRJ-001", date: "03/12/2026", dayNo: 3,
+          dayType: "วันทำงาน", weatherMorning: "แจ่มใส", weatherAfternoon: "ฝนตกปรอยๆ", rainMm: 4,
+          workSummary: "ลากสายไฟป้อนเมน (Feeder) และติดตั้งซัพพอร์ตโคมไฟ",
+          workItems: [{ category: "งานลากสายไฟ", detail: "ดึงสายไฟ THW-A และ NYY", qty: "120", unit: "ม.", pct: "55" }],
+          labor: [{ role: "ช่างไฟฟ้า", count: 5 }, { role: "ผู้ช่วยช่าง", count: 3 }],
+          equipment: [{ name: "รถกระเช้า (Scissor Lift)", count: 1, status: "ใช้งานปกติ" }],
+          materials: "สายไฟ NYY 4x16 sq.mm.",
+          issues: "ฝนตกปรอยๆ ช่วงบ่ายบริเวณทางเชื่อมอาคาร", orders: "",
+          progressActual: 5.0, progressPlan: 4.0, recordedBy: "นายสมศักดิ์ รักงาน", updatedAt: now
+        },
+        {
+          id: "PRJ-001_20261205", projectId: "PRJ-001", date: "05/12/2026", dayNo: 5,
+          dayType: "วันหยุดนักขัตฤกษ์", weatherMorning: "แจ่มใส", weatherAfternoon: "แจ่มใส", rainMm: 0,
+          workSummary: "วันหยุดนักขัตฤกษ์ (วันพ่อแห่งชาติ)",
+          workItems: [], labor: [], equipment: [], materials: "", issues: "", orders: "",
+          progressActual: 5.0, progressPlan: 4.5, recordedBy: "นายสมศักดิ์ รักงาน", updatedAt: now
+        },
+        {
+          id: "PRJ-001_20261206", projectId: "PRJ-001", date: "06/12/2026", dayNo: 6,
+          dayType: "วันหยุดประจำสัปดาห์", weatherMorning: "แจ่มใส", weatherAfternoon: "มีเมฆมาก", rainMm: 0,
+          workSummary: "วันหยุดประจำสัปดาห์ (วันอาทิตย์)",
+          workItems: [], labor: [], equipment: [], materials: "", issues: "", orders: "",
+          progressActual: 5.0, progressPlan: 4.5, recordedBy: "นายสมศักดิ์ รักงาน", updatedAt: now
+        },
+        {
+          id: "PRJ-001_20261207", projectId: "PRJ-001", date: "07/12/2026", dayNo: 7,
+          dayType: "วันทำงาน", weatherMorning: "แจ่มใส", weatherAfternoon: "แจ่มใส", rainMm: 0,
+          workSummary: "ติดตั้งโคมไฟ LED Highbay โซน A และทดสอบเปิด-ปิด",
+          workItems: [{ category: "งานติดตั้งโคมไฟ", detail: "ติดตั้งโคมไฟ LED Highbay 150W", qty: "18", unit: "ชุด", pct: "60" }],
+          labor: [{ role: "วิศวกรไฟฟ้า", count: 1 }, { role: "ช่างไฟฟ้า", count: 4 }, { role: "ผู้ช่วยช่าง", count: 2 }],
+          equipment: [{ name: "รถกระเช้า (Scissor Lift)", count: 1, status: "ใช้งานปกติ" }, { name: "เครื่องวัด Megger", count: 1, status: "ใช้งานปกติ" }],
+          materials: "โคมไฟ LED Highbay 150W จำนวน 18 ชุด",
+          issues: "", orders: "ให้ถ่ายรูปแสงสว่างก่อน-หลังติดตั้ง",
+          progressActual: 7.4, progressPlan: 6.5, recordedBy: "นายสมศักดิ์ รักงาน", updatedAt: now
+        },
+        // PRJ-002
+        {
+          id: "PRJ-002_20261210", projectId: "PRJ-002", date: "10/12/2026", dayNo: 1,
+          dayType: "วันหยุดนักขัตฤกษ์", weatherMorning: "แจ่มใส", weatherAfternoon: "แจ่มใส", rainMm: 0,
+          workSummary: "วันหยุดนักขัตฤกษ์ (วันรัฐธรรมนูญ)",
+          workItems: [], labor: [], equipment: [], materials: "", issues: "", orders: "",
+          progressActual: 0, progressPlan: 0, recordedBy: "นายเกรียงไกร มั่นคง", updatedAt: now
+        },
+        {
+          id: "PRJ-002_20261211", projectId: "PRJ-002", date: "11/12/2026", dayNo: 2,
+          dayType: "วันทำงาน", weatherMorning: "แจ่มใส", weatherAfternoon: "แจ่มใส", rainMm: 0,
+          workSummary: "วางผังแนวถนนและติดตั้งป้ายเตือนจราจร",
+          workItems: [{ category: "งานเตรียมการ", detail: "สำรวจระดับและปักหลักเขตทาง", qty: "850", unit: "ม.", pct: "100" }],
+          labor: [{ role: "วิศวกรโยธา", count: 1 }, { role: "ช่างสำรวจ", count: 2 }, { role: "คนงาน", count: 4 }],
+          equipment: [{ name: "กล้องระดับ", count: 1, status: "ใช้งานปกติ" }],
+          materials: "กรวยจราจรและป้ายเตือนงานก่อสร้าง",
+          issues: "", orders: "",
+          progressActual: 2.0, progressPlan: 1.8, recordedBy: "นายเกรียงไกร มั่นคง", updatedAt: now
+        },
+        {
+          id: "PRJ-002_20261212", projectId: "PRJ-002", date: "12/12/2026", dayNo: 3,
+          dayType: "วันทำงาน", weatherMorning: "แจ่มใส", weatherAfternoon: "มีเมฆมาก", rainMm: 0,
+          workSummary: "ขุดดินเปิดหน้างานรางระบายน้ำและขนย้ายดินออกนอกพื้นที่",
+          workItems: [{ category: "งานระบายน้ำ", detail: "ขุดร่องวางท่อ ค.ส.ล. Ø 0.60 ม.", qty: "120", unit: "ม.", pct: "25" }],
+          labor: [{ role: "วิศวกรโยธา", count: 1 }, { role: "คนงาน", count: 8 }],
+          equipment: [{ name: "รถแบ็คโฮ", count: 1, status: "ใช้งานปกติ" }, { name: "รถบรรทุกดัมพ์", count: 2, status: "ใช้งานปกติ" }],
+          materials: "ทรายหยาบรองก้นท่อ",
+          issues: "", orders: "",
+          progressActual: 4.5, progressPlan: 3.5, recordedBy: "นายเกรียงไกร มั่นคง", updatedAt: now
+        },
+        {
+          id: "PRJ-002_20261213", projectId: "PRJ-002", date: "13/12/2026", dayNo: 4,
+          dayType: "หยุดฝนตก", weatherMorning: "ฝนตกหนัก", weatherAfternoon: "ฝนตกปรอยๆ", rainMm: 48,
+          workSummary: "หยุดปฏิบัติงานเนื่องจากฝนตกหนักมีน้ำท่วมขังบริเวณร่องขุด",
+          workItems: [], labor: [], equipment: [],
+          materials: "", issues: "น้ำท่วมขังแนวร่องวางท่อ ต้องสูบน้ำออกในวันถัดไป", orders: "จัดเตรียมเครื่องสูบน้ำ",
+          progressActual: 4.5, progressPlan: 4.5, recordedBy: "นายเกรียงไกร มั่นคง", updatedAt: now
+        },
+        {
+          id: "PRJ-002_20261214", projectId: "PRJ-002", date: "14/12/2026", dayNo: 5,
+          dayType: "วันทำงาน", weatherMorning: "มีเมฆมาก", weatherAfternoon: "แจ่มใส", rainMm: 0,
+          workSummary: "สูบน้ำออก วางท่อระบายน้ำ ค.ส.ล. และยาแนวรอยต่อ",
+          workItems: [{ category: "งานระบายน้ำ", detail: "วางท่อ ค.ส.ล. Ø 0.60 ม.", qty: "60", unit: "ม.", pct: "50" }],
+          labor: [{ role: "วิศวกรโยธา", count: 1 }, { role: "ช่างปูน", count: 3 }, { role: "คนงาน", count: 6 }],
+          equipment: [{ name: "รถแบ็คโฮ", count: 1, status: "ใช้งานปกติ" }, { name: "เครื่องสูบน้ำ", count: 1, status: "ใช้งานปกติ" }],
+          materials: "ท่อ ค.ส.ล. Ø 0.60 ม. 60 ท่อน",
+          issues: "", orders: "",
+          progressActual: 6.8, progressPlan: 6.0, recordedBy: "นายเกรียงไกร มั่นคง", updatedAt: now
+        }
+      ];
+
+      const catalogs = [
+        { id: "CAT-01", projectId: "ALL", type: "work", category: "งานเตรียมการ", label: "สำรวจพื้นที่และวางผัง", unit: "โซน", updatedAt: now },
+        { id: "CAT-02", projectId: "ALL", type: "work", category: "งานเตรียมการ", label: "ติดตั้งป้ายเตือนและรั้วกั้นเขต", unit: "ชุด", updatedAt: now },
+        { id: "CAT-03", projectId: "PRJ-001", type: "work", category: "งานท่อร้อยสาย", label: "ติดตั้ง Cable Tray / เดินท่อ EMT", unit: "ม.", updatedAt: now },
+        { id: "CAT-04", projectId: "PRJ-001", type: "work", category: "งานลากสายไฟ", label: "ดึงสายป้อนเมน (Feeder)", unit: "ม.", updatedAt: now },
+        { id: "CAT-05", projectId: "PRJ-001", type: "work", category: "งานติดตั้งโคมไฟ", label: "ติดตั้งโคมไฟ LED Highbay", unit: "ชุด", updatedAt: now },
+        { id: "CAT-06", projectId: "PRJ-002", type: "work", category: "งานระบายน้ำ", label: "วางท่อ ค.ส.ล. Ø 0.60 ม.", unit: "ม.", updatedAt: now },
+        { id: "CAT-07", projectId: "PRJ-002", type: "work", category: "งานผิวทาง", label: "เทคอนกรีตเสริมเหล็กผิวทาง", unit: "ตร.ม.", updatedAt: now },
+        { id: "CAT-08", projectId: "ALL", type: "labor", category: "บุคลากร", label: "วิศวกรไฟฟ้า", unit: "คน", updatedAt: now },
+        { id: "CAT-09", projectId: "ALL", type: "labor", category: "บุคลากร", label: "วิศวกรโยธา", unit: "คน", updatedAt: now },
+        { id: "CAT-10", projectId: "ALL", type: "labor", category: "บุคลากร", label: "ช่างไฟฟ้า", unit: "คน", updatedAt: now },
+        { id: "CAT-11", projectId: "ALL", type: "labor", category: "บุคลากร", label: "ช่างปูน", unit: "คน", updatedAt: now },
+        { id: "CAT-12", projectId: "ALL", type: "labor", category: "บุคลากร", label: "ผู้ช่วยช่าง", unit: "คน", updatedAt: now },
+        { id: "CAT-13", projectId: "ALL", type: "labor", category: "บุคลากร", label: "คนงาน", unit: "คน", updatedAt: now },
+        { id: "CAT-14", projectId: "ALL", type: "equipment", category: "เครื่องจักร", label: "รถกระเช้า (Scissor Lift)", unit: "คัน", updatedAt: now },
+        { id: "CAT-15", projectId: "ALL", type: "equipment", category: "เครื่องจักร", label: "รถแบ็คโฮ", unit: "คัน", updatedAt: now },
+        { id: "CAT-16", projectId: "ALL", type: "equipment", category: "เครื่องจักร", label: "รถบรรทุกดัมพ์", unit: "คัน", updatedAt: now },
+        { id: "CAT-17", projectId: "ALL", type: "equipment", category: "เครื่องจักร", label: "สว่านโรตารี่", unit: "เครื่อง", updatedAt: now },
+        { id: "CAT-18", projectId: "ALL", type: "material", category: "วัสดุ", label: "ท่อ EMT / IMC", unit: "เส้น", updatedAt: now },
+        { id: "CAT-19", projectId: "ALL", type: "issue", category: "อุปสรรค", label: "ฝนตกหนักมีน้ำท่วมขัง", unit: "", updatedAt: now }
+      ];
+
+      const templates = [
+        {
+          id: "TPL-01", projectId: "PRJ-001", name: "ติดตั้งท่อและโคมไฟ (ทีมปกติ)",
+          payload: {
+            dayType: "วันทำงาน", weatherMorning: "แจ่มใส", weatherAfternoon: "แจ่มใส",
+            workSummary: "ติดตั้งท่อร้อยสาย EMT และโคมไฟ LED ตามแบบ",
+            workItems: [{ category: "งานติดตั้งโคมไฟ", detail: "ติดตั้งโคมไฟ LED", qty: "", unit: "ชุด", pct: "" }],
+            labor: [{ role: "วิศวกรไฟฟ้า", count: 1 }, { role: "ช่างไฟฟ้า", count: 4 }, { role: "ผู้ช่วยช่าง", count: 2 }],
+            equipment: [{ name: "รถกระเช้า (Scissor Lift)", count: 1, status: "ใช้งานปกติ" }],
+            materials: "โคมไฟ LED และอุปกรณ์ยึดจับ", issues: ""
+          },
+          updatedAt: now
+        },
+        {
+          id: "TPL-02", projectId: "PRJ-002", name: "วางท่อระบายน้ำ (ทีมปกติ)",
+          payload: {
+            dayType: "วันทำงาน", weatherMorning: "แจ่มใส", weatherAfternoon: "แจ่มใส",
+            workSummary: "ขุดร่องวางท่อระบายน้ำ ค.ส.ล. และยาแนวรอยต่อ",
+            workItems: [{ category: "งานระบายน้ำ", detail: "วางท่อ ค.ส.ล.", qty: "", unit: "ม.", pct: "" }],
+            labor: [{ role: "วิศวกรโยธา", count: 1 }, { role: "ช่างปูน", count: 3 }, { role: "คนงาน", count: 6 }],
+            equipment: [{ name: "รถแบ็คโฮ", count: 1, status: "ใช้งานปกติ" }],
+            materials: "ท่อ ค.ส.ล. และปูนทราย", issues: ""
+          },
+          updatedAt: now
+        }
+      ];
+
+      return { projects, reports, catalogs, templates };
+    }
+
+    // =========================================================================
+    // APP STATE & PERSISTENCE
+    // =========================================================================
+    let state = {
+      data: { projects: [], reports: [], catalogs: [], templates: [] },
+      activeProjectId: "",
+      activeTab: "dashboard",
+      config: {
+        gasUrl: DEFAULT_GAS_URL,
+        apiKey: DEFAULT_API_KEY,
+        currentUser: "ผู้ควบคุมงาน",
+        autoSync: false,
+        lastSync: ""
+      },
+      pendingQueue: [], // [{ type, action, payload, ts }]
+      syncStatus: "offline", // offline | online | syncing | error
+      syncError: "",
+      // UI states
+      entryDateDmy: todayDmy(),
+      entryDraft: null,
+      recordsView: "table", // table | calendar
+      recordsSearch: "",
+      recordsMonth: "ALL",
+      recordsDayType: "ALL",
+      selectedReportIds: new Set(),
+      printFormat: "daily", // cover | daily | monthly | contract | matrix | portfolio
+      printDateDmy: "",
+      printMonth: "",
+      printBatchIds: [],
+      printThaiDigits: false,
+      printBuddhistYear: true,
+      printZoom: 0.75,
+      catalogFilterType: "ALL",
+      catalogFilterProject: "ALL"
+    };
+
+    function loadLocal() {
+      try {
+        const cfg = JSON.parse(localStorage.getItem(STORAGE_CONFIG_KEY) || "null");
+        if (cfg) {
+          state.config = {
+            gasUrl: cfg.gasUrl ?? DEFAULT_GAS_URL,
+            apiKey: cfg.apiKey ?? DEFAULT_API_KEY,
+            currentUser: cfg.currentUser || "ผู้ควบคุมงาน",
+            autoSync: !!cfg.autoSync,
+            lastSync: cfg.lastSync || ""
+          };
+        }
+        const q = JSON.parse(localStorage.getItem(STORAGE_QUEUE_KEY) || "null");
+        if (Array.isArray(q)) state.pendingQueue = q;
+
+        const raw = JSON.parse(localStorage.getItem(STORAGE_DATA_KEY) || "null");
+        if (raw && Array.isArray(raw.projects) && raw.projects.length > 0) {
+          state.data = {
+            projects: raw.projects || [],
+            reports: raw.reports || [],
+            catalogs: raw.catalogs || [],
+            templates: raw.templates || []
+          };
+        } else {
+          state.data = buildSeedData();
+          saveLocalData();
+        }
+      } catch (e) {
+        console.error("Load local error:", e);
+        state.data = buildSeedData();
+      }
+      state.activeProjectId = state.data.projects[0]?.id || "";
+      state.syncStatus = state.config.gasUrl ? (state.pendingQueue.length ? "syncing" : "online") : "offline";
+      resetProjectDatesDefaults();
+    }
+
+    function saveLocalData() {
+      try {
+        localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify(state.data));
+      } catch (e) {
+        showToast("พื้นที่จัดเก็บ localStorage เต็ม กรุณาลดขนาดรูปโลโก้หรือสำรอง JSON", "error");
+      }
+    }
+    function saveConfig() {
+      localStorage.setItem(STORAGE_CONFIG_KEY, JSON.stringify(state.config));
+    }
+    function saveQueue() {
+      localStorage.setItem(STORAGE_QUEUE_KEY, JSON.stringify(state.pendingQueue));
+      updateSyncPill();
+    }
+
+    function getActiveProject() {
+      return state.data.projects.find(p => p.id === state.activeProjectId) || state.data.projects[0] || null;
+    }
+    function getActiveReports() {
+      if (!state.activeProjectId) return [];
+      return state.data.reports.filter(r => r.projectId === state.activeProjectId)
+        .sort((a, b) => dmyToCompact(a.date).localeCompare(dmyToCompact(b.date)));
+    }
+    function getActiveCatalogs(typeFilter = null) {
+      return state.data.catalogs.filter(c =>
+        (c.projectId === "ALL" || c.projectId === state.activeProjectId) &&
+        (!typeFilter || c.type === typeFilter)
+      );
+    }
+    function getActiveTemplates() {
+      return state.data.templates.filter(t => t.projectId === "ALL" || t.projectId === state.activeProjectId);
+    }
+
+    function resetProjectDatesDefaults() {
+      const p = getActiveProject();
+      const reps = getActiveReports();
+      if (reps.length) {
+        state.entryDateDmy = reps[reps.length - 1].date;
+        state.printDateDmy = reps[reps.length - 1].date;
+        state.printMonth = getMonthKeyFromDmy(reps[reps.length - 1].date);
+      } else if (p) {
+        state.entryDateDmy = p.startDate || todayDmy();
+        state.printDateDmy = state.entryDateDmy;
+        state.printMonth = getMonthKeyFromDmy(state.entryDateDmy);
+      }
+      if (p && p.settings) {
+        state.printThaiDigits = !!p.settings.thaiDigits;
+        state.printBuddhistYear = p.settings.buddhistYearPrint !== false;
+      }
+      state.entryDraft = null;
+      state.selectedReportIds = new Set();
+    }
+
+    // =========================================================================
+    // TOAST & MODAL HELPERS
+    // =========================================================================
+    function showToast(msg, type = "info", duration = 3200) {
+      const c = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.25s";
+        setTimeout(() => el.remove(), 260);
+      }, duration);
+    }
+
+    function openModal(title, bodyHtml, footHtml = "", maxWidth = "680px") {
+      document.getElementById("modal-box").style.maxWidth = maxWidth;
+      document.getElementById("modal-title").textContent = title;
+      document.getElementById("modal-body").innerHTML = bodyHtml;
+      document.getElementById("modal-foot").innerHTML = footHtml;
+      document.getElementById("modal-backdrop").classList.add("open");
+    }
+    function closeModal() {
+      document.getElementById("modal-backdrop").classList.remove("open");
+    }
+
+    // =========================================================================
+    // GOOGLE APPS SCRIPT API CLIENT & OFFLINE QUEUE
+    // =========================================================================
+    function getGasUrl() {
+      return (state.config.gasUrl || DEFAULT_GAS_URL || "").trim();
+    }
+
+    function updateSyncPill() {
+      const pill = document.getElementById("sync-status-pill");
+      const txt = document.getElementById("sync-status-text");
+      if (!pill || !txt) return;
+      const url = getGasUrl();
+      if (!url) {
+        pill.className = "sync-pill offline";
+        txt.textContent = "โหมดออฟไลน์ (Local Only)";
+        return;
+      }
+      if (state.syncStatus === "syncing") {
+        pill.className = "sync-pill syncing";
+        txt.textContent = state.pendingQueue.length
+          ? `กำลังซิงก์ / รอส่ง (${state.pendingQueue.length})`
+          : "กำลังซิงก์...";
+        return;
+      }
+      if (state.syncStatus === "error") {
+        pill.className = "sync-pill error";
+        txt.textContent = `ซิงก์ไม่สำเร็จ${state.pendingQueue.length ? ` (รอ ${state.pendingQueue.length})` : ""}`;
+        return;
+      }
+      if (state.pendingQueue.length > 0) {
+        pill.className = "sync-pill syncing";
+        txt.textContent = `มีรายการรอส่ง (${state.pendingQueue.length})`;
+        return;
+      }
+      pill.className = "sync-pill online";
+      txt.textContent = state.config.lastSync
+        ? `เชื่อมต่อ Sheets แล้ว (${state.config.lastSync})`
+        : "เชื่อมต่อ Google Sheets แล้ว";
+    }
+
+    function handleSyncPillClick() {
+      if (!getGasUrl()) {
+        switchTab("settings");
+        showToast("กรุณาตั้งค่า Google Apps Script Web App URL ในแท็บ 6", "info");
+        return;
+      }
+      if (state.syncStatus === "error" && state.syncError) {
+        openModal(
+          "รายละเอียดข้อผิดพลาดการซิงก์",
+          `<div style="font-size:13px; line-height:1.6;">
+            <p style="color:#fca5a5; font-weight:700;">${escapeHtml(state.syncError)}</p>
+            <p class="text-muted mt-2">คำแนะนำการตรวจสอบ:</p>
+            <ul style="padding-left:18px; color:#cbd5e1;">
+              <li>ตรวจสอบว่า URL ลงท้ายด้วย <code>/exec</code> (ไม่ใช่ <code>/dev</code>)</li>
+              <li>ใน Google Apps Script กด Deploy → ตั้ง <strong>Who has access: Anyone (ทุกคน)</strong></li>
+              <li>หากตั้งรหัสผ่าน <code>API_KEY</code> ใน Script Properties ให้กรอกให้ตรงกันในแท็บ 6</li>
+            </ul>
+          </div>`,
+          `<button class="btn" onclick="closeModal()">ปิด</button>
+           <button class="btn btn-primary" onclick="closeModal(); cloudPushPendingOrAll()">ลองส่งใหม่</button>`
+        );
+        return;
+      }
+      cloudPushPendingOrAll();
+    }
+
+    async function gasGetPing() {
+      const url = getGasUrl();
+      if (!url) throw new Error("ยังไม่ได้ระบุ Google Apps Script Web App URL");
+      const sep = url.includes("?") ? "&" : "?";
+      const res = await fetch(`${url}${sep}action=ping`, { method: "GET", redirect: "follow" });
+      if (!res.ok) throw new Error(`HTTP ${res.status} — ตรวจสอบสิทธิ์ Deploy เป็น Anyone`);
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || "Ping ไม่สำเร็จ");
+      return data;
+    }
+
+    async function gasPost(action, payload = {}) {
+      const url = getGasUrl();
+      if (!url) throw new Error("ยังไม่ได้ระบุ Google Apps Script Web App URL");
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action,
+          apiKey: state.config.apiKey || DEFAULT_API_KEY || "",
+          user: state.config.currentUser || "ผู้ควบคุมงาน",
+          payload
+        }),
+        redirect: "follow"
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status} — ตรวจสอบลิงก์ /exec และสิทธิ์ Anyone`);
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || `API Error (${action})`);
+      return data;
+    }
+
+    function enqueueSync(action, payload) {
+      if (!getGasUrl()) return;
+      state.pendingQueue.push({ id: generateId("q"), action, payload, ts: nowTimestampDmy() });
+      saveQueue();
+    }
+
+    async function tryAutoSync(action, payload) {
+      if (!getGasUrl()) return;
+      if (!state.config.autoSync) {
+        enqueueSync(action, payload);
+        return;
+      }
+      state.syncStatus = "syncing";
+      updateSyncPill();
+      try {
+        await gasPost(action, payload);
+        state.config.lastSync = nowTimestampDmy();
+        state.syncStatus = "online";
+        state.syncError = "";
+        saveConfig();
+        updateSyncPill();
+      } catch (err) {
+        state.syncStatus = "error";
+        state.syncError = err.message || "เชื่อมต่อ Google Sheets ไม่ได้";
+        enqueueSync(action, payload);
+        showToast(`บันทึกในเครื่องแล้ว (รอซิงก์): ${state.syncError}`, "warning", 4200);
+      }
+    }
+
+    async function cloudPingTest() {
+      state.syncStatus = "syncing";
+      updateSyncPill();
+      try {
+        const res = await gasGetPing();
+        state.syncStatus = "online";
+        state.syncError = "";
+        updateSyncPill();
+        showToast(`เชื่อมต่อสำเร็จ! เวอร์ชัน ${res.version || "1.0"} | ชีตพร้อมใช้งาน: ${res.sheetsReady ? "ใช่" : "ยัง"}`, "success", 4200);
+        return res;
+      } catch (err) {
+        state.syncStatus = "error";
+        state.syncError = err.message;
+        updateSyncPill();
+        showToast(`ทดสอบการเชื่อมต่อไม่สำเร็จ: ${err.message}`, "error", 5000);
+      }
+    }
+
+    async function cloudSetupSheets() {
+      if (!getGasUrl()) return showToast("กรุณากรอกและบันทึก Web App URL ก่อน", "warning");
+      state.syncStatus = "syncing";
+      updateSyncPill();
+      try {
+        await gasPost("setup", {});
+        state.syncStatus = "online";
+        state.syncError = "";
+        updateSyncPill();
+        showToast("สร้างตารางชีตอัตโนมัติ (Setup) สำเร็จแล้ว!", "success");
+      } catch (err) {
+        state.syncStatus = "error";
+        state.syncError = err.message;
+        updateSyncPill();
+        showToast(`สร้างชีตไม่สำเร็จ: ${err.message}`, "error", 5000);
+      }
+    }
+
+    async function cloudPullAll() {
+      if (!getGasUrl()) return showToast("กรุณาตั้งค่า Google Apps Script URL ในแท็บ 6 ก่อน", "warning");
+      state.syncStatus = "syncing";
+      updateSyncPill();
+      try {
+        const res = await gasPost("loadAll", {});
+        if (Array.isArray(res.projects) && res.projects.length > 0) {
+          state.data.projects = res.projects;
+          state.data.reports = Array.isArray(res.reports) ? res.reports : [];
+          state.data.catalogs = Array.isArray(res.catalogs) ? res.catalogs : [];
+          state.data.templates = Array.isArray(res.templates) ? res.templates : [];
+          if (!state.data.projects.some(p => p.id === state.activeProjectId)) {
+            state.activeProjectId = state.data.projects[0].id;
+          }
+          saveLocalData();
+          resetProjectDatesDefaults();
+          renderHeader();
+          renderActiveTab();
+          showToast(`ดึงข้อมูลจาก Sheets สำเร็จ (${res.projects.length} โครงการ, ${state.data.reports.length} รายงาน)`, "success");
+        } else {
+          showToast("เชื่อมต่อสำเร็จ แต่บน Google Sheets ยังไม่มีข้อมูลโครงการ", "info");
+        }
+        state.config.lastSync = nowTimestampDmy();
+        state.syncStatus = "online";
+        state.syncError = "";
+        saveConfig();
+        updateSyncPill();
+      } catch (err) {
+        state.syncStatus = "error";
+        state.syncError = err.message;
+        updateSyncPill();
+        showToast(`ดึงข้อมูลไม่สำเร็จ: ${err.message}`, "error", 5000);
+      }
+    }
+
+    async function cloudPushAll(mode = "merge") {
+      if (!getGasUrl()) return showToast("กรุณาตั้งค่า Google Apps Script URL ในแท็บ 6 ก่อน", "warning");
+      state.syncStatus = "syncing";
+      updateSyncPill();
+      try {
+        await gasPost("syncAll", {
+          mode,
+          projects: state.data.projects,
+          reports: state.data.reports,
+          catalogs: state.data.catalogs,
+          templates: state.data.templates
+        });
+        state.pendingQueue = [];
+        saveQueue();
+        state.config.lastSync = nowTimestampDmy();
+        state.syncStatus = "online";
+        state.syncError = "";
+        saveConfig();
+        updateSyncPill();
+        showToast(`ส่งข้อมูลทั้งหมดขึ้น Google Sheets (${mode === "replace" ? "แทนที่" : "ผสาน"}) สำเร็จ!`, "success");
+      } catch (err) {
+        state.syncStatus = "error";
+        state.syncError = err.message;
+        updateSyncPill();
+        showToast(`ส่งข้อมูลไม่สำเร็จ: ${err.message}`, "error", 5000);
+      }
+    }
+
+    async function cloudPushPendingOrAll() {
+      if (!getGasUrl()) {
+        switchTab("settings");
+        return showToast("กรุณาตั้งค่า Web App URL เพื่อเชื่อมต่อ Google Sheets", "info");
+      }
+      if (!state.pendingQueue.length) {
+        return cloudPushAll("merge");
+      }
+      state.syncStatus = "syncing";
+      updateSyncPill();
+      const remaining = [];
+      try {
+        const batchReports = [];
+        const others = [];
+        state.pendingQueue.forEach(item => {
+          if (item.action === "saveReport" && item.payload?.report) {
+            batchReports.push(item.payload.report);
+          } else {
+            others.push(item);
+          }
+        });
+        if (batchReports.length > 0) {
+          await gasPost("saveReportsBatch", { reports: batchReports });
+        }
+        for (const item of others) {
+          try {
+            await gasPost(item.action, item.payload);
+          } catch (e) {
+            remaining.push(item);
+            throw e;
+          }
+        }
+        state.pendingQueue = remaining;
+        saveQueue();
+        state.config.lastSync = nowTimestampDmy();
+        state.syncStatus = "online";
+        state.syncError = "";
+        saveConfig();
+        updateSyncPill();
+        showToast("ส่งรายการรอซิงก์ขึ้น Google Sheets เรียบร้อยแล้ว!", "success");
+      } catch (err) {
+        state.syncStatus = "error";
+        state.syncError = err.message;
+        updateSyncPill();
+        showToast(`ซิงก์คิวไม่สำเร็จ: ${err.message}`, "error", 5000);
+      }
+    }
+
+    // =========================================================================
+    // HEADER & NAVIGATION
+    // =========================================================================
+    function renderHeader() {
+      const sel = document.getElementById("header-project-select");
+      sel.innerHTML = state.data.projects.map(p =>
+        `<option value="${escapeHtml(p.id)}" ${p.id === state.activeProjectId ? "selected" : ""}>${escapeHtml(p.id)} • ${escapeHtml(p.name)}</option>`
+      ).join("");
+      updateSyncPill();
+    }
+
+    function handleProjectSwitch(projectId) {
+      state.activeProjectId = projectId;
+      resetProjectDatesDefaults();
+      renderHeader();
+      renderActiveTab();
+      const p = getActiveProject();
+      if (p) showToast(`สลับไปโครงการ: ${p.name}`, "info");
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === `tab-${tab}`));
+      renderActiveTab();
+    }
+
+    function renderActiveTab() {
+      if (state.activeTab === "dashboard") renderDashboard();
+      if (state.activeTab === "entry") renderEntryTab();
+      if (state.activeTab === "records") renderRecordsTab();
+      if (state.activeTab === "print") renderPrintCenter();
+      if (state.activeTab === "catalog") renderCatalogTab();
+      if (state.activeTab === "settings") renderSettingsTab();
+    }
+
+    // =========================================================================
+    // TAB 1: DASHBOARD
+    // =========================================================================
+    function renderDashboard() {
+      const el = document.getElementById("tab-dashboard");
+      const p = getActiveProject();
+      if (!p) {
+        el.innerHTML = `<div class="card text-center">ยังไม่มีโครงการ <button class="btn btn-primary mt-2" onclick="switchTab('settings')">+ สร้างโครงการแรก</button></div>`;
+        return;
+      }
+      const reps = getActiveReports();
+      const totalDays = getProjectTotalDays(p);
+      const workDays = reps.filter(r => r.dayType === "วันทำงาน").length;
+      const holDays = reps.filter(r => r.dayType === "วันหยุดประจำสัปดาห์" || r.dayType === "วันหยุดนักขัตฤกษ์").length;
+      const rainDays = reps.filter(r => r.dayType === "หยุดฝนตก" || r.dayType === "หยุดสั่งการ").length;
+      const elapsed = reps.length;
+      const remain = Math.max(0, totalDays - elapsed);
+      const latest = reps[reps.length - 1];
+      const actual = latest ? Number(latest.progressActual || 0) : 0;
+      const plan = latest ? Number(latest.progressPlan || 0) : 0;
+      const effEnd = getProjectEffectiveEndDmy(p);
+
+      const allProjectsCards = state.data.projects.map(pr => {
+        const prReps = state.data.reports.filter(r => r.projectId === pr.id)
+          .sort((a, b) => dmyToCompact(a.date).localeCompare(dmyToCompact(b.date)));
+        const last = prReps[prReps.length - 1];
+        const act = last ? Number(last.progressActual || 0) : 0;
+        const pln = last ? Number(last.progressPlan || 0) : 0;
+        const diff = (act - pln).toFixed(1);
+        const tot = getProjectTotalDays(pr);
+        const isCurrent = pr.id === p.id;
+        return `
+          <div class="kpi-card" style="cursor:pointer; ${isCurrent ? 'border-color:#3b82f6; background:rgba(59,130,246,0.08);' : ''}" onclick="handleProjectSwitch('${escapeHtml(pr.id)}')">
+            <div class="flex-between mb-2">
+              <span class="badge ${isCurrent ? 'badge-blue' : 'badge-slate'}">${escapeHtml(pr.id)}</span>
+              <span class="badge ${Number(diff) >= 0 ? 'badge-emerald' : 'badge-rose'}">${Number(diff) >= 0 ? '+' : ''}${diff}%</span>
+            </div>
+            <div class="font-bold" style="color:#fff; font-size:14px;">${escapeHtml(pr.name)}</div>
+            <div class="text-xs text-muted mt-2">สัญญา: ${escapeHtml(pr.contractNo || '-')} | มูลค่า: ${fmtCurrency(pr.contractValue)} บาท</div>
+            <div class="text-xs text-muted">ระยะเวลา: ${pr.startDate} – ${getProjectEffectiveEndDmy(pr)} (${tot} วัน)</div>
+            <div class="mt-2" style="background:#0f172a; height:8px; border-radius:999px; overflow:hidden; border:1px solid #334155;">
+              <div style="width:${Math.min(100, act)}%; height:100%; background:${Number(diff)>=0?'#10b981':'#f59e0b'};"></div>
+            </div>
+            <div class="flex-between text-xs mt-2">
+              <span>บันทึก ${prReps.length} วัน</span>
+              <span>จริง <strong>${act}%</strong> / แผน ${pln}%</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const recentRows = reps.slice(-6).reverse().map(r => {
+        const laborSum = (r.labor || []).reduce((s, l) => s + Number(l.count || 0), 0);
+        const badgeCls = r.dayType === "วันทำงาน" ? "badge-emerald" : (r.dayType.includes("หยุดฝน") || r.dayType.includes("สั่งการ") ? "badge-rose" : "badge-amber");
+        return `
+          <tr>
+            <td><strong>${escapeHtml(r.date)}</strong></td>
+            <td>วันที่ ${r.dayNo}</td>
+            <td><span class="badge ${badgeCls}">${escapeHtml(r.dayType)}</span></td>
+            <td>${escapeHtml(r.weatherMorning || "-")} / ${escapeHtml(r.weatherAfternoon || "-")}</td>
+            <td>${escapeHtml((r.workSummary || "").slice(0, 60))}</td>
+            <td class="text-center">${laborSum} คน</td>
+            <td class="text-right">${Number(r.progressActual || 0)}%</td>
+            <td class="text-right"><button class="btn btn-xs" onclick="openEntryForDate('${escapeHtml(r.date)}')">แก้ไข</button></td>
+          </tr>
+        `;
+      }).join("");
+
+      el.innerHTML = `
+        <div class="card" style="background:linear-gradient(135deg,#1e3a8a 0%,#0f172a 100%); border-color:#2563eb;">
+          <div class="flex-between">
+            <div>
+              <span class="badge badge-blue mb-2">${escapeHtml(p.id)} • ${escapeHtml(p.contractNo || '-')}</span>
+              <h1 style="margin:4px 0; font-size:20px; color:#fff;">${escapeHtml(p.name)}</h1>
+              <div class="text-sm" style="color:#bfdbfe;">${escapeHtml(p.owner || '')} | ผู้รับจ้าง: ${escapeHtml(p.contractor || '-')}</div>
+              <div class="text-xs mt-2" style="color:#93c5fd;">เริ่มสัญญา ${escapeHtml(p.startDate)} — สิ้นสุดสุทธิ ${escapeHtml(effEnd)} (${totalDays} วัน${p.eotDays > 0 ? ` • รวม EOT +${p.eotDays} วัน` : ''})</div>
+            </div>
+            <div class="flex-row">
+              <button class="btn btn-warning" onclick="openEntryForDate('${todayDmy()}')">✍️ บันทึกรายงานวันนี้</button>
+              <button class="btn" onclick="switchTab('print')">🖨️ พิมพ์รายงาน A4</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-5 mb-3">
+          <div class="kpi-card kpi-blue">
+            <div class="kpi-label">วันทำงานที่บันทึก</div>
+            <div class="kpi-value">${workDays}</div>
+            <div class="kpi-note">จากทั้งหมด ${elapsed} รายงาน</div>
+          </div>
+          <div class="kpi-card kpi-emerald">
+            <div class="kpi-label">วันคงเหลือตามสัญญา</div>
+            <div class="kpi-value">${remain}</div>
+            <div class="kpi-note">รวมสุทธิ ${totalDays} วัน</div>
+          </div>
+          <div class="kpi-card kpi-amber">
+            <div class="kpi-label">วันหยุด / ฝนตก</div>
+            <div class="kpi-value">${holDays} / ${rainDays}</div>
+            <div class="kpi-note">หยุดประจำ+นักขัตฤกษ์ / ฝน+สั่งการ</div>
+          </div>
+          <div class="kpi-card kpi-rose">
+            <div class="kpi-label">ขยายเวลา (EOT)</div>
+            <div class="kpi-value">+${Number(p.eotDays || 0)}</div>
+            <div class="kpi-note">วัน (สิ้นสุด ${escapeHtml(effEnd)})</div>
+          </div>
+          <div class="kpi-card kpi-emerald">
+            <div class="kpi-label">ความก้าวหน้าจริง / แผน</div>
+            <div class="kpi-value" style="font-size:20px;">${actual}% <span class="text-muted" style="font-size:14px;">/ ${plan}%</span></div>
+            <div class="kpi-note">ส่วนต่าง ${(actual - plan) >= 0 ? '+' : ''}${(actual - plan).toFixed(1)}%</div>
+          </div>
+        </div>
+
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">เปรียบเทียบความก้าวหน้าจริง vs แผนงาน (SVG Chart)</h2>
+                <div class="card-sub">ข้อมูลล่าสุด ณ ${latest ? escapeHtml(latest.date) : '-'}</div>
+              </div>
+            </div>
+            ${buildProgressSvgChart(actual, plan)}
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">ภาพรวมทุกโครงการ (${state.data.projects.length} โครงการ)</h2>
+                <div class="card-sub">คลิกการ์ดเพื่อสลับโครงการที่กำลังทำงาน</div>
+              </div>
+              <button class="btn btn-sm" onclick="switchTab('settings')">จัดการโครงการ</button>
+            </div>
+            <div class="grid grid-1" style="gap:8px; max-height:220px; overflow-y:auto;">${allProjectsCards}</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">รายงานล่าสุดของโครงการนี้</h2>
+            <button class="btn btn-sm" onclick="switchTab('records')">ดูทั้งหมด →</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>วันที่</th><th>งวดวัน</th><th>สถานะ</th><th>อากาศ เช้า/บ่าย</th><th>สรุปงาน</th><th class="text-center">แรงงาน</th><th class="text-right">ก้าวหน้า</th><th></th></tr></thead>
+              <tbody>${recentRows || `<tr><td colspan="8" class="text-center text-muted">ยังไม่มีรายงาน</td></tr>`}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildProgressSvgChart(actual, plan) {
+      const a = Math.max(0, Math.min(100, Number(actual || 0)));
+      const pl = Math.max(0, Math.min(100, Number(plan || 0)));
+      return `
+        <svg viewBox="0 0 460 130" width="100%" height="130" style="display:block;">
+          <rect x="0" y="0" width="460" height="130" rx="10" fill="#0f172a" stroke="#334155"/>
+          <text x="20" y="34" fill="#cbd5e1" font-size="13" font-weight="700">ความก้าวหน้าจริง (Actual)</text>
+          <rect x="20" y="44" width="370" height="22" rx="6" fill="#1e293b"/>
+          <rect x="20" y="44" width="${(a/100)*370}" height="22" rx="6" fill="#10b981"/>
+          <text x="400" y="60" fill="#6ee7b7" font-size="14" font-weight="700">${a}%</text>
+
+          <text x="20" y="88" fill="#cbd5e1" font-size="13" font-weight="700">แผนงานที่กำหนด (Plan)</text>
+          <rect x="20" y="96" width="370" height="20" rx="6" fill="#1e293b"/>
+          <rect x="20" y="96" width="${(pl/100)*370}" height="20" rx="6" fill="#3b82f6"/>
+          <text x="400" y="111" fill="#93c5fd" font-size="14" font-weight="700">${pl}%</text>
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // TAB 2: ZERO-TYPING DAILY REPORT ENTRY
+    // =========================================================================
+    function createEmptyReport(project, dmy) {
+      return {
+        id: makeReportId(project.id, dmy),
+        projectId: project.id,
+        date: dmy,
+        dayNo: calcDayNo(project, dmy),
+        dayType: "วันทำงาน",
+        weatherMorning: "แจ่มใส",
+        weatherAfternoon: "แจ่มใส",
+        rainMm: 0,
+        workSummary: "",
+        workItems: [],
+        labor: [],
+        equipment: [],
+        materials: "",
+        issues: "",
+        orders: "",
+        progressActual: 0,
+        progressPlan: 0,
+        recordedBy: state.config.currentUser || "ผู้ควบคุมงาน",
+        updatedAt: nowTimestampDmy()
+      };
+    }
+
+    function ensureDraft() {
+      const p = getActiveProject();
+      if (!p) return null;
+      if (!state.entryDraft || state.entryDraft.projectId !== p.id || state.entryDraft.date !== state.entryDateDmy) {
+        const existing = state.data.reports.find(r => r.projectId === p.id && r.date === state.entryDateDmy);
+        state.entryDraft = existing ? JSON.parse(JSON.stringify(existing)) : createEmptyReport(p, state.entryDateDmy);
+      }
+      state.entryDraft.dayNo = calcDayNo(p, state.entryDateDmy);
+      return state.entryDraft;
+    }
+
+    function openEntryForDate(dmy) {
+      state.entryDateDmy = dmy;
+      state.entryDraft = null;
+      switchTab("entry");
+    }
+
+    function renderEntryTab() {
+      const el = document.getElementById("tab-entry");
+      const p = getActiveProject();
+      if (!p) { el.innerHTML = `<div class="card">กรุณาสร้างโครงการก่อน</div>`; return; }
+      const d = ensureDraft();
+      const exists = state.data.reports.some(r => r.projectId === p.id && r.date === d.date);
+
+      const workCats = getActiveCatalogs("work");
+      const laborCats = getActiveCatalogs("labor");
+      const equipCats = getActiveCatalogs("equipment");
+      const issueCats = getActiveCatalogs("issue");
+
+      // Group work catalog by category
+      const workByCat = {};
+      workCats.forEach(c => {
+        const k = c.category || "ทั่วไป";
+        if (!workByCat[k]) workByCat[k] = [];
+        workByCat[k].push(c);
+      });
+
+      const totalLabor = (d.labor || []).reduce((s, l) => s + Number(l.count || 0), 0);
+
+      el.innerHTML = `
+        <div class="card">
+          <div class="flex-between">
+            <div class="flex-row">
+              <button class="btn btn-sm" onclick="shiftEntryDate(-1)">← วันก่อน</button>
+              <div style="min-width:165px;">
+                <input type="date" class="input" value="${dmyToYmd(d.date)}" onchange="changeEntryDateYmd(this.value)">
+              </div>
+              <button class="btn btn-sm" onclick="shiftEntryDate(1)">วันถัดไป →</button>
+              <span class="badge badge-blue">วันที่ ${escapeHtml(d.date)} • งวดวันที่ ${d.dayNo}</span>
+              <span class="badge ${exists ? 'badge-emerald' : 'badge-slate'}">${exists ? 'บันทึกแล้ว' : 'ยังไม่บันทึก'}</span>
+            </div>
+            <div class="flex-row">
+              <button class="btn btn-sm" onclick="copyFromYesterday()">📋 คัดลอกเมื่อวาน</button>
+              <button class="btn btn-sm" onclick="openTemplatePicker()">⚡ ใช้เทมเพลต</button>
+              <button class="btn btn-sm" onclick="setQuickHoliday()">🛌 ตั้งเป็นวันหยุด</button>
+              <button class="btn btn-sm btn-warning" onclick="openBatchFillModal()">📅 เติมช่วงวันที่</button>
+              <button class="btn btn-sm" onclick="openThaiHolidaysModal()">🇹🇭 วันหยุดไทย 2026–2027</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Status & Weather -->
+        <div class="card">
+          <div class="grid grid-2">
+            <div class="field">
+              <label>ประเภทวัน / สถานะปฏิบัติงาน</label>
+              <div class="chip-group">
+                ${DAY_TYPES.map(t => {
+                  const active = d.dayType === t;
+                  const cls = active ? (t === "วันทำงาน" ? "active-emerald" : (t.includes("ฝน") || t.includes("สั่งการ") ? "active-rose" : "active-amber")) : "";
+                  return `<button type="button" class="chip ${cls}" onclick="state.entryDraft.dayType='${t}'; renderEntryTab()">${t}</button>`;
+                }).join("")}
+              </div>
+            </div>
+            <div class="grid grid-3">
+              <div class="field">
+                <label>อากาศช่วงเช้า</label>
+                <select class="select" onchange="state.entryDraft.weatherMorning=this.value">
+                  ${WEATHER_OPTIONS.map(w => `<option ${d.weatherMorning===w?'selected':''}>${w}</option>`).join("")}
+                </select>
+              </div>
+              <div class="field">
+                <label>อากาศช่วงบ่าย</label>
+                <select class="select" onchange="state.entryDraft.weatherAfternoon=this.value">
+                  ${WEATHER_OPTIONS.map(w => `<option ${d.weatherAfternoon===w?'selected':''}>${w}</option>`).join("")}
+                </select>
+              </div>
+              <div class="field">
+                <label>ปริมาณฝน (มม.)</label>
+                <input type="number" step="0.1" min="0" class="input" value="${Number(d.rainMm || 0)}" onchange="state.entryDraft.rainMm=Number(this.value||0)">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Work Summary & Work Items -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">รายละเอียดการปฏิบัติงาน</h2>
+            <button class="btn btn-sm btn-primary" onclick="addEntryWorkItem()">+ เพิ่มแถวรายการงาน</button>
+          </div>
+          <div class="field mb-3">
+            <label>สรุปงานประจำวัน (พิมพ์หรือแตะชิปจากคลังด้านล่าง)</label>
+            <textarea class="textarea" placeholder="สรุปภาพรวมงานที่ทำวันนี้..." oninput="state.entryDraft.workSummary=this.value">${escapeHtml(d.workSummary || "")}</textarea>
+          </div>
+
+          <div class="mb-3">
+            <div class="text-xs text-muted mb-2">แตะชิปเพื่อเพิ่มลงในตารางงานอัตโนมัติ (ดึงจากคลังข้อมูล):</div>
+            ${Object.entries(workByCat).map(([cat, items]) => `
+              <div class="mb-2">
+                <span class="text-xs font-bold" style="color:#93c5fd;">${escapeHtml(cat)}:</span>
+                <span class="chip-group" style="display:inline-flex; margin-left:6px;">
+                  ${items.map(it => `<button type="button" class="chip" onclick="addWorkFromCatalog('${escapeHtml(it.id)}')">+ ${escapeHtml(it.label)}</button>`).join("")}
+                </span>
+              </div>
+            `).join("")}
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th style="width:18%;">หมวดงาน</th><th>รายละเอียดงาน</th><th style="width:10%;">ปริมาณ</th><th style="width:10%;">หน่วย</th><th style="width:10%;">%</th><th style="width:52px;"></th></tr></thead>
+              <tbody>
+                ${(d.workItems || []).length === 0 ? `<tr><td colspan="6" class="text-center text-muted">ยังไม่มีรายการงาน — แตะชิปด้านบนหรือกด "+ เพิ่มแถวรายการงาน"</td></tr>` :
+                  d.workItems.map((it, i) => `
+                    <tr>
+                      <td><input class="input" value="${escapeHtml(it.category || '')}" oninput="state.entryDraft.workItems[${i}].category=this.value"></td>
+                      <td><input class="input" value="${escapeHtml(it.detail || '')}" oninput="state.entryDraft.workItems[${i}].detail=this.value"></td>
+                      <td><input class="input" value="${escapeHtml(it.qty || '')}" oninput="state.entryDraft.workItems[${i}].qty=this.value"></td>
+                      <td><input class="input" value="${escapeHtml(it.unit || '')}" oninput="state.entryDraft.workItems[${i}].unit=this.value"></td>
+                      <td><input class="input" value="${escapeHtml(it.pct || '')}" oninput="state.entryDraft.workItems[${i}].pct=this.value"></td>
+                      <td class="text-center"><button class="btn btn-xs btn-danger" onclick="state.entryDraft.workItems.splice(${i},1); renderEntryTab()">✕</button></td>
+                    </tr>
+                  `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Labor & Equipment Counters -->
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">กำลังคน / แรงงาน (รวม ${totalLabor} คน)</h2>
+            </div>
+            <div class="chip-group mb-3">
+              ${laborCats.map(c => `<button type="button" class="chip" onclick="adjustDraftLabor('${escapeHtml(c.label)}', 1)">+ ${escapeHtml(c.label)}</button>`).join("")}
+            </div>
+            <div class="grid grid-1" style="gap:6px;">
+              ${(d.labor || []).length === 0 ? `<div class="text-sm text-muted">ยังไม่ได้ระบุแรงงาน</div>` :
+                d.labor.map((l, i) => `
+                  <div class="counter-row">
+                    <span>${escapeHtml(l.role)}</span>
+                    <div class="counter-ctrl">
+                      <button class="counter-btn" onclick="adjustDraftLabor('${escapeHtml(l.role)}', -1)">-</button>
+                      <strong style="min-width:26px; text-align:center;">${Number(l.count || 0)}</strong>
+                      <button class="counter-btn" onclick="adjustDraftLabor('${escapeHtml(l.role)}', 1)">+</button>
+                      <button class="btn btn-xs btn-danger" onclick="state.entryDraft.labor.splice(${i},1); renderEntryTab()">✕</button>
+                    </div>
+                  </div>
+                `).join("")}
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">เครื่องจักร / อุปกรณ์</h2>
+            </div>
+            <div class="chip-group mb-3">
+              ${equipCats.map(c => `<button type="button" class="chip" onclick="adjustDraftEquip('${escapeHtml(c.label)}', 1)">+ ${escapeHtml(c.label)}</button>`).join("")}
+            </div>
+            <div class="grid grid-1" style="gap:6px;">
+              ${(d.equipment || []).length === 0 ? `<div class="text-sm text-muted">ยังไม่ได้ระบุเครื่องจักร</div>` :
+                d.equipment.map((eq, i) => `
+                  <div class="counter-row">
+                    <span style="flex:1;">${escapeHtml(eq.name)}</span>
+                    <select class="select" style="width:110px; padding:4px 6px; font-size:11px;" onchange="state.entryDraft.equipment[${i}].status=this.value">
+                      <option ${eq.status==='ใช้งานปกติ'?'selected':''}>ใช้งานปกติ</option>
+                      <option ${eq.status==='ชำรุด'?'selected':''}>ชำรุด</option>
+                      <option ${eq.status==='สำรอง'?'selected':''}>สำรอง</option>
+                    </select>
+                    <div class="counter-ctrl">
+                      <button class="counter-btn" onclick="adjustDraftEquip('${escapeHtml(eq.name)}', -1)">-</button>
+                      <strong style="min-width:24px; text-align:center;">${Number(eq.count || 0)}</strong>
+                      <button class="counter-btn" onclick="adjustDraftEquip('${escapeHtml(eq.name)}', 1)">+</button>
+                      <button class="btn btn-xs btn-danger" onclick="state.entryDraft.equipment.splice(${i},1); renderEntryTab()">✕</button>
+                    </div>
+                  </div>
+                `).join("")}
+            </div>
+          </div>
+        </div>
+
+        <!-- Materials, Issues, Orders, Progress -->
+        <div class="card">
+          <div class="grid grid-2">
+            <div class="field">
+              <label>วัสดุก่อสร้างที่นำเข้าหน้างาน</label>
+              <textarea class="textarea" oninput="state.entryDraft.materials=this.value">${escapeHtml(d.materials || "")}</textarea>
+            </div>
+            <div class="field">
+              <label>ปัญหา / อุปสรรค</label>
+              <textarea class="textarea" oninput="state.entryDraft.issues=this.value">${escapeHtml(d.issues || "")}</textarea>
+              <div class="chip-group mt-2">
+                ${issueCats.map(c => `<button type="button" class="chip" onclick="appendDraftIssue('${escapeHtml(c.label)}')">+ ${escapeHtml(c.label)}</button>`).join("")}
+              </div>
+            </div>
+            <div class="field">
+              <label>คำสั่งผู้ควบคุมงาน / ข้อแนะนำ</label>
+              <textarea class="textarea" oninput="state.entryDraft.orders=this.value">${escapeHtml(d.orders || "")}</textarea>
+            </div>
+            <div class="grid grid-2">
+              <div class="field">
+                <label>ความก้าวหน้าจริงสะสม (%)</label>
+                <input type="number" step="0.1" min="0" max="100" class="input" value="${Number(d.progressActual || 0)}" oninput="state.entryDraft.progressActual=Number(this.value||0); document.getElementById('rng-act').value=this.value">
+                <input id="rng-act" type="range" min="0" max="100" step="0.5" value="${Number(d.progressActual || 0)}" style="width:100%; margin-top:6px;" oninput="state.entryDraft.progressActual=Number(this.value); this.previousElementSibling.value=this.value">
+              </div>
+              <div class="field">
+                <label>แผนงานสะสม (%)</label>
+                <input type="number" step="0.1" min="0" max="100" class="input" value="${Number(d.progressPlan || 0)}" oninput="state.entryDraft.progressPlan=Number(this.value||0); document.getElementById('rng-pln').value=this.value">
+                <input id="rng-pln" type="range" min="0" max="100" step="0.5" value="${Number(d.progressPlan || 0)}" style="width:100%; margin-top:6px;" oninput="state.entryDraft.progressPlan=Number(this.value); this.previousElementSibling.value=this.value">
+              </div>
+              <div class="field" style="grid-column: span 2;">
+                <label>ผู้บันทึกรายงาน (recordedBy)</label>
+                <input class="input" value="${escapeHtml(d.recordedBy || state.config.currentUser)}" oninput="state.entryDraft.recordedBy=this.value">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sticky Bottom Actions -->
+        <div class="card flex-between" style="position:sticky; bottom:12px; z-index:20; background:rgba(15,23,42,0.96); border-color:#3b82f6;">
+          <div class="flex-row">
+            <button class="btn btn-success" onclick="saveEntryDraft(false)">💾 บันทึกรายงาน</button>
+            <button class="btn btn-primary" onclick="saveEntryDraft(true)">บันทึก & ไปวันถัดไป →</button>
+            <button class="btn" onclick="saveAndPrintDraft()">🖨️ บันทึก & พิมพ์ A4</button>
+          </div>
+          ${exists ? `<button class="btn btn-danger btn-sm" onclick="deleteReportById('${escapeHtml(d.id)}')">ลบรายงานวันนี้</button>` : ""}
+        </div>
+      `;
+    }
+
+    function changeEntryDateYmd(ymd) {
+      if (!ymd) return;
+      state.entryDateDmy = ymdToDmy(ymd);
+      state.entryDraft = null;
+      renderEntryTab();
+    }
+    function shiftEntryDate(delta) {
+      state.entryDateDmy = addDaysDmy(state.entryDateDmy, delta);
+      state.entryDraft = null;
+      renderEntryTab();
+    }
+    function addEntryWorkItem() {
+      state.entryDraft.workItems.push({ category: "", detail: "", qty: "", unit: "", pct: "" });
+      renderEntryTab();
+    }
+    function addWorkFromCatalog(catId) {
+      const c = state.data.catalogs.find(x => x.id === catId);
+      if (!c) return;
+      state.entryDraft.workItems.push({ category: c.category || "", detail: c.label || "", qty: "", unit: c.unit || "", pct: "" });
+      if (!state.entryDraft.workSummary.includes(c.label)) {
+        state.entryDraft.workSummary = state.entryDraft.workSummary
+          ? `${state.entryDraft.workSummary}\n- ${c.label}`
+          : c.label;
+      }
+      renderEntryTab();
+    }
+    function adjustDraftLabor(role, delta) {
+      const arr = state.entryDraft.labor;
+      const found = arr.find(l => l.role === role);
+      if (found) {
+        found.count = Math.max(0, Number(found.count || 0) + delta);
+        if (found.count === 0) state.entryDraft.labor = arr.filter(l => l.role !== role);
+      } else if (delta > 0) {
+        arr.push({ role, count: delta });
+      }
+      renderEntryTab();
+    }
+    function adjustDraftEquip(name, delta) {
+      const arr = state.entryDraft.equipment;
+      const found = arr.find(e => e.name === name);
+      if (found) {
+        found.count = Math.max(0, Number(found.count || 0) + delta);
+        if (found.count === 0) state.entryDraft.equipment = arr.filter(e => e.name !== name);
+      } else if (delta > 0) {
+        arr.push({ name, count: delta, status: "ใช้งานปกติ" });
+      }
+      renderEntryTab();
+    }
+    function appendDraftIssue(label) {
+      state.entryDraft.issues = state.entryDraft.issues ? `${state.entryDraft.issues}\n- ${label}` : label;
+      renderEntryTab();
+    }
+    function setQuickHoliday() {
+      state.entryDraft.dayType = "วันหยุดประจำสัปดาห์";
+      if (!state.entryDraft.workSummary) state.entryDraft.workSummary = "วันหยุดประจำสัปดาห์";
+      state.entryDraft.labor = [];
+      state.entryDraft.equipment = [];
+      renderEntryTab();
+    }
+    function copyFromYesterday() {
+      const p = getActiveProject();
+      const prevDmy = addDaysDmy(state.entryDateDmy, -1);
+      const prev = state.data.reports.find(r => r.projectId === p.id && r.date === prevDmy);
+      if (!prev) return showToast(`ไม่พบรายงานของวันที่ ${prevDmy}`, "warning");
+      const copy = JSON.parse(JSON.stringify(prev));
+      copy.id = makeReportId(p.id, state.entryDateDmy);
+      copy.date = state.entryDateDmy;
+      copy.dayNo = calcDayNo(p, state.entryDateDmy);
+      copy.updatedAt = nowTimestampDmy();
+      state.entryDraft = copy;
+      renderEntryTab();
+      showToast(`คัดลอกข้อมูลจากวันที่ ${prevDmy} เรียบร้อย`, "success");
+    }
+
+    async function saveEntryDraft(goNext = false) {
+      const p = getActiveProject();
+      const d = state.entryDraft;
+      d.id = makeReportId(p.id, d.date);
+      d.projectId = p.id;
+      d.dayNo = calcDayNo(p, d.date);
+      d.updatedAt = nowTimestampDmy();
+      const idx = state.data.reports.findIndex(r => r.id === d.id);
+      const clean = JSON.parse(JSON.stringify(d));
+      if (idx >= 0) state.data.reports[idx] = clean;
+      else state.data.reports.push(clean);
+      saveLocalData();
+      showToast(`บันทึกรายงานวันที่ ${d.date} สำเร็จ!`, "success");
+      await tryAutoSync("saveReport", { report: clean });
+      if (goNext) shiftEntryDate(1);
+      else renderEntryTab();
+    }
+    async function saveAndPrintDraft() {
+      await saveEntryDraft(false);
+      state.printFormat = "daily";
+      state.printDateDmy = state.entryDateDmy;
+      state.printBatchIds = [];
+      switchTab("print");
+    }
+    async function deleteReportById(id) {
+      const idx = state.data.reports.findIndex(r => r.id === id);
+      if (idx < 0) return;
+      state.data.reports.splice(idx, 1);
+      state.entryDraft = null;
+      saveLocalData();
+      showToast("ลบรายงานแล้ว", "info");
+      await tryAutoSync("deleteReport", { id });
+      renderActiveTab();
+    }
+
+    function openTemplatePicker() {
+      const tpls = getActiveTemplates();
+      const body = tpls.length === 0
+        ? `<div class="text-muted text-center">ยังไม่มีเทมเพลต สามารถสร้างได้ในแท็บ 5 (คลังข้อมูล & เทมเพลต)</div>`
+        : `<div class="grid grid-1" style="gap:8px;">${tpls.map(t => `
+            <button class="kpi-card" style="text-align:left; cursor:pointer;" onclick="applyTemplate('${escapeHtml(t.id)}')">
+              <div class="font-bold" style="color:#fff;">${escapeHtml(t.name)}</div>
+              <div class="text-xs text-muted">${escapeHtml(t.payload?.workSummary || "")}</div>
+            </button>
+          `).join("")}</div>`;
+      openModal("เลือกเทมเพลตรายงานสำเร็จรูป", body, `<button class="btn" onclick="closeModal()">ปิด</button>`);
+    }
+    function applyTemplate(tplId) {
+      const t = state.data.templates.find(x => x.id === tplId);
+      if (!t || !t.payload) return;
+      const pl = JSON.parse(JSON.stringify(t.payload));
+      Object.assign(state.entryDraft, pl);
+      closeModal();
+      renderEntryTab();
+      showToast(`ใช้เทมเพลต "${t.name}" แล้ว`, "success");
+    }
+
+    function openBatchFillModal() {
+      const startYmd = dmyToYmd(state.entryDateDmy);
+      const endYmd = dmyToYmd(addDaysDmy(state.entryDateDmy, 6));
+      openModal(
+        "เติมข้อมูลช่วงวันที่ (Batch Fill)",
+        `<div class="grid grid-2">
+          <div class="field"><label>ตั้งแต่วันที่</label><input id="bf-start" type="date" class="input" value="${startYmd}"></div>
+          <div class="field"><label>ถึงวันที่</label><input id="bf-end" type="date" class="input" value="${endYmd}"></div>
+        </div>
+        <div class="mt-3">
+          <label class="flex-row" style="cursor:pointer;"><input id="bf-skip-sun" type="checkbox" checked> ข้ามวันอาทิตย์ (ไม่เขียนทับ)</label>
+          <label class="flex-row mt-2" style="cursor:pointer;"><input id="bf-skip-exist" type="checkbox" checked> ข้ามวันที่มีรายงานบันทึกอยู่แล้ว</label>
+        </div>`,
+        `<button class="btn" onclick="closeModal()">ยกเลิก</button>
+         <button class="btn btn-warning" onclick="executeBatchFill()">ยืนยันคัดลอกช่วงวันที่</button>`
+      );
+    }
+    async function executeBatchFill() {
+      const p = getActiveProject();
+      const sDmy = ymdToDmy(document.getElementById("bf-start").value);
+      const eDmy = ymdToDmy(document.getElementById("bf-end").value);
+      const skipSun = document.getElementById("bf-skip-sun").checked;
+      const skipExist = document.getElementById("bf-skip-exist").checked;
+      const s = parseDmy(sDmy), e = parseDmy(eDmy);
+      if (!s || !e || e < s) return showToast("ช่วงวันที่ไม่ถูกต้อง", "error");
+
+      const batch = [];
+      let cur = new Date(s);
+      while (cur <= e && batch.length < 366) {
+        const dmy = dateToDmy(cur);
+        const isSun = cur.getDay() === 0;
+        const id = makeReportId(p.id, dmy);
+        const existIdx = state.data.reports.findIndex(r => r.id === id);
+        if ((skipSun && isSun) || (skipExist && existIdx >= 0)) {
+          cur.setDate(cur.getDate() + 1);
+          continue;
+        }
+        const clone = JSON.parse(JSON.stringify(state.entryDraft));
+        clone.id = id;
+        clone.projectId = p.id;
+        clone.date = dmy;
+        clone.dayNo = calcDayNo(p, dmy);
+        clone.updatedAt = nowTimestampDmy();
+        if (existIdx >= 0) state.data.reports[existIdx] = clone;
+        else state.data.reports.push(clone);
+        batch.push(clone);
+        cur.setDate(cur.getDate() + 1);
+      }
+      saveLocalData();
+      closeModal();
+      showToast(`เติมข้อมูลสำเร็จ ${batch.length} วัน`, "success");
+      if (batch.length) await tryAutoSync("saveReportsBatch", { reports: batch });
+      renderEntryTab();
+    }
+
+    function openThaiHolidaysModal() {
+      const p = getActiveProject();
+      const s = parseDmy(p.startDate), e = parseDmy(getProjectEffectiveEndDmy(p));
+      const matched = THAI_PUBLIC_HOLIDAYS.filter(h => {
+        const dt = parseDmy(h.date);
+        return dt && (!s || dt >= s) && (!e || dt <= e);
+      });
+      const body = matched.length === 0
+        ? `<div class="text-muted">ไม่พบวันหยุดนักขัตฤกษ์ไทย 2026–2027 ในช่วงสัญญาโครงการนี้</div>`
+        : `<div class="grid grid-1" style="gap:6px;">${matched.map(h => `
+            <label class="counter-row" style="cursor:pointer;">
+              <span><input type="checkbox" class="th-hol-cb" checked data-date="${h.date}" data-name="${escapeHtml(h.name)}"> <strong>${h.date}</strong> — ${escapeHtml(h.name)}</span>
+            </label>
+          `).join("")}</div>`;
+      openModal(
+        "เติมวันหยุดนักขัตฤกษ์ไทยอัตโนมัติ (2026–2027)",
+        body,
+        `<button class="btn" onclick="closeModal()">ปิด</button>
+         ${matched.length ? `<button class="btn btn-primary" onclick="applyThaiHolidays()">เติมวันที่เลือก</button>` : ""}`
+      );
+    }
+    async function applyThaiHolidays() {
+      const p = getActiveProject();
+      const batch = [];
+      document.querySelectorAll(".th-hol-cb:checked").forEach(cb => {
+        const dmy = cb.dataset.date;
+        const name = cb.dataset.name;
+        const r = createEmptyReport(p, dmy);
+        r.dayType = "วันหยุดนักขัตฤกษ์";
+        r.workSummary = `วันหยุดนักขัตฤกษ์ (${name})`;
+        const idx = state.data.reports.findIndex(x => x.id === r.id);
+        if (idx >= 0) state.data.reports[idx] = r;
+        else state.data.reports.push(r);
+        batch.push(r);
+      });
+      saveLocalData();
+      closeModal();
+      showToast(`เติมวันหยุดนักขัตฤกษ์ ${batch.length} วันเรียบร้อย`, "success");
+      if (batch.length) await tryAutoSync("saveReportsBatch", { reports: batch });
+      renderEntryTab();
+    }
+
+    // =========================================================================
+    // TAB 3: RECORDS & BATCH CONTROL
+    // =========================================================================
+    function renderRecordsTab() {
+      const el = document.getElementById("tab-records");
+      const reps = getActiveReports();
+      const months = Array.from(new Set(reps.map(r => getMonthKeyFromDmy(r.date)))).sort();
+      const q = (state.recordsSearch || "").toLowerCase().trim();
+      const filtered = reps.filter(r => {
+        if (state.recordsMonth !== "ALL" && getMonthKeyFromDmy(r.date) !== state.recordsMonth) return false;
+        if (state.recordsDayType !== "ALL" && r.dayType !== state.recordsDayType) return false;
+        if (q) {
+          const hay = `${r.date} ${r.workSummary} ${r.issues} ${r.materials} ${r.recordedBy}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const calMonth = state.recordsMonth !== "ALL" ? state.recordsMonth : (months[months.length - 1] || getMonthKeyFromDmy(todayDmy()));
+
+      el.innerHTML = `
+        <div class="card">
+          <div class="flex-between">
+            <div class="flex-row">
+              <input class="input" style="width:220px;" placeholder="🔍 ค้นหาวันที่ / รายละเอียด..." value="${escapeHtml(state.recordsSearch)}" oninput="state.recordsSearch=this.value; renderRecordsTab()">
+              <select class="select" style="width:165px;" onchange="state.recordsMonth=this.value; renderRecordsTab()">
+                <option value="ALL" ${state.recordsMonth==='ALL'?'selected':''}>ทุกเดือน</option>
+                ${months.map(m => `<option value="${m}" ${state.recordsMonth===m?'selected':''}>${formatMonthLabel(m, true)}</option>`).join("")}
+              </select>
+              <select class="select" style="width:165px;" onchange="state.recordsDayType=this.value; renderRecordsTab()">
+                <option value="ALL" ${state.recordsDayType==='ALL'?'selected':''}>ทุกประเภทวัน</option>
+                ${DAY_TYPES.map(t => `<option value="${t}" ${state.recordsDayType===t?'selected':''}>${t}</option>`).join("")}
+              </select>
+            </div>
+            <div class="flex-row">
+              <button class="btn btn-sm ${state.recordsView==='table'?'btn-primary':''}" onclick="state.recordsView='table'; renderRecordsTab()">ตาราง</button>
+              <button class="btn btn-sm ${state.recordsView==='calendar'?'btn-primary':''}" onclick="state.recordsView='calendar'; renderRecordsTab()">ปฏิทิน</button>
+              <button class="btn btn-sm btn-warning" onclick="batchPrintSelected()" ${state.selectedReportIds.size===0?'disabled':''}>🖨️ พิมพ์ A4 ที่เลือก (${state.selectedReportIds.size})</button>
+            </div>
+          </div>
+        </div>
+
+        ${state.recordsView === "table" ? `
+          <div class="card">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th style="width:36px;"><input type="checkbox" onchange="toggleSelectAllReports(this.checked, ${JSON.stringify(filtered.map(r=>r.id)).replace(/"/g,'&quot;')})"></th>
+                    <th>วันที่</th><th>งวด</th><th>สถานะ</th><th>สรุปงาน</th><th class="text-center">แรงงาน</th><th class="text-right">จริง / แผน</th><th class="text-right">จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${filtered.length === 0 ? `<tr><td colspan="8" class="text-center text-muted">ไม่พบข้อมูล</td></tr>` :
+                    filtered.map(r => {
+                      const lb = (r.labor || []).reduce((s, l) => s + Number(l.count || 0), 0);
+                      const checked = state.selectedReportIds.has(r.id);
+                      const bcls = r.dayType === "วันทำงาน" ? "badge-emerald" : (r.dayType.includes("ฝน") || r.dayType.includes("สั่งการ") ? "badge-rose" : "badge-amber");
+                      return `
+                        <tr>
+                          <td><input type="checkbox" ${checked?'checked':''} onchange="toggleSelectReport('${escapeHtml(r.id)}', this.checked)"></td>
+                          <td><strong>${escapeHtml(r.date)}</strong></td>
+                          <td>${r.dayNo}</td>
+                          <td><span class="badge ${bcls}">${escapeHtml(r.dayType)}</span></td>
+                          <td>${escapeHtml((r.workSummary || '').slice(0, 70))}</td>
+                          <td class="text-center">${lb}</td>
+                          <td class="text-right">${Number(r.progressActual||0)}% / ${Number(r.progressPlan||0)}%</td>
+                          <td class="text-right" style="white-space:nowrap;">
+                            <button class="btn btn-xs" onclick="openEntryForDate('${escapeHtml(r.date)}')">แก้ไข</button>
+                            <button class="btn btn-xs" onclick="state.printFormat='daily'; state.printDateDmy='${escapeHtml(r.date)}'; state.printBatchIds=[]; switchTab('print')">พิมพ์</button>
+                            <button class="btn btn-xs btn-danger" onclick="deleteReportById('${escapeHtml(r.id)}')">ลบ</button>
+                          </td>
+                        </tr>
+                      `;
+                    }).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ` : renderCalendarGridHtml(calMonth, reps)}
+      `;
+    }
+
+    function renderCalendarGridHtml(monthKey, reps) {
+      const [y, m] = monthKey.split("-").map(Number);
+      const firstDow = new Date(y, m - 1, 1).getDay();
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const cells = [];
+      for (let i = 0; i < firstDow; i++) cells.push(`<div class="cal-cell empty"></div>`);
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dmy = `${pad2(d)}/${pad2(m)}/${y}`;
+        const r = reps.find(x => x.date === dmy);
+        const cls = r ? (r.dayType === "วันทำงาน" ? "work" : (r.dayType.includes("ฝน") || r.dayType.includes("สั่งการ") ? "rain" : "holiday")) : "";
+        const lb = r ? (r.labor || []).reduce((s, l) => s + Number(l.count || 0), 0) : 0;
+        cells.push(`
+          <div class="cal-cell ${cls}" onclick="openEntryForDate('${dmy}')">
+            <div class="cal-day-num">${d}</div>
+            ${r ? `<div class="text-xs">${escapeHtml(r.dayType.replace("วันหยุด","หยุด"))}</div><div class="text-xs text-muted">แรงงาน ${lb}</div>` : `<div class="text-xs text-muted">ว่าง</div>`}
+          </div>
+        `);
+      }
+      return `
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">ปฏิทินประจำเดือน ${formatMonthLabel(monthKey, true)}</h2></div>
+          <div class="cal-grid">
+            ${THAI_DAYS.map(dn => `<div class="cal-head">${dn}</div>`).join("")}
+            ${cells.join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleSelectReport(id, checked) {
+      if (checked) state.selectedReportIds.add(id);
+      else state.selectedReportIds.delete(id);
+      renderRecordsTab();
+    }
+    function toggleSelectAllReports(checked, ids) {
+      ids.forEach(id => {
+        if (checked) state.selectedReportIds.add(id);
+        else state.selectedReportIds.delete(id);
+      });
+      renderRecordsTab();
+    }
+    function batchPrintSelected() {
+      state.printBatchIds = Array.from(state.selectedReportIds);
+      state.printFormat = "daily";
+      switchTab("print");
+    }
+
+    // =========================================================================
+    // TAB 4: PRINT CENTER A4 (6 FORMATS + FONT DETECTION + printReport)
+    // =========================================================================
+    function detectTHSarabunInstalled() {
+      try {
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        const testText = "กขคงจฉชซญฎฏฐฑฒณดตถทธนบปผฝพฟภมยรลวศษสหฬอฮ 0123456789";
+        ctx.font = '72px "monospace"';
+        const baseWidth = ctx.measureText(testText).width;
+        ctx.font = '72px "TH Sarabun New", "monospace"';
+        const testWidth = ctx.measureText(testText).width;
+        return Math.abs(testWidth - baseWidth) > 0.5;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function printReport(orientation = "portrait", marginMm = "0") {
+      let pageStyle = document.getElementById("dynamic-print-page");
+      if (!pageStyle) {
+        pageStyle = document.createElement("style");
+        pageStyle.id = "dynamic-print-page";
+        document.head.appendChild(pageStyle);
+      }
+      pageStyle.textContent = `@page { size: A4 ${orientation}; margin: ${marginMm}; }`;
+      if (document.fonts && document.fonts.ready) {
+        try { await document.fonts.ready; } catch (e) { /* ignore */ }
+      }
+      setTimeout(() => window.print(), 150);
+    }
+
+    function renderPrintCenter() {
+      const el = document.getElementById("tab-print");
+      const p = getActiveProject();
+      const reps = getActiveReports();
+      const months = Array.from(new Set(reps.map(r => getMonthKeyFromDmy(r.date)))).sort();
+      if (!state.printMonth && months.length) state.printMonth = months[months.length - 1];
+      if (!state.printDateDmy && reps.length) state.printDateDmy = reps[reps.length - 1].date;
+
+      const hasTH = detectTHSarabunInstalled();
+      const isLandscape = (state.printFormat === "matrix" || state.printFormat === "portfolio");
+
+      const formats = [
+        ["cover", "1. หน้าปกเล่มรายงาน", "แนวตั้ง"],
+        ["daily", "2. รายงานประจำวัน / Batch", "แนวตั้ง"],
+        ["monthly", "3. สรุปประจำเดือน", "แนวตั้ง"],
+        ["contract", "4. สรุปตลอดสัญญา + EOT", "แนวตั้ง"],
+        ["matrix", "5. ตารางคุม Matrix", "แนวนอน"],
+        ["portfolio", "6. สรุปรวมทุกโครงการ", "แนวนอน"]
+      ];
+
+      el.innerHTML = `
+        <div class="card no-print">
+          <div class="flex-between mb-3">
+            <div>
+              <h2 class="card-title">ศูนย์พิมพ์รายงาน A4 (Print Center)</h2>
+              <div class="card-sub flex-row mt-2">
+                <span class="badge ${hasTH ? 'badge-emerald' : 'badge-amber'}">
+                  ${hasTH ? '✓ ตรวจพบฟอนต์ TH Sarabun New ในเครื่อง' : '⚠ ไม่พบ TH Sarabun New — ใช้ Google Fonts Sarabun สำรอง'}
+                </span>
+                <span class="text-xs text-muted">แนะนำ: Save as PDF • Margins: None • Scale: 100% • ติ๊ก Background graphics</span>
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="printReport('${isLandscape ? 'landscape' : 'portrait'}', '0')">🖨️ พิมพ์ / บันทึก PDF (A4 ${isLandscape ? 'แนวนอน' : 'แนวตั้ง'})</button>
+          </div>
+
+          <div class="grid grid-3 mb-3">
+            ${formats.map(([k, lbl, ori]) => `
+              <button class="btn ${state.printFormat===k?'btn-primary':''}" style="justify-content:space-between;" onclick="state.printFormat='${k}'; renderPrintCenter()">
+                <span>${lbl}</span><span class="text-xs" style="opacity:0.8;">${ori}</span>
+              </button>
+            `).join("")}
+          </div>
+
+          <div class="flex-row">
+            ${state.printFormat === "daily" ? `
+              <input type="date" class="input" style="width:165px;" value="${dmyToYmd(state.printDateDmy)}" onchange="state.printDateDmy=ymdToDmy(this.value); state.printBatchIds=[]; renderPrintAreaHtml()">
+              ${state.printBatchIds.length ? `<span class="badge badge-amber">โหมด Batch: ${state.printBatchIds.length} วัน <button style="border:none;background:none;color:inherit;cursor:pointer;" onclick="state.printBatchIds=[]; renderPrintCenter()">✕</button></span>` : ""}
+            ` : ""}
+            ${(state.printFormat === "monthly" || state.printFormat === "matrix") ? `
+              <select class="select" style="width:190px;" onchange="state.printMonth=this.value; renderPrintAreaHtml()">
+                ${(months.length ? months : [getMonthKeyFromDmy(todayDmy())]).map(m => `<option value="${m}" ${m===state.printMonth?'selected':''}>${formatMonthLabel(m, state.printBuddhistYear)}</option>`).join("")}
+              </select>
+            ` : ""}
+            <label class="flex-row text-sm" style="cursor:pointer;"><input type="checkbox" ${state.printThaiDigits?'checked':''} onchange="state.printThaiDigits=this.checked; renderPrintAreaHtml()"> เลขไทย (๐–๙)</label>
+            <label class="flex-row text-sm" style="cursor:pointer;"><input type="checkbox" ${state.printBuddhistYear?'checked':''} onchange="state.printBuddhistYear=this.checked; renderPrintAreaHtml()"> ปี พ.ศ.</label>
+            <select class="select" style="width:130px;" onchange="state.printZoom=Number(this.value); document.getElementById('print-zoom-wrap').style.transform='scale('+this.value+')'">
+              <option value="0.6" ${state.printZoom===0.6?'selected':''}>ย่อ 60%</option>
+              <option value="0.75" ${state.printZoom===0.75?'selected':''}>ย่อ 75%</option>
+              <option value="1" ${state.printZoom===1?'selected':''}>ขนาดจริง 100%</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="print-stage">
+          <div id="print-zoom-wrap" class="print-zoom-wrap" style="transform:scale(${state.printZoom});">
+            <div id="print-area" class="print-area"></div>
+          </div>
+        </div>
+      `;
+      renderPrintAreaHtml();
+    }
+
+    function buildSignersBlock(project) {
+      const list = (project.signers && project.signers.length)
+        ? project.signers
+        : [{ role: "ผู้ควบคุมงาน", name: "", position: "ผู้ควบคุมงาน" }, { role: "ตัวแทนผู้รับจ้าง", name: "", position: "ผู้รับจ้าง" }];
+      return `
+        <div class="signature-block">
+          <div class="sig-grid">
+            ${list.map(s => `
+              <div>
+                <div class="sig-line">ลงชื่อ ...........................................</div>
+                <div>(${escapeHtml(s.name || "......................................")})</div>
+                <div style="font-weight:700;">${escapeHtml(s.position || s.role || "")}</div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPrintAreaHtml() {
+      const area = document.getElementById("print-area");
+      if (!area) return;
+      const p = getActiveProject();
+      const tn = state.printThaiDigits;
+      const be = state.printBuddhistYear;
+      const reps = getActiveReports();
+      const effEnd = getProjectEffectiveEndDmy(p);
+      const totalDays = getProjectTotalDays(p);
+      const logoHtml = p.logoDataUrl ? `<img src="${escapeHtml(p.logoDataUrl)}" alt="logo" style="max-height:22mm; max-width:45mm; object-fit:contain; display:block; margin:0 auto 6pt auto;">` : "";
+
+      if (state.printFormat === "cover") {
+        area.innerHTML = `
+          <div class="a4-sheet cover-sheet">
+            <div>
+              ${logoHtml}
+              <div style="font-size:20pt; font-weight:700;">${escapeHtml(p.owner || "")}</div>
+              <div style="border-bottom:1.5pt solid #000; width:65%; margin:8pt auto;"></div>
+            </div>
+            <div>
+              <div style="font-size:28pt; font-weight:700; margin-bottom:10pt;">เล่มรายงานประจำวันงานโครงการ</div>
+              <div style="font-size:22pt; font-weight:700; margin-bottom:18pt;">${escapeHtml(p.name)}</div>
+              <table style="width:82%; margin:0 auto; text-align:left; font-size:15pt;">
+                <tbody>
+                  <tr><th style="width:36%;">สัญญาเลขที่</th><td>${escapeHtml(fmtNum(p.contractNo || "-", tn))}</td></tr>
+                  <tr><th>มูลค่าสัญญา</th><td>${fmtCurrency(p.contractValue, tn)} บาท</td></tr>
+                  <tr><th>สถานที่ดำเนินการ</th><td>${escapeHtml(p.location || "-")}</td></tr>
+                  <tr><th>ผู้รับจ้าง</th><td>${escapeHtml(p.contractor || "-")}</td></tr>
+                  <tr><th>ระยะเวลาสัญญา</th><td>${formatDatePrint(p.startDate, be, tn, true)} ถึง ${formatDatePrint(effEnd, be, tn, true)} (${fmtNum(totalDays, tn)} วัน${p.eotDays>0?` รวม EOT +${fmtNum(p.eotDays,tn)} วัน`:''})</td></tr>
+                </tbody>
+              </table>
+            </div>
+            ${buildSignersBlock(p)}
+          </div>
+        `;
+      } else if (state.printFormat === "daily") {
+        const list = state.printBatchIds.length
+          ? reps.filter(r => state.printBatchIds.includes(r.id))
+          : [reps.find(r => r.date === state.printDateDmy) || createEmptyReport(p, state.printDateDmy)];
+        area.innerHTML = list.map((r, idx) => `
+          <div class="a4-sheet compact-report ${idx > 0 ? 'page-break' : ''}">
+            <div style="text-align:center; margin-bottom:8pt;">
+              ${logoHtml}
+              <div style="font-size:16pt; font-weight:700;">รายงานประจำวัน (Daily Report)</div>
+              <div style="font-size:13pt; font-weight:700;">${escapeHtml(p.name)}</div>
+              <div style="font-size:11pt;">สัญญาเลขที่ ${escapeHtml(fmtNum(p.contractNo || "-", tn))} | ผู้รับจ้าง: ${escapeHtml(p.contractor || "-")}</div>
+            </div>
+
+            <table style="margin-bottom:6pt;">
+              <tbody>
+                <tr>
+                  <td style="width:35%;"><strong>ประจำวันที่:</strong> ${formatDatePrint(r.date, be, tn, true)}</td>
+                  <td style="width:25%;"><strong>งวดวันที่:</strong> ${fmtNum(r.dayNo, tn)} / ${fmtNum(totalDays, tn)}</td>
+                  <td style="width:40%;"><strong>สถานะ:</strong> ${escapeHtml(r.dayType)}</td>
+                </tr>
+                <tr>
+                  <td><strong>อากาศเช้า:</strong> ${escapeHtml(r.weatherMorning || "-")}</td>
+                  <td><strong>อากาศบ่าย:</strong> ${escapeHtml(r.weatherAfternoon || "-")}</td>
+                  <td><strong>ปริมาณฝน:</strong> ${fmtNum(r.rainMm || 0, tn)} มม.</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <table style="margin-bottom:6pt;">
+              <thead>
+                <tr>
+                  <th style="width:18%; text-align:center;">หมวดงาน</th>
+                  <th style="text-align:center;">รายละเอียดการปฏิบัติงาน</th>
+                  <th style="width:12%; text-align:center;">ปริมาณ</th>
+                  <th style="width:10%; text-align:center;">หน่วย</th>
+                  <th style="width:10%; text-align:center;">%</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td colspan="5"><strong>สรุปงาน:</strong> ${escapeHtml(r.workSummary || "-")}</td></tr>
+                ${(r.workItems || []).map(it => `
+                  <tr>
+                    <td>${escapeHtml(it.category || "")}</td>
+                    <td>${escapeHtml(it.detail || "")}</td>
+                    <td style="text-align:center;">${escapeHtml(fmtNum(it.qty || "", tn))}</td>
+                    <td style="text-align:center;">${escapeHtml(it.unit || "")}</td>
+                    <td style="text-align:center;">${escapeHtml(fmtNum(it.pct || "", tn))}</td>
+                  </tr>
+                `).join("")}
+                ${(r.workItems || []).length < 4 ? Array.from({length: 4 - (r.workItems||[]).length}, () => `<tr><td style="height:18pt;"></td><td></td><td></td><td></td><td></td></tr>`).join("") : ""}
+              </tbody>
+            </table>
+
+            <table style="margin-bottom:6pt;">
+              <thead><tr><th style="width:50%;">กำลังคน / แรงงาน</th><th style="width:50%;">เครื่องจักร / อุปกรณ์</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td>${(r.labor||[]).length ? r.labor.map(l=>`${escapeHtml(l.role)}: <strong>${fmtNum(l.count,tn)}</strong> คน`).join("<br>") : "-"}</td>
+                  <td>${(r.equipment||[]).length ? r.equipment.map(e=>`${escapeHtml(e.name)}: <strong>${fmtNum(e.count,tn)}</strong> (${escapeHtml(e.status||"ปกติ")})`).join("<br>") : "-"}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <table style="margin-bottom:6pt;">
+              <tbody>
+                <tr><td style="width:50%;"><strong>วัสดุนำเข้า:</strong> ${escapeHtml(r.materials || "-")}</td><td style="width:50%;"><strong>ปัญหา/อุปสรรค:</strong> ${escapeHtml(r.issues || "-")}</td></tr>
+                <tr><td><strong>คำสั่งผู้ควบคุมงาน:</strong> ${escapeHtml(r.orders || "-")}</td><td><strong>ความก้าวหน้า:</strong> จริง <strong>${fmtNum(r.progressActual||0,tn)}%</strong> | แผน <strong>${fmtNum(r.progressPlan||0,tn)}%</strong></td></tr>
+              </tbody>
+            </table>
+
+            <div style="font-size:10.5pt; text-align:right;">ผู้บันทึกรายงาน: ${escapeHtml(r.recordedBy || "-")} | อัปเดต: ${escapeHtml(fmtNum(r.updatedAt || "-", tn))}</div>
+            ${buildSignersBlock(p)}
+          </div>
+        `).join("");
+      } else if (state.printFormat === "monthly") {
+        const mk = state.printMonth || getMonthKeyFromDmy(todayDmy());
+        const mReps = reps.filter(r => getMonthKeyFromDmy(r.date) === mk);
+        const w = mReps.filter(r => r.dayType === "วันทำงาน").length;
+        const h = mReps.filter(r => r.dayType.includes("หยุดประจำ") || r.dayType.includes("นักขัตฤกษ์")).length;
+        const rn = mReps.filter(r => r.dayType.includes("ฝน") || r.dayType.includes("สั่งการ")).length;
+        area.innerHTML = `
+          <div class="a4-sheet compact-report">
+            <div style="text-align:center; margin-bottom:10pt;">
+              ${logoHtml}
+              <div style="font-size:16pt; font-weight:700;">สรุปรายงานประจำเดือน ${formatMonthLabel(mk, be, tn)}</div>
+              <div style="font-size:13pt;">${escapeHtml(p.name)} • สัญญาเลขที่ ${escapeHtml(fmtNum(p.contractNo || "-", tn))}</div>
+            </div>
+            <table style="margin-bottom:8pt;">
+              <thead><tr><th>รายงานที่บันทึก</th><th>วันทำงาน</th><th>วันหยุด</th><th>หยุดฝน/สั่งการ</th></tr></thead>
+              <tbody><tr style="text-align:center; font-weight:700;"><td>${fmtNum(mReps.length,tn)}</td><td>${fmtNum(w,tn)}</td><td>${fmtNum(h,tn)}</td><td>${fmtNum(rn,tn)}</td></tr></tbody>
+            </table>
+            <table>
+              <thead><tr><th style="width:15%;">วันที่</th><th style="width:18%;">สถานะ</th><th>สรุปงานประจำวัน</th><th style="width:11%;">แรงงาน</th><th style="width:14%;">จริง / แผน</th></tr></thead>
+              <tbody>
+                ${mReps.length ? mReps.map(r => {
+                  const lb = (r.labor||[]).reduce((s,l)=>s+Number(l.count||0),0);
+                  return `<tr>
+                    <td>${formatDatePrint(r.date, be, tn, false)}</td>
+                    <td>${escapeHtml(r.dayType)}</td>
+                    <td>${escapeHtml(r.workSummary || "-")}</td>
+                    <td style="text-align:center;">${fmtNum(lb,tn)}</td>
+                    <td style="text-align:center;">${fmtNum(r.progressActual||0,tn)}% / ${fmtNum(r.progressPlan||0,tn)}%</td>
+                  </tr>`;
+                }).join("") : `<tr><td colspan="5" style="text-align:center;">ไม่มีข้อมูลในเดือนนี้</td></tr>`}
+              </tbody>
+            </table>
+            ${buildSignersBlock(p)}
+          </div>
+        `;
+      } else if (state.printFormat === "contract") {
+        const w = reps.filter(r => r.dayType === "วันทำงาน").length;
+        const h = reps.filter(r => r.dayType.includes("หยุดประจำ") || r.dayType.includes("นักขัตฤกษ์")).length;
+        const rn = reps.filter(r => r.dayType.includes("ฝน") || r.dayType.includes("สั่งการ")).length;
+        const last = reps[reps.length - 1];
+        area.innerHTML = `
+          <div class="a4-sheet compact-report">
+            <div style="text-align:center; margin-bottom:10pt;">
+              ${logoHtml}
+              <div style="font-size:17pt; font-weight:700;">สรุปรายงานตลอดอายุสัญญา (รวม EOT)</div>
+              <div style="font-size:13pt; font-weight:700;">${escapeHtml(p.name)}</div>
+              <div style="font-size:11.5pt;">สัญญาเลขที่ ${escapeHtml(fmtNum(p.contractNo||"-",tn))} | มูลค่า ${fmtCurrency(p.contractValue,tn)} บาท</div>
+            </div>
+            <table style="margin-bottom:10pt;">
+              <tbody>
+                <tr><th style="width:30%;">วันเริ่มสัญญา</th><td>${formatDatePrint(p.startDate, be, tn, true)}</td><th style="width:25%;">ระยะเวลาเดิม</th><td>${fmtNum(p.durationDays||0,tn)} วัน</td></tr>
+                <tr><th>กำหนดเสร็จเดิม</th><td>${formatDatePrint(p.endDate, be, tn, true)}</td><th>ขยายเวลา (EOT)</th><td>+${fmtNum(p.eotDays||0,tn)} วัน</td></tr>
+                <tr><th>กำหนดเสร็จสุทธิ</th><td><strong>${formatDatePrint(effEnd, be, tn, true)}</strong></td><th>รวมระยะเวลาสุทธิ</th><td><strong>${fmtNum(totalDays,tn)} วัน</strong></td></tr>
+                <tr><th>วันบันทึกแล้ว</th><td>${fmtNum(reps.length,tn)} วัน (ทำงาน ${fmtNum(w,tn)} / หยุด ${fmtNum(h,tn)} / ฝน ${fmtNum(rn,tn)})</td><th>ความก้าวหน้าล่าสุด</th><td>จริง <strong>${fmtNum(last?.progressActual||0,tn)}%</strong> / แผน ${fmtNum(last?.progressPlan||0,tn)}%</td></tr>
+              </tbody>
+            </table>
+            ${buildSignersBlock(p)}
+          </div>
+        `;
+      } else if (state.printFormat === "matrix") {
+        const mk = state.printMonth || getMonthKeyFromDmy(todayDmy());
+        const [y, m] = mk.split("-").map(Number);
+        const dim = new Date(y, m, 0).getDate();
+        const thDays = Array.from({length: 31}, (_, i) => `<th style="text-align:center; padding:1.5pt; font-size:8.5pt;">${fmtNum(i+1,tn)}</th>`).join("");
+        const buildRow = (label, fn) => `<tr><th style="font-size:9pt; white-space:nowrap;">${label}</th>${
+          Array.from({length:31}, (_, i) => {
+            const d = i + 1;
+            if (d > dim) return `<td class="cell-muted"></td>`;
+            const dmy = `${pad2(d)}/${pad2(m)}/${y}`;
+            const r = reps.find(x => x.date === dmy);
+            return fn(r);
+          }).join("")
+        }</tr>`;
+
+        area.innerHTML = `
+          <div class="a4-sheet landscape compact-report">
+            <div style="text-align:center; margin-bottom:8pt;">
+              <div style="font-size:15pt; font-weight:700;">ตารางคุมสถานะการรายงานประจำเดือน (Matrix) — ${formatMonthLabel(mk, be, tn)}</div>
+              <div style="font-size:11pt;">${escapeHtml(p.name)} • สัญญาเลขที่ ${escapeHtml(fmtNum(p.contractNo||"-",tn))}</div>
+            </div>
+            <table>
+              <thead><tr><th style="width:72pt;">รายการ / วันที่</th>${thDays}</tr></thead>
+              <tbody>
+                ${buildRow("สถานะ", r => !r ? `<td style="text-align:center; font-size:8pt;">-</td>`
+                  : r.dayType==="วันทำงาน" ? `<td class="cell-work" style="text-align:center; font-weight:700; font-size:8.5pt;">✓</td>`
+                  : (r.dayType.includes("ฝน")||r.dayType.includes("สั่งการ")) ? `<td class="cell-rain" style="text-align:center; font-weight:700; font-size:8.5pt;">ฝ</td>`
+                  : `<td class="cell-holiday" style="text-align:center; font-weight:700; font-size:8.5pt;">ห</td>`)}
+                ${buildRow("ฝน (มม.)", r => `<td style="text-align:center; font-size:8pt;">${r && r.rainMm ? fmtNum(r.rainMm,tn) : ""}</td>`)}
+                ${buildRow("แรงงาน (คน)", r => `<td style="text-align:center; font-size:8pt;">${r ? fmtNum((r.labor||[]).reduce((s,l)=>s+Number(l.count||0),0), tn) : ""}</td>`)}
+                ${buildRow("เครื่องจักร", r => `<td style="text-align:center; font-size:8pt;">${r ? fmtNum((r.equipment||[]).reduce((s,e)=>s+Number(e.count||0),0), tn) : ""}</td>`)}
+              </tbody>
+            </table>
+            <div style="font-size:9.5pt; margin-top:6pt;">สัญลักษณ์: <strong>✓</strong> = วันทำงาน, <strong>ห</strong> = วันหยุดประจำ/นักขัตฤกษ์, <strong>ฝ</strong> = หยุดฝนตก/สั่งการ, <strong>-</strong> = ยังไม่บันทึก</div>
+            ${buildSignersBlock(p)}
+          </div>
+        `;
+      } else if (state.printFormat === "portfolio") {
+        area.innerHTML = `
+          <div class="a4-sheet landscape compact-report">
+            <div style="text-align:center; margin-bottom:8pt;">
+              <div style="font-size:16pt; font-weight:700;">รายงานสรุปรวมทุกโครงการ (All-Projects Portfolio)</div>
+              <div style="font-size:11pt;">ข้อมูล ณ วันที่ ${formatDatePrint(todayDmy(), be, tn, true)} • รวม ${fmtNum(state.data.projects.length, tn)} โครงการ</div>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:10%;">รหัส</th>
+                  <th style="width:28%;">ชื่อโครงการ</th>
+                  <th style="width:14%;">มูลค่าสัญญา (บาท)</th>
+                  <th style="width:18%;">เริ่ม – สิ้นสุดสุทธิ</th>
+                  <th style="width:10%;">วันรวม (EOT)</th>
+                  <th style="width:8%;">บันทึกแล้ว</th>
+                  <th style="width:12%;">จริง / แผน</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${state.data.projects.map(pr => {
+                  const prReps = state.data.reports.filter(r => r.projectId === pr.id).sort((a,b)=>dmyToCompact(a.date).localeCompare(dmyToCompact(b.date)));
+                  const last = prReps[prReps.length - 1];
+                  return `<tr>
+                    <td style="text-align:center;">${escapeHtml(pr.id)}</td>
+                    <td><strong>${escapeHtml(pr.name)}</strong></td>
+                    <td style="text-align:right;">${fmtCurrency(pr.contractValue, tn)}</td>
+                    <td style="text-align:center;">${formatDatePrint(pr.startDate,be,tn,false)} – ${formatDatePrint(getProjectEffectiveEndDmy(pr),be,tn,false)}</td>
+                    <td style="text-align:center;">${fmtNum(getProjectTotalDays(pr),tn)} (+${fmtNum(pr.eotDays||0,tn)})</td>
+                    <td style="text-align:center;">${fmtNum(prReps.length,tn)}</td>
+                    <td style="text-align:center;">${fmtNum(last?.progressActual||0,tn)}% / ${fmtNum(last?.progressPlan||0,tn)}%</td>
+                  </tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // TAB 5: CATALOG & TEMPLATES CRUD
+    // =========================================================================
+    function renderCatalogTab() {
+      const el = document.getElementById("tab-catalog");
+      const cats = state.data.catalogs.filter(c => {
+        if (state.catalogFilterType !== "ALL" && c.type !== state.catalogFilterType) return false;
+        if (state.catalogFilterProject !== "ALL" && c.projectId !== state.catalogFilterProject) return false;
+        return true;
+      });
+      const tpls = getActiveTemplates();
+
+      el.innerHTML = `
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">คลังข้อมูลตัวเลือก (Catalog)</h2>
+              <div class="card-sub">ใช้เป็นชิปแตะเลือกในหน้าบันทึกรายวัน แยกตามโครงการหรือใช้ร่วมกัน (ALL)</div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openCatalogModal(null)">+ เพิ่มรายการคลัง</button>
+          </div>
+          <div class="flex-row mb-3">
+            <select class="select" style="width:170px;" onchange="state.catalogFilterType=this.value; renderCatalogTab()">
+              <option value="ALL" ${state.catalogFilterType==='ALL'?'selected':''}>ทุกประเภท</option>
+              ${CATALOG_TYPES.map(t => `<option value="${t.key}" ${state.catalogFilterType===t.key?'selected':''}>${t.label}</option>`).join("")}
+            </select>
+            <select class="select" style="width:200px;" onchange="state.catalogFilterProject=this.value; renderCatalogTab()">
+              <option value="ALL" ${state.catalogFilterProject==='ALL'?'selected':''}>ทั้งหมด (ALL + รายโครงการ)</option>
+              ${state.data.projects.map(p => `<option value="${escapeHtml(p.id)}" ${state.catalogFilterProject===p.id?'selected':''}>เฉพาะ ${escapeHtml(p.id)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>โครงการ</th><th>ประเภท</th><th>หมวดหมู่</th><th>ชื่อรายการ</th><th>หน่วย</th><th class="text-right">จัดการ</th></tr></thead>
+              <tbody>
+                ${cats.map(c => `
+                  <tr>
+                    <td><span class="badge ${c.projectId==='ALL'?'badge-blue':'badge-slate'}">${escapeHtml(c.projectId)}</span></td>
+                    <td>${escapeHtml(CATALOG_TYPES.find(t=>t.key===c.type)?.label || c.type)}</td>
+                    <td>${escapeHtml(c.category || "-")}</td>
+                    <td><strong>${escapeHtml(c.label)}</strong></td>
+                    <td>${escapeHtml(c.unit || "-")}</td>
+                    <td class="text-right" style="white-space:nowrap;">
+                      <button class="btn btn-xs" onclick="openCatalogModal('${escapeHtml(c.id)}')">แก้</button>
+                      <button class="btn btn-xs btn-danger" onclick="deleteCatalogItem('${escapeHtml(c.id)}')">ลบ</button>
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">เทมเพลตรายงานสำเร็จรูป (Templates)</h2>
+              <div class="card-sub">กดเรียกใช้ในแท็บ 2 เพื่อลดการกรอกซ้ำทุกวัน</div>
+            </div>
+            <button class="btn btn-success btn-sm" onclick="saveCurrentDraftAsTemplate()">+ บันทึกจากหน้ากรอกปัจจุบัน</button>
+          </div>
+          <div class="grid grid-3">
+            ${tpls.length === 0 ? `<div class="text-muted text-sm">ยังไม่มีเทมเพลต</div>` : tpls.map(t => `
+              <div class="kpi-card">
+                <div class="flex-between mb-2">
+                  <span class="badge badge-blue">${escapeHtml(t.projectId)}</span>
+                  <button class="btn btn-xs btn-danger" onclick="deleteTemplateItem('${escapeHtml(t.id)}')">ลบ</button>
+                </div>
+                <div class="font-bold" style="color:#fff;">${escapeHtml(t.name)}</div>
+                <div class="text-xs text-muted mt-2">${escapeHtml(t.payload?.workSummary || "")}</div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function openCatalogModal(id) {
+      const item = id ? state.data.catalogs.find(c => c.id === id) : { id: generateId("CAT"), projectId: "ALL", type: "work", category: "", label: "", unit: "" };
+      openModal(
+        id ? "แก้ไขรายการคลัง" : "เพิ่มรายการคลังใหม่",
+        `<div class="grid grid-2">
+          <div class="field"><label>ใช้กับโครงการ</label><select id="cat-prj" class="select"><option value="ALL" ${item.projectId==='ALL'?'selected':''}>ทุกโครงการ (ALL)</option>${state.data.projects.map(p=>`<option value="${escapeHtml(p.id)}" ${item.projectId===p.id?'selected':''}>${escapeHtml(p.id)} • ${escapeHtml(p.name)}</option>`).join("")}</select></div>
+          <div class="field"><label>ประเภท</label><select id="cat-type" class="select">${CATALOG_TYPES.map(t=>`<option value="${t.key}" ${item.type===t.key?'selected':''}>${t.label}</option>`).join("")}</select></div>
+          <div class="field"><label>หมวดหมู่</label><input id="cat-cat" class="input" value="${escapeHtml(item.category||'')}"></div>
+          <div class="field"><label>หน่วย</label><input id="cat-unit" class="input" value="${escapeHtml(item.unit||'')}"></div>
+          <div class="field" style="grid-column:span 2;"><label>ชื่อรายการ *</label><input id="cat-label" class="input" value="${escapeHtml(item.label||'')}"></div>
+        </div>`,
+        `<button class="btn" onclick="closeModal()">ยกเลิก</button>
+         <button class="btn btn-primary" onclick="saveCatalogModal('${escapeHtml(item.id)}')">บันทึก</button>`
+      );
+    }
+    async function saveCatalogModal(id) {
+      const label = document.getElementById("cat-label").value.trim();
+      if (!label) return showToast("กรุณากรอกชื่อรายการ", "warning");
+      const item = {
+        id,
+        projectId: document.getElementById("cat-prj").value,
+        type: document.getElementById("cat-type").value,
+        category: document.getElementById("cat-cat").value.trim(),
+        label,
+        unit: document.getElementById("cat-unit").value.trim(),
+        updatedAt: nowTimestampDmy()
+      };
+      const idx = state.data.catalogs.findIndex(c => c.id === id);
+      if (idx >= 0) state.data.catalogs[idx] = item;
+      else state.data.catalogs.push(item);
+      saveLocalData();
+      closeModal();
+      renderCatalogTab();
+      showToast("บันทึกรายการคลังแล้ว", "success");
+      await tryAutoSync("saveCatalog", { item });
+    }
+    async function deleteCatalogItem(id) {
+      state.data.catalogs = state.data.catalogs.filter(c => c.id !== id);
+      saveLocalData();
+      renderCatalogTab();
+      showToast("ลบรายการคลังแล้ว", "info");
+      await tryAutoSync("deleteCatalog", { id });
+    }
+    function saveCurrentDraftAsTemplate() {
+      const d = ensureDraft();
+      openModal(
+        "บันทึกเป็นเทมเพลตใหม่",
+        `<div class="field"><label>ชื่อเทมเพลต *</label><input id="tpl-name" class="input" placeholder="เช่น งานติดตั้งท่อทีมปกติ"></div>`,
+        `<button class="btn" onclick="closeModal()">ยกเลิก</button>
+         <button class="btn btn-primary" onclick="confirmSaveTemplate()">บันทึก</button>`
+      );
+    }
+    async function confirmSaveTemplate() {
+      const name = document.getElementById("tpl-name").value.trim();
+      if (!name) return showToast("กรุณาระบุชื่อเทมเพลต", "warning");
+      const d = ensureDraft();
+      const template = {
+        id: generateId("TPL"),
+        projectId: state.activeProjectId,
+        name,
+        payload: {
+          dayType: d.dayType, weatherMorning: d.weatherMorning, weatherAfternoon: d.weatherAfternoon,
+          workSummary: d.workSummary, workItems: JSON.parse(JSON.stringify(d.workItems || [])),
+          labor: JSON.parse(JSON.stringify(d.labor || [])), equipment: JSON.parse(JSON.stringify(d.equipment || [])),
+          materials: d.materials, issues: d.issues
+        },
+        updatedAt: nowTimestampDmy()
+      };
+      state.data.templates.push(template);
+      saveLocalData();
+      closeModal();
+      renderCatalogTab();
+      showToast(`บันทึกเทมเพลต "${name}" แล้ว`, "success");
+      await tryAutoSync("saveTemplate", { template });
+    }
+    async function deleteTemplateItem(id) {
+      state.data.templates = state.data.templates.filter(t => t.id !== id);
+      saveLocalData();
+      renderCatalogTab();
+      showToast("ลบเทมเพลตแล้ว", "info");
+      await tryAutoSync("deleteTemplate", { id });
+    }
+
+    // =========================================================================
+    // TAB 6: PROJECTS CRUD, GOOGLE SHEETS CLOUD DB & BACKUP
+    // =========================================================================
+    function renderSettingsTab() {
+      const el = document.getElementById("tab-settings");
+      const cfg = state.config;
+      el.innerHTML = `
+        <!-- Google Sheets Database Connection Panel -->
+        <div class="card" style="border-color:#2563eb;">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">🗄️ เชื่อมต่อฐานข้อมูล Google Sheets (Apps Script Web App)</h2>
+              <div class="card-sub">ซิงก์ข้อมูลหลายโครงการผ่านอินเทอร์เน็ต รองรับโหมดออฟไลน์และคิวส่งข้อมูลอัตโนมัติ</div>
+            </div>
+            <span class="badge ${getGasUrl() ? 'badge-emerald' : 'badge-slate'}">${getGasUrl() ? 'ตั้งค่า URL แล้ว' : 'โหมดออฟไลน์'}</span>
+          </div>
+
+          <div class="grid grid-2 mb-3">
+            <div class="field" style="grid-column:span 2;">
+              <label>Google Apps Script Web App URL (ลงท้ายด้วย /exec)</label>
+              <input id="cfg-gas-url" class="input" placeholder="https://script.google.com/macros/s/....../exec" value="${escapeHtml(cfg.gasUrl)}">
+            </div>
+            <div class="field">
+              <label>API Key / PIN (ถ้าตั้งไว้ใน Script Properties)</label>
+              <div style="display:flex; gap:6px;">
+                <input id="cfg-api-key" type="password" class="input" placeholder="เว้นว่างได้หากไม่ได้ตั้ง" value="${escapeHtml(cfg.apiKey)}">
+                <button class="btn btn-sm" type="button" onclick="const i=document.getElementById('cfg-api-key'); i.type=i.type==='password'?'text':'password'">ดู</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>ชื่อผู้บันทึก (recordedBy)</label>
+              <input id="cfg-user" class="input" value="${escapeHtml(cfg.currentUser)}">
+            </div>
+          </div>
+
+          <div class="flex-row mb-3">
+            <label class="flex-row" style="cursor:pointer;">
+              <input id="cfg-autosync" type="checkbox" ${cfg.autoSync ? 'checked' : ''}>
+              <span>เปิด Auto-Sync (ส่งขึ้น Google Sheets ทันทีทุกครั้งที่กดบันทึก)</span>
+            </label>
+          </div>
+
+          <div class="flex-row">
+            <button class="btn btn-success" onclick="saveCloudConfigFromUI()">💾 บันทึกการตั้งค่า</button>
+            <button class="btn" onclick="saveCloudConfigFromUI(); cloudPingTest()">📡 ทดสอบการเชื่อมต่อ (Ping)</button>
+            <button class="btn" onclick="saveCloudConfigFromUI(); cloudSetupSheets()">🛠 สร้างตารางชีตอัตโนมัติ (Setup)</button>
+            <button class="btn btn-primary" onclick="saveCloudConfigFromUI(); cloudPullAll()">↓ ดึงข้อมูลจาก Sheets (Pull)</button>
+            <button class="btn btn-warning" onclick="saveCloudConfigFromUI(); cloudPushAll('merge')">↑ อัปโหลดทั้งหมด (Merge)</button>
+            <button class="btn btn-danger" onclick="confirmReplacePush()">↑ อัปโหลดทับทั้งหมด (Replace)</button>
+          </div>
+        </div>
+
+        <!-- Projects CRUD -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">จัดการโครงการทั้งหมด (${state.data.projects.length})</h2>
+            <button class="btn btn-primary btn-sm" onclick="openProjectModal(null)">+ สร้างโครงการใหม่</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>รหัส</th><th>ชื่อโครงการ</th><th>สัญญาเลขที่</th><th>เริ่ม – สิ้นสุดสุทธิ</th><th class="text-center">วัน (EOT)</th><th class="text-right">จัดการ</th></tr></thead>
+              <tbody>
+                ${state.data.projects.map(p => `
+                  <tr>
+                    <td><span class="badge badge-blue">${escapeHtml(p.id)}</span></td>
+                    <td><strong>${escapeHtml(p.name)}</strong><div class="text-xs text-muted">${escapeHtml(p.contractor || '')}</div></td>
+                    <td>${escapeHtml(p.contractNo || '-')}</td>
+                    <td>${escapeHtml(p.startDate)} – ${escapeHtml(getProjectEffectiveEndDmy(p))}</td>
+                    <td class="text-center">${getProjectTotalDays(p)} (+${Number(p.eotDays||0)})</td>
+                    <td class="text-right" style="white-space:nowrap;">
+                      <button class="btn btn-xs" onclick="openProjectModal('${escapeHtml(p.id)}')">แก้ไข</button>
+                      <button class="btn btn-xs btn-danger" onclick="deleteProjectById('${escapeHtml(p.id)}')">ลบ</button>
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Backup & Export -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">สำรองข้อมูล & ส่งออก Excel (Backup / Export / Import)</h2>
+          </div>
+          <div class="flex-row">
+            <button class="btn btn-primary" onclick="exportFullJson()">⬇ Export JSON (Full Backup)</button>
+            <label class="btn" style="cursor:pointer;">
+              ⬆ Import JSON (Merge/Replace)<input type="file" accept=".json" style="display:none;" onchange="handleImportJson(event)">
+            </label>
+            <button class="btn btn-success" onclick="exportCsvUtf8Bom(false)">⬇ Export CSV โครงการนี้ (Excel)</button>
+            <button class="btn" onclick="exportCsvUtf8Bom(true)">⬇ Export CSV ทุกโครงการ</button>
+            <label class="btn" style="cursor:pointer;">
+              ⬆ Import CSV<input type="file" accept=".csv" style="display:none;" onchange="handleImportCsv(event)">
+            </label>
+            <button class="btn btn-danger" onclick="confirmResetSample()">↺ รีเซ็ตเป็นข้อมูลตัวอย่าง</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveCloudConfigFromUI() {
+      state.config.gasUrl = document.getElementById("cfg-gas-url").value.trim();
+      state.config.apiKey = document.getElementById("cfg-api-key").value;
+      state.config.currentUser = document.getElementById("cfg-user").value.trim() || "ผู้ควบคุมงาน";
+      state.config.autoSync = document.getElementById("cfg-autosync").checked;
+      saveConfig();
+      state.syncStatus = state.config.gasUrl ? "online" : "offline";
+      updateSyncPill();
+      showToast("บันทึกการตั้งค่าการเชื่อมต่อแล้ว", "success");
+    }
+
+    function confirmReplacePush() {
+      openModal(
+        "ยืนยันการอัปโหลดทับทั้งหมด (Replace)",
+        `<p style="font-size:13px;">ข้อมูลบน Google Sheets จะถูก <strong>แทนที่ทั้งหมด</strong> ด้วยข้อมูลในเครื่องนี้ ต้องการดำเนินการต่อหรือไม่?</p>`,
+        `<button class="btn" onclick="closeModal()">ยกเลิก</button>
+         <button class="btn btn-danger" onclick="closeModal(); saveCloudConfigFromUI(); cloudPushAll('replace')">ยืนยัน Replace</button>`
+      );
+    }
+
+    // Project Modal CRUD + Logo Compressor
+    let prjDraft = null;
+    function openProjectModal(id) {
+      if (id) {
+        prjDraft = JSON.parse(JSON.stringify(state.data.projects.find(p => p.id === id)));
+      } else {
+        const num = state.data.projects.length + 1;
+        prjDraft = {
+          id: `PRJ-${String(num).padStart(3, "0")}`,
+          name: "", owner: "", contractor: "", contractNo: "", contractValue: 0,
+          startDate: todayDmy(), endDate: addDaysDmy(todayDmy(), 119), durationDays: 120, eotDays: 0,
+          location: "", logoDataUrl: "",
+          signers: [{ role: "ผู้ควบคุมงาน", name: "", position: "ผู้ควบคุมงาน" }, { role: "ตัวแทนผู้รับจ้าง", name: "", position: "ผู้จัดการโครงการ" }],
+          settings: { thaiDigits: false, buddhistYearPrint: true },
+          updatedAt: nowTimestampDmy()
+        };
+      }
+      renderProjectModal();
+    }
+
+    function renderProjectModal() {
+      const p = prjDraft;
+      const calcDur = diffDaysInclusiveDmy(p.startDate, p.endDate);
+      openModal(
+        "ข้อมูลโครงการ",
+        `<div class="grid grid-2">
+          <div class="field"><label>รหัสโครงการ *</label><input class="input" value="${escapeHtml(p.id)}" oninput="prjDraft.id=this.value.trim()"></div>
+          <div class="field"><label>สัญญาเลขที่</label><input class="input" value="${escapeHtml(p.contractNo||'')}" oninput="prjDraft.contractNo=this.value"></div>
+          <div class="field" style="grid-column:span 2;"><label>ชื่อโครงการ *</label><input class="input" value="${escapeHtml(p.name)}" oninput="prjDraft.name=this.value"></div>
+          <div class="field"><label>หน่วยงานเจ้าของโครงการ</label><input class="input" value="${escapeHtml(p.owner||'')}" oninput="prjDraft.owner=this.value"></div>
+          <div class="field"><label>ผู้รับจ้าง</label><input class="input" value="${escapeHtml(p.contractor||'')}" oninput="prjDraft.contractor=this.value"></div>
+          <div class="field"><label>มูลค่าสัญญา (บาท)</label><input type="number" class="input" value="${Number(p.contractValue||0)}" oninput="prjDraft.contractValue=Number(this.value||0)"></div>
+          <div class="field"><label>สถานที่ดำเนินการ</label><input class="input" value="${escapeHtml(p.location||'')}" oninput="prjDraft.location=this.value"></div>
+          <div class="field"><label>วันเริ่มสัญญา (DD/MM/YYYY)</label><input type="date" class="input" value="${dmyToYmd(p.startDate)}" onchange="prjDraft.startDate=ymdToDmy(this.value); prjDraft.durationDays=diffDaysInclusiveDmy(prjDraft.startDate, prjDraft.endDate); renderProjectModal()"></div>
+          <div class="field"><label>กำหนดเสร็จเดิม (${calcDur} วัน)</label><input type="date" class="input" value="${dmyToYmd(p.endDate)}" onchange="prjDraft.endDate=ymdToDmy(this.value); prjDraft.durationDays=diffDaysInclusiveDmy(prjDraft.startDate, prjDraft.endDate); renderProjectModal()"></div>
+          <div class="field"><label>ขยายเวลาสัญญา EOT (วัน)</label><input type="number" min="0" class="input" value="${Number(p.eotDays||0)}" oninput="prjDraft.eotDays=Number(this.value||0)"></div>
+          <div class="field">
+            <label>โลโก้หน่วยงาน (ย่อ ≤220px &lt;40k chars)</label>
+            <div class="flex-row">
+              <label class="btn btn-sm" style="cursor:pointer;">อัปโหลดรูป<input type="file" accept="image/*" style="display:none;" onchange="handleLogoUploadCompress(event)"></label>
+              ${p.logoDataUrl ? `<button class="btn btn-xs btn-danger" onclick="prjDraft.logoDataUrl=''; renderProjectModal()">ลบรูป</button>` : ""}
+            </div>
+          </div>
+          <div class="field" style="grid-column:span 2;">
+            <label>หรือวาง URL รูปโลโก้โดยตรง</label>
+            <input class="input" placeholder="https://..." value="${p.logoDataUrl && !p.logoDataUrl.startsWith('data:') ? escapeHtml(p.logoDataUrl) : ''}" onchange="prjDraft.logoDataUrl=this.value.trim()">
+            ${p.logoDataUrl ? `<img src="${escapeHtml(p.logoDataUrl)}" style="max-height:48px; margin-top:6px; background:#fff; padding:2px; border-radius:4px;">` : ""}
+          </div>
+        </div>
+        <div class="mt-3" style="border-top:1px solid var(--border); padding-top:10px;">
+          <div class="flex-between mb-2">
+            <strong class="text-sm">รายชื่อผู้ลงนาม</strong>
+            <button class="btn btn-xs btn-primary" onclick="prjDraft.signers.push({role:'ผู้ควบคุมงาน',name:'',position:''}); renderProjectModal()">+ เพิ่มผู้ลงนาม</button>
+          </div>
+          ${(p.signers||[]).map((s,i) => `
+            <div class="flex-row mb-2">
+              <input class="input" style="flex:1;" placeholder="บทบาท" value="${escapeHtml(s.role||'')}" oninput="prjDraft.signers[${i}].role=this.value">
+              <input class="input" style="flex:1.5;" placeholder="ชื่อ-นามสกุล" value="${escapeHtml(s.name||'')}" oninput="prjDraft.signers[${i}].name=this.value">
+              <input class="input" style="flex:1.5;" placeholder="ตำแหน่ง" value="${escapeHtml(s.position||'')}" oninput="prjDraft.signers[${i}].position=this.value">
+              <button class="btn btn-xs btn-danger" onclick="prjDraft.signers.splice(${i},1); renderProjectModal()">✕</button>
+            </div>
+          `).join("")}
+        </div>`,
+        `<button class="btn" onclick="closeModal()">ยกเลิก</button>
+         <button class="btn btn-primary" onclick="saveProjectModal()">บันทึกโครงการ</button>`,
+        "760px"
+      );
+    }
+
+    function handleLogoUploadCompress(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 220;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          let dataUrl = canvas.toDataURL("image/png");
+          if (dataUrl.length >= 40000) {
+            dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+          }
+          if (dataUrl.length >= 40000) {
+            showToast("รูปโลโก้มีขนาดใหญ่เกิน 40,000 ตัวอักษรสำหรับ Google Sheets กรุณาใช้ URL รูปแทน", "warning");
+            return;
+          }
+          prjDraft.logoDataUrl = dataUrl;
+          renderProjectModal();
+          showToast(`บีบอัดโลโก้สำเร็จ (${dataUrl.length.toLocaleString()} ตัวอักษร)`, "success");
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function saveProjectModal() {
+      if (!prjDraft.id || !prjDraft.name.trim()) return showToast("กรุณาระบุรหัสและชื่อโครงการ", "warning");
+      prjDraft.durationDays = diffDaysInclusiveDmy(prjDraft.startDate, prjDraft.endDate);
+      prjDraft.updatedAt = nowTimestampDmy();
+      const idx = state.data.projects.findIndex(p => p.id === prjDraft.id);
+      if (idx >= 0) state.data.projects[idx] = prjDraft;
+      else state.data.projects.push(prjDraft);
+      state.activeProjectId = prjDraft.id;
+      saveLocalData();
+      closeModal();
+      resetProjectDatesDefaults();
+      renderHeader();
+      renderSettingsTab();
+      showToast("บันทึกข้อมูลโครงการแล้ว", "success");
+      await tryAutoSync("saveProject", { project: prjDraft });
+    }
+
+    async function deleteProjectById(id) {
+      if (state.data.projects.length <= 1) return showToast("ต้องมีโครงการอย่างน้อย 1 โครงการ", "warning");
+      state.data.projects = state.data.projects.filter(p => p.id !== id);
+      state.data.reports = state.data.reports.filter(r => r.projectId !== id);
+      if (state.activeProjectId === id) state.activeProjectId = state.data.projects[0].id;
+      saveLocalData();
+      resetProjectDatesDefaults();
+      renderHeader();
+      renderSettingsTab();
+      showToast("ลบโครงการแล้ว", "info");
+      await tryAutoSync("deleteProject", { id });
+    }
+
+    // Export / Import JSON & CSV (UTF-8 BOM)
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    }
+    function exportFullJson() {
+      downloadFile(JSON.stringify(state.data, null, 2), `smart_daily_report_backup_${dmyToCompact(todayDmy())}.json`, "application/json");
+      showToast("ส่งออก Full Backup JSON สำเร็จ", "success");
+    }
+    function handleImportJson(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed.projects)) throw new Error("โครงสร้างไฟล์ JSON ไม่ถูกต้อง");
+          state.data = {
+            projects: parsed.projects,
+            reports: Array.isArray(parsed.reports) ? parsed.reports : [],
+            catalogs: Array.isArray(parsed.catalogs) ? parsed.catalogs : [],
+            templates: Array.isArray(parsed.templates) ? parsed.templates : []
+          };
+          state.activeProjectId = state.data.projects[0]?.id || "";
+          saveLocalData();
+          resetProjectDatesDefaults();
+          renderHeader();
+          renderSettingsTab();
+          showToast(`นำเข้าข้อมูลสำเร็จ (${state.data.projects.length} โครงการ)`, "success");
+        } catch (err) {
+          showToast(`นำเข้า JSON ไม่สำเร็จ: ${err.message}`, "error");
+        }
+        e.target.value = "";
+      };
+      reader.readAsText(file, "utf-8");
+    }
+    function exportCsvUtf8Bom(allProjects) {
+      const header = ["projectId","date","dayNo","dayType","weatherMorning","weatherAfternoon","rainMm","workSummary","laborTotal","progressActual","progressPlan","materials","issues","orders","recordedBy"];
+      const list = allProjects ? state.data.reports : getActiveReports();
+      const lines = [header.join(",")];
+      list.forEach(r => {
+        const lb = (r.labor || []).reduce((s, l) => s + Number(l.count || 0), 0);
+        const vals = [r.projectId, r.date, r.dayNo, r.dayType, r.weatherMorning, r.weatherAfternoon, r.rainMm, r.workSummary, lb, r.progressActual, r.progressPlan, r.materials, r.issues, r.orders, r.recordedBy];
+        lines.push(vals.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
+      });
+      downloadFile("\uFEFF" + lines.join("\n"), allProjects ? "sdr_all_projects.csv" : `sdr_${state.activeProjectId}.csv`, "text/csv;charset=utf-8;");
+      showToast("ส่งออก CSV (UTF-8 BOM สำหรับ Excel Windows) แล้ว", "success");
+    }
+    function handleImportCsv(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const rows = ev.target.result.replace(/^\uFEFF/, "").split(/\r?\n/).filter(l => l.trim());
+        let count = 0;
+        for (let i = 1; i < rows.length; i++) {
+          const cols = rows[i].split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(s => s.replace(/^"|"$/g, "").replace(/""/g, '"'));
+          if (cols.length >= 2 && cols[1]) {
+            const pId = cols[0] || state.activeProjectId;
+            const dmy = cols[1].includes("-") ? ymdToDmy(cols[1]) : cols[1];
+            const id = makeReportId(pId, dmy);
+            const r = {
+              id, projectId: pId, date: dmy, dayNo: Number(cols[2] || 1), dayType: cols[3] || "วันทำงาน",
+              weatherMorning: cols[4] || "แจ่มใส", weatherAfternoon: cols[5] || "แจ่มใส", rainMm: Number(cols[6] || 0),
+              workSummary: cols[7] || "", workItems: [], labor: [], equipment: [],
+              progressActual: Number(cols[9] || 0), progressPlan: Number(cols[10] || 0),
+              materials: cols[11] || "", issues: cols[12] || "", orders: cols[13] || "",
+              recordedBy: cols[14] || state.config.currentUser, updatedAt: nowTimestampDmy()
+            };
+            const idx = state.data.reports.findIndex(x => x.id === id);
+            if (idx >= 0) state.data.reports[idx] = r;
+            else state.data.reports.push(r);
+            count++;
+          }
+        }
+        saveLocalData();
+        renderSettingsTab();
+        showToast(`นำเข้า CSV สำเร็จ ${count} แถว`, "success");
+        e.target.value = "";
+      };
+      reader.readAsText(file, "utf-8");
+    }
+
+    function confirmResetSample() {
+      openModal(
+        "ยืนยันรีเซ็ตเป็นข้อมูลตัวอย่าง",
+        `<p style="font-size:13px;">ข้อมูลในเบราว์เซอร์ทั้งหมดจะถูกล้างและแทนที่ด้วยข้อมูลตัวอย่าง 2 โครงการ (แนะนำให้ Export JSON สำรองก่อน)</p>`,
+        `<button class="btn" onclick="closeModal()">ยกเลิก</button>
+         <button class="btn btn-danger" onclick="executeResetSample()">ยืนยันรีเซ็ต</button>`
+      );
+    }
+    function executeResetSample() {
+      state.data = buildSeedData();
+      state.activeProjectId = state.data.projects[0].id;
+      saveLocalData();
+      closeModal();
+      resetProjectDatesDefaults();
+      renderHeader();
+      switchTab("dashboard");
+      showToast("รีเซ็ตเป็นข้อมูลตัวอย่างเรียบร้อยแล้ว", "success");
+    }
+
+    // =========================================================================
+    // INIT
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      loadLocal();
+      renderHeader();
+      switchTab("dashboard");
+    });
+  </script>
+</body>
+</html>
