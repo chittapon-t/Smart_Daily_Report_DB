@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Smart Daily Report — ระบบรายงานประจำวันงานโครงการ (Multi-Project + Cloud DB)</title>
 
-  <!-- Google Fonts: Sarabun (ONLY 400 and 700 regular + italic to prevent faux bold) -->
+  <!-- Google Fonts: Sarabun (เฉพาะน้ำหนัก 400 และ 700 regular + italic เพื่อป้องกัน faux bold) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&family=Sarabun:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
@@ -214,6 +214,7 @@
     .card-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 
     .grid { display: grid; gap: 12px; }
+    .grid-1 { grid-template-columns: 1fr; }
     .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -530,7 +531,12 @@
       line-height: 1.25;
     }
     .a4-sheet.cover-sheet {
+      padding: 14mm;
+    }
+    .cover-frame {
       border: 3pt double #000;
+      min-height: 267mm;
+      padding: 14mm 12mm;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -572,6 +578,202 @@
     .print-area .page-break {
       break-before: page;
       page-break-before: always;
+    }
+
+    /* Official Thai Government Memo — ใช้ร่วมกันทั้งรายงานประจำวันและรายงานประจำเดือน (A4 Portrait 1 หน้า) */
+    .print-area .a4-sheet.memo-sheet {
+      width: 210mm;
+      min-height: 297mm;
+      padding: 10mm 13mm 10mm 13mm;
+      font-family: "TH Sarabun New", "TH SarabunPSK", "Sarabun", "Tahoma", sans-serif;
+      font-size: 14pt;
+      line-height: 1.18;
+      color: #000;
+      background: #fff;
+    }
+    .memo-top-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 28mm;
+      margin-bottom: 1.5mm;
+    }
+    .memo-garuda-slot {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 28mm;
+      height: 27mm;
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+    }
+    .memo-garuda-img {
+      max-width: 27mm;
+      max-height: 26mm;
+      object-fit: contain;
+      display: block;
+    }
+    .memo-garuda-placeholder {
+      width: 25mm;
+      height: 25mm;
+      border: 1pt dashed #94a3b8;
+      border-radius: 3pt;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 9pt;
+      color: #64748b !important;
+      line-height: 1.1;
+    }
+    .memo-main-title {
+      font-size: 27pt;
+      font-weight: 700;
+      line-height: 1;
+      text-align: center;
+      margin-top: 6mm;
+      letter-spacing: 0.3pt;
+    }
+    .memo-header-lines {
+      font-size: 14.5pt;
+      line-height: 1.32;
+      margin-bottom: 1.5mm;
+    }
+    .memo-header-line {
+      display: flex;
+      align-items: baseline;
+      gap: 6pt;
+    }
+    .memo-header-split {
+      display: grid;
+      grid-template-columns: 56% 44%;
+      gap: 6pt;
+      align-items: baseline;
+    }
+    .memo-lbl {
+      font-size: 15.5pt;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .memo-intro-line {
+      font-size: 14pt;
+      margin: 1mm 0 1mm 0;
+    }
+
+    /* Unified 6-column table matching exact form proportions: 14% | 7% | 19% | 20% | 20% | 20% */
+    .print-area table.memo-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      border: 1.25pt solid #000;
+      font-size: 12.8pt;
+      line-height: 1.16;
+    }
+    .print-area table.memo-table th,
+    .print-area table.memo-table td {
+      border: 0.75pt solid #000;
+      padding: 2pt 4pt;
+      vertical-align: middle;
+      background: #fff !important;
+      font-weight: 400;
+      height: 6.8mm;
+      overflow: visible;
+    }
+    .print-area table.memo-table .memo-c { text-align: center; }
+    .print-area table.memo-table .memo-r { text-align: right; }
+    .print-area table.memo-table .memo-l { text-align: left; }
+    .print-area table.memo-table .memo-b { font-weight: 700 !important; }
+    .print-area table.memo-table .memo-double-b { border-bottom: 2.2pt double #000; }
+    .print-area table.memo-table .memo-double-t { border-top: 2.2pt double #000; }
+    .print-area table.memo-table .memo-double-r { border-right: 2.2pt double #000; }
+    .print-area table.memo-table .memo-double-l { border-left: 2.2pt double #000; }
+    .print-area table.memo-table tr.memo-issue-row td {
+      height: 7.4mm;
+      vertical-align: top;
+      padding-top: 2.2pt;
+    }
+    .print-area table.memo-table tr.memo-weather-row td {
+      height: 7.2mm;
+      font-size: 10.8pt;
+      line-height: 1.12;
+      padding: 1.5pt 3pt;
+    }
+    .print-area table.memo-table tr.memo-detail-row td {
+      height: 36mm;
+      vertical-align: top;
+      padding: 3pt 4pt;
+      font-size: 11.4pt;
+      line-height: 1.22;
+      white-space: normal;
+    }
+    .print-area table.memo-table tr.memo-detail-row.memo-detail-compact td {
+      height: 24mm;
+      font-size: 10.8pt;
+      line-height: 1.18;
+    }
+    .memo-detail-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .memo-detail-list li {
+      margin-bottom: 1.5pt;
+    }
+    .memo-footer {
+      display: grid;
+      grid-template-columns: 56% 44%;
+      gap: 6pt;
+      margin-top: 3mm;
+      font-size: 13pt;
+      line-height: 1.32;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .memo-committee-title {
+      font-size: 13pt;
+      margin-bottom: 1.5mm;
+    }
+    .memo-committee-table {
+      width: 100%;
+      border: none !important;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    .print-area .memo-committee-table td {
+      border: none !important;
+      padding: 0.6pt 2pt 0.6pt 0 !important;
+      vertical-align: top;
+      font-size: 12.8pt;
+      line-height: 1.28;
+      background: transparent !important;
+    }
+    .memo-note-line {
+      margin-top: 2mm;
+      font-size: 12.8pt;
+      line-height: 1.25;
+    }
+    .memo-supervisors-wrap {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding-top: 16mm;
+    }
+    .memo-sup-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6pt 10pt;
+      text-align: center;
+    }
+    .memo-sup-item {
+      break-inside: avoid;
+      page-break-inside: avoid;
+      margin-top: 4mm;
+    }
+    .memo-sup-line {
+      margin-bottom: 1pt;
+      letter-spacing: -0.2pt;
     }
 
     @media print {
@@ -621,6 +823,51 @@
       .print-area .page-break {
         break-before: page !important;
         page-break-before: always !important;
+      }
+      .print-area .a4-sheet.memo-sheet {
+        padding: 10mm 13mm 10mm 13mm !important;
+        min-height: auto !important;
+        width: 100% !important;
+      }
+      .memo-garuda-placeholder {
+        display: none !important;
+      }
+      .print-area table.memo-table {
+        border: 1.25pt solid #000 !important;
+      }
+      .print-area table.memo-table th,
+      .print-area table.memo-table td {
+        border: 0.75pt solid #000 !important;
+        padding: 2pt 4pt !important;
+        vertical-align: middle !important;
+      }
+      .print-area table.memo-table tr.memo-weather-row td {
+        padding: 1.5pt 3pt !important;
+        vertical-align: middle !important;
+      }
+      .print-area table.memo-table tr.memo-detail-row td {
+        vertical-align: top !important;
+        padding: 3pt 4pt !important;
+      }
+      .print-area table.memo-table tr.memo-issue-row td {
+        vertical-align: top !important;
+        padding-top: 2.2pt !important;
+      }
+      .print-area table.memo-table .memo-double-b { border-bottom: 2.2pt double #000 !important; }
+      .print-area table.memo-table .memo-double-t { border-top: 2.2pt double #000 !important; }
+      .print-area table.memo-table .memo-double-r { border-right: 2.2pt double #000 !important; }
+      .print-area table.memo-table .memo-double-l { border-left: 2.2pt double #000 !important; }
+      .print-area .memo-committee-table td {
+        border: none !important;
+        padding: 0.6pt 2pt 0.6pt 0 !important;
+      }
+      .print-area .memo-footer {
+        display: grid !important;
+        grid-template-columns: 56% 44% !important;
+      }
+      .print-area .memo-sup-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
       }
     }
   </style>
@@ -741,7 +988,6 @@
       return useThai ? toThaiDigits(s) : s;
     }
 
-    // Pad helper
     function pad2(n) { return String(n).padStart(2, "0"); }
 
     // Input YYYY-MM-DD <-> Storage DD/MM/YYYY
@@ -799,7 +1045,7 @@
     function getMonthKeyFromDmy(dmy) {
       const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(dmy || "").trim());
       if (!m) return "";
-      return `${m[3]}-${pad2(m[2])}`; // YYYY-MM for easy sorting
+      return `${m[3]}-${pad2(m[2])}`;
     }
     function formatMonthLabel(monthKey, buddhist = false, useThai = false) {
       const m = /^(\d{4})-(\d{2})$/.exec(String(monthKey || ""));
@@ -817,6 +1063,13 @@
         : `${pad2(dt.getDate())}/${pad2(dt.getMonth() + 1)}/${y}`;
       return useThai ? toThaiDigits(s) : s;
     }
+    function formatDateShortPrint(dmy, buddhist = true, useThai = false) {
+      const dt = parseDmy(dmy);
+      if (!dt) return "-";
+      const y = buddhist ? dt.getFullYear() + 543 : dt.getFullYear();
+      const s = `${dt.getDate()} ${THAI_MONTHS_SHORT[dt.getMonth()]} ${y}`;
+      return useThai ? toThaiDigits(s) : s;
+    }
     function generateId(prefix) {
       return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
     }
@@ -830,6 +1083,74 @@
     function getProjectTotalDays(project) {
       const base = Number(project?.durationDays || 0) || diffDaysInclusiveDmy(project?.startDate, project?.endDate);
       return base + Number(project?.eotDays || 0);
+    }
+    function shiftMonthKey(monthKey, delta) {
+      const m = /^(\d{4})-(\d{2})$/.exec(String(monthKey || ""));
+      if (!m) return "";
+      const dt = new Date(Number(m[1]), Number(m[2]) - 1 + Number(delta || 0), 1);
+      return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}`;
+    }
+    function getLastDayOfMonthDmy(monthKey) {
+      const m = /^(\d{4})-(\d{2})$/.exec(String(monthKey || ""));
+      if (!m) return todayDmy();
+      const dt = new Date(Number(m[1]), Number(m[2]), 0);
+      return dateToDmy(dt);
+    }
+    function getProjectMonthsForPicker(project, reports = []) {
+      const set = new Set();
+      if (project?.startDate && getProjectEffectiveEndDmy(project)) {
+        const s = parseDmy(project.startDate);
+        const e = parseDmy(getProjectEffectiveEndDmy(project));
+        if (s && e && s <= e) {
+          const cur = new Date(s.getFullYear(), s.getMonth(), 1);
+          const endM = new Date(e.getFullYear(), e.getMonth(), 1);
+          let guard = 0;
+          while (cur <= endM && guard < 120) {
+            set.add(`${cur.getFullYear()}-${pad2(cur.getMonth() + 1)}`);
+            cur.setMonth(cur.getMonth() + 1);
+            guard++;
+          }
+        }
+      }
+      (reports || []).forEach(r => {
+        const mk = getMonthKeyFromDmy(r.date);
+        if (mk) set.add(mk);
+      });
+      if (set.size === 0) set.add(getMonthKeyFromDmy(todayDmy()));
+      return Array.from(set).sort();
+    }
+    function fmtMemoCurrency(val, useThai = true, decimals = 0) {
+      const n = Number(String(val ?? "0").replace(/,/g, "")) || 0;
+      const s = n.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+      return useThai ? toThaiDigits(s) : s;
+    }
+    function fmtMemoPct(val, useThai = true) {
+      if (val === "" || val === null || val === undefined || isNaN(Number(val))) return "";
+      const s = `${Number(val).toFixed(2)}%`;
+      return useThai ? toThaiDigits(s) : s;
+    }
+    function fmtMemoSignedPct(val, useThai = true) {
+      if (val === "" || val === null || val === undefined || isNaN(Number(val))) return "";
+      const n = Number(val);
+      const rounded = Math.abs(n) < 0.005 ? 0 : n;
+      const s = `${rounded > 0 ? "+" : ""}${rounded.toFixed(2)}%`;
+      return useThai ? toThaiDigits(s) : s;
+    }
+    function splitContractorLines(project) {
+      if (project.contractorLine1 || project.contractorLine2) {
+        return [project.contractorLine1 || "", project.contractorLine2 || ""];
+      }
+      const raw = String(project.contractor || "").trim();
+      if (!raw) return ["", ""];
+      const parenIdx = raw.indexOf("(");
+      if (parenIdx > 2 && raw.length > 18) {
+        return [raw.slice(0, parenIdx).trim(), raw.slice(parenIdx).trim()];
+      }
+      if (raw.length > 22) {
+        const spIdx = raw.indexOf(" ", 8);
+        if (spIdx > 0) return [raw.slice(0, spIdx).trim(), raw.slice(spIdx + 1).trim()];
+      }
+      return [raw, ""];
     }
 
     // Preset Thai public holidays 2026 & 2027 (DD/MM/YYYY)
@@ -862,6 +1183,7 @@
       { date: "04/05/2027", name: "วันฉัตรมงคล" },
       { date: "20/05/2027", name: "วันวิสาขบูชา" },
       { date: "03/06/2027", name: "วันเฉลิมพระชนมพรรษาพระราชินี" },
+      { date: "18/07/2027", name: "วันอาสาฬหบูชา" },
       { date: "28/07/2027", name: "วันเฉลิมพระชนมพรรษา ร.10" },
       { date: "12/08/2027", name: "วันแม่แห่งชาติ" },
       { date: "13/10/2027", name: "วันนวมินทรมหาราช" },
@@ -881,6 +1203,13 @@
           id: "PRJ-001",
           name: "โครงการปรับปรุงระบบไฟฟ้าและแสงสว่างอาคาร",
           owner: "กรมท่าอากาศยาน / หน่วยงานเจ้าของโครงการ",
+          deptOffice: "หน่วยควบคุมงานก่อสร้างฯ",
+          projectCode: "",
+          memoDocPrefix: "ที่ .../ ",
+          memoRecipient: "ประธานกรรมการตรวจรับพัสดุ",
+          memoNote: "",
+          contractSignedDate: "01/12/2026",
+          budgetYear: 2569,
           contractor: "บริษัท พาวเวอร์เทค เอ็นจิเนียริ่ง จำกัด",
           contractNo: "สญ.12/2569",
           contractValue: 4850000,
@@ -890,18 +1219,43 @@
           eotDays: 0,
           location: "อาคารผู้โดยสารและอาคารสนับสนุน",
           logoDataUrl: "",
+          garudaDataUrl: "",
           signers: [
             { role: "ผู้ควบคุมงาน", name: "นายสมศักดิ์ รักงาน", position: "วิศวกรไฟฟ้าชำนาญการ" },
             { role: "ผู้ควบคุมงาน", name: "นายประวิทย์ ใจซื่อ", position: "นายช่างไฟฟ้า" },
             { role: "ตัวแทนผู้รับจ้าง", name: "นายอนุชา พัฒนากิจ", position: "ผู้จัดการโครงการ" }
           ],
-          settings: { thaiDigits: false, buddhistYearPrint: true },
+          committee: [
+            { name: "นายสุขสวัสดิ์ ตัวอย่าง", position: "ประธานกรรมการตรวจรับพัสดุ" },
+            { name: "นางสาวปิยะเนตร ตัวอย่าง", position: "กรรมการตรวจรับพัสดุ" },
+            { name: "นายศุภฤกษ์ ตัวอย่าง", position: "กรรมการตรวจรับพัสดุ" },
+            { name: "นายฉัตรพล ตัวอย่าง", position: "กรรมการตรวจรับพัสดุ" },
+            { name: "นายอัครพล ตัวอย่าง", position: "กรรมการตรวจรับพัสดุ" }
+          ],
+          supervisors: [
+            { name: "นายสมศักดิ์ รักงาน", position: "ผู้ควบคุมงาน" },
+            { name: "นายประวิทย์ ใจซื่อ", position: "ผู้ควบคุมงาน" }
+          ],
+          installments: [
+            { label: "งวดที่ 1", value: "", note: "" },
+            { label: "งวดที่ 2", value: "", note: "" },
+            { label: "งวดที่ 3", value: "", note: "" }
+          ],
+          monthlyOverrides: {},
+          settings: { thaiDigits: true, buddhistYearPrint: true },
           updatedAt: now
         },
         {
           id: "PRJ-002",
           name: "โครงการก่อสร้างถนนคอนกรีตเสริมเหล็กและรางระบายน้ำ",
           owner: "เทศบาล / องค์กรปกครองส่วนท้องถิ่น",
+          deptOffice: "กองช่าง / หน่วยควบคุมงานก่อสร้าง",
+          projectCode: "",
+          memoDocPrefix: "ที่ .../ ",
+          memoRecipient: "ประธานกรรมการตรวจรับพัสดุ",
+          memoNote: "",
+          contractSignedDate: "10/12/2026",
+          budgetYear: 2569,
           contractor: "ห้างหุ้นส่วนจำกัด โยธาไทยการช่าง",
           contractNo: "สญ.45/2569",
           contractValue: 7200000,
@@ -911,11 +1265,24 @@
           eotDays: 15,
           location: "ซอยพัฒนา 1 ระยะทาง 850 เมตร",
           logoDataUrl: "",
+          garudaDataUrl: "",
           signers: [
             { role: "ผู้ควบคุมงาน", name: "นายเกรียงไกร มั่นคง", position: "วิศวกรโยธา" },
             { role: "ตัวแทนผู้รับจ้าง", name: "นายธนพล สร้างสรรค์", position: "วิศวกรโครงการ" }
           ],
-          settings: { thaiDigits: false, buddhistYearPrint: true },
+          committee: [
+            { name: "นายเกรียงไกร มั่นคง", position: "ประธานกรรมการตรวจรับพัสดุ" }
+          ],
+          supervisors: [
+            { name: "นายธนพล สร้างสรรค์", position: "ผู้ควบคุมงาน" }
+          ],
+          installments: [
+            { label: "งวดที่ 1", value: "", note: "" },
+            { label: "งวดที่ 2", value: "", note: "" },
+            { label: "งวดที่ 3", value: "", note: "" }
+          ],
+          monthlyOverrides: {},
+          settings: { thaiDigits: true, buddhistYearPrint: true },
           updatedAt: now
         }
       ];
@@ -951,7 +1318,7 @@
           labor: [{ role: "ช่างไฟฟ้า", count: 5 }, { role: "ผู้ช่วยช่าง", count: 3 }],
           equipment: [{ name: "รถกระเช้า (Scissor Lift)", count: 1, status: "ใช้งานปกติ" }],
           materials: "สายไฟ NYY 4x16 sq.mm.",
-          issues: "ฝนตกปรอยๆ ช่วงบ่ายบริเวณทางเชื่อมอาคาร", orders: "",
+          issues: "ฝนตกปรอยๆ ช่วงบ่ายบริเวณทางเชื่อมอาคาร", orders: "คลุมผ้าใบกันชื้นจุดต่อสายไฟ",
           progressActual: 5.0, progressPlan: 4.0, recordedBy: "นายสมศักดิ์ รักงาน", updatedAt: now
         },
         {
@@ -979,7 +1346,6 @@
           issues: "", orders: "ให้ถ่ายรูปแสงสว่างก่อน-หลังติดตั้ง",
           progressActual: 7.4, progressPlan: 6.5, recordedBy: "นายสมศักดิ์ รักงาน", updatedAt: now
         },
-        // PRJ-002
         {
           id: "PRJ-002_20261210", projectId: "PRJ-002", date: "10/12/2026", dayNo: 1,
           dayType: "วันหยุดนักขัตฤกษ์", weatherMorning: "แจ่มใส", weatherAfternoon: "แจ่มใส", rainMm: 0,
@@ -1096,13 +1462,13 @@
         autoSync: false,
         lastSync: ""
       },
-      pendingQueue: [], // [{ type, action, payload, ts }]
-      syncStatus: "offline", // offline | online | syncing | error
+      pendingQueue: [],
+      syncStatus: "offline",
       syncError: "",
       // UI states
       entryDateDmy: todayDmy(),
       entryDraft: null,
-      recordsView: "table", // table | calendar
+      recordsView: "table",
       recordsSearch: "",
       recordsMonth: "ALL",
       recordsDayType: "ALL",
@@ -1111,8 +1477,10 @@
       printDateDmy: "",
       printMonth: "",
       printBatchIds: [],
-      printThaiDigits: false,
+      printThaiDigits: true,
       printBuddhistYear: true,
+      printDailyShowDisbursement: false,
+      printMonthlyIncludeDailyLog: false,
       printZoom: 0.75,
       catalogFilterType: "ALL",
       catalogFilterProject: "ALL"
@@ -1304,7 +1672,9 @@
       const url = getGasUrl();
       if (!url) throw new Error("ยังไม่ได้ระบุ Google Apps Script Web App URL");
       const sep = url.includes("?") ? "&" : "?";
-      const res = await fetch(`${url}${sep}action=ping`, { method: "GET", redirect: "follow" });
+      const tokenParam = state.config.apiKey || DEFAULT_API_KEY || "";
+      const tokenQuery = tokenParam ? `&token=${encodeURIComponent(tokenParam)}` : "";
+      const res = await fetch(`${url}${sep}action=ping${tokenQuery}`, { method: "GET", redirect: "follow" });
       if (!res.ok) throw new Error(`HTTP ${res.status} — ตรวจสอบสิทธิ์ Deploy เป็น Anyone`);
       const data = await res.json();
       if (!data.ok) throw new Error(data.error || "Ping ไม่สำเร็จ");
@@ -1314,12 +1684,14 @@
     async function gasPost(action, payload = {}) {
       const url = getGasUrl();
       if (!url) throw new Error("ยังไม่ได้ระบุ Google Apps Script Web App URL");
+      const key = state.config.apiKey || DEFAULT_API_KEY || "";
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({
           action,
-          apiKey: state.config.apiKey || DEFAULT_API_KEY || "",
+          apiKey: key,
+          token: key,
           user: state.config.currentUser || "ผู้ควบคุมงาน",
           payload
         }),
@@ -1368,7 +1740,8 @@
         state.syncStatus = "online";
         state.syncError = "";
         updateSyncPill();
-        showToast(`เชื่อมต่อสำเร็จ! เวอร์ชัน ${res.version || "1.0"} | ชีตพร้อมใช้งาน: ${res.sheetsReady ? "ใช่" : "ยัง"}`, "success", 4200);
+        const ready = res.sheetsReady !== undefined ? res.sheetsReady : res.initialized;
+        showToast(`เชื่อมต่อสำเร็จ! เวอร์ชัน ${res.version || "1.0"} | ชีตพร้อมใช้งาน: ${ready ? "ใช่" : "ยัง"}`, "success", 4200);
         return res;
       } catch (err) {
         state.syncStatus = "error";
@@ -1405,7 +1778,7 @@
         if (Array.isArray(res.projects) && res.projects.length > 0) {
           state.data.projects = res.projects;
           state.data.reports = Array.isArray(res.reports) ? res.reports : [];
-          state.data.catalogs = Array.isArray(res.catalogs) ? res.catalogs : [];
+          state.data.catalogs = Array.isArray(res.catalogs) ? res.catalogs : (Array.isArray(res.library) ? res.library : []);
           state.data.templates = Array.isArray(res.templates) ? res.templates : [];
           if (!state.data.projects.some(p => p.id === state.activeProjectId)) {
             state.activeProjectId = state.data.projects[0].id;
@@ -1768,7 +2141,6 @@
       const equipCats = getActiveCatalogs("equipment");
       const issueCats = getActiveCatalogs("issue");
 
-      // Group work catalog by category
       const workByCat = {};
       workCats.forEach(c => {
         const k = c.category || "ทั่วไป";
@@ -1946,7 +2318,7 @@
               </div>
             </div>
             <div class="field">
-              <label>คำสั่งผู้ควบคุมงาน / ข้อแนะนำ</label>
+              <label>แนวทางแก้ไข / คำสั่งผู้ควบคุมงาน</label>
               <textarea class="textarea" oninput="state.entryDraft.orders=this.value">${escapeHtml(d.orders || "")}</textarea>
             </div>
             <div class="grid grid-2">
@@ -1973,7 +2345,7 @@
           <div class="flex-row">
             <button class="btn btn-success" onclick="saveEntryDraft(false)">💾 บันทึกรายงาน</button>
             <button class="btn btn-primary" onclick="saveEntryDraft(true)">บันทึก & ไปวันถัดไป →</button>
-            <button class="btn" onclick="saveAndPrintDraft()">🖨️ บันทึก & พิมพ์ A4</button>
+            <button class="btn" onclick="saveAndPrintDraft()">🖨️ บันทึก & พิมพ์บันทึกข้อความ A4</button>
           </div>
           ${exists ? `<button class="btn btn-danger btn-sm" onclick="deleteReportById('${escapeHtml(d.id)}')">ลบรายงานวันนี้</button>` : ""}
         </div>
@@ -2049,6 +2421,7 @@
       copy.date = state.entryDateDmy;
       copy.dayNo = calcDayNo(p, state.entryDateDmy);
       copy.updatedAt = nowTimestampDmy();
+      delete copy.memoMeta;
       state.entryDraft = copy;
       renderEntryTab();
       showToast(`คัดลอกข้อมูลจากวันที่ ${prevDmy} เรียบร้อย`, "success");
@@ -2154,6 +2527,7 @@
         clone.date = dmy;
         clone.dayNo = calcDayNo(p, dmy);
         clone.updatedAt = nowTimestampDmy();
+        delete clone.memoMeta;
         if (existIdx >= 0) state.data.reports[existIdx] = clone;
         else state.data.reports.push(clone);
         batch.push(clone);
@@ -2339,7 +2713,7 @@
     }
 
     // =========================================================================
-    // TAB 4: PRINT CENTER A4 (6 FORMATS + FONT DETECTION + printReport)
+    // TAB 4: PRINT CENTER A4 (DAILY & MONTHLY USE IDENTICAL บันทึกข้อความ FORM)
     // =========================================================================
     function detectTHSarabunInstalled() {
       try {
@@ -2365,26 +2739,42 @@
       }
       pageStyle.textContent = `@page { size: A4 ${orientation}; margin: ${marginMm}; }`;
       if (document.fonts && document.fonts.ready) {
-        try { await document.fonts.ready; } catch (e) { /* ignore */ }
+        try {
+          await Promise.race([
+            document.fonts.ready,
+            new Promise(resolve => setTimeout(resolve, 1200))
+          ]);
+        } catch (e) { /* ignore */ }
       }
       setTimeout(() => window.print(), 150);
+    }
+
+    function shiftPrintDailyDate(delta) {
+      state.printDateDmy = addDaysDmy(state.printDateDmy || todayDmy(), delta);
+      state.printBatchIds = [];
+      renderPrintCenter();
     }
 
     function renderPrintCenter() {
       const el = document.getElementById("tab-print");
       const p = getActiveProject();
       const reps = getActiveReports();
-      const months = Array.from(new Set(reps.map(r => getMonthKeyFromDmy(r.date)))).sort();
-      if (!state.printMonth && months.length) state.printMonth = months[months.length - 1];
-      if (!state.printDateDmy && reps.length) state.printDateDmy = reps[reps.length - 1].date;
+      const months = getProjectMonthsForPicker(p, reps);
+      if ((!state.printMonth || !months.includes(state.printMonth)) && months.length) {
+        const lastRepMonth = reps.length ? getMonthKeyFromDmy(reps[reps.length - 1].date) : "";
+        state.printMonth = months.includes(lastRepMonth) ? lastRepMonth : months[0];
+      }
+      if (!state.printDateDmy) {
+        state.printDateDmy = reps.length ? reps[reps.length - 1].date : (p?.startDate || todayDmy());
+      }
 
       const hasTH = detectTHSarabunInstalled();
       const isLandscape = (state.printFormat === "matrix" || state.printFormat === "portfolio");
 
       const formats = [
         ["cover", "1. หน้าปกเล่มรายงาน", "แนวตั้ง"],
-        ["daily", "2. รายงานประจำวัน / Batch", "แนวตั้ง"],
-        ["monthly", "3. สรุปประจำเดือน", "แนวตั้ง"],
+        ["daily", "2. รายงานประจำวัน (บันทึกข้อความ)", "แนวตั้ง"],
+        ["monthly", "3. รายงานประจำเดือน (บันทึกข้อความ)", "แนวตั้ง"],
         ["contract", "4. สรุปตลอดสัญญา + EOT", "แนวตั้ง"],
         ["matrix", "5. ตารางคุม Matrix", "แนวนอน"],
         ["portfolio", "6. สรุปรวมทุกโครงการ", "แนวนอน"]
@@ -2399,7 +2789,7 @@
                 <span class="badge ${hasTH ? 'badge-emerald' : 'badge-amber'}">
                   ${hasTH ? '✓ ตรวจพบฟอนต์ TH Sarabun New ในเครื่อง' : '⚠ ไม่พบ TH Sarabun New — ใช้ Google Fonts Sarabun สำรอง'}
                 </span>
-                <span class="text-xs text-muted">แนะนำ: Save as PDF • Margins: None • Scale: 100% • ติ๊ก Background graphics</span>
+                <span class="text-xs text-muted">แนะนำ: Save as PDF • Margins: None • Scale: 100% • ติ๊ก Background graphics • ปิด Headers and footers</span>
               </div>
             </div>
             <button class="btn btn-primary" onclick="printReport('${isLandscape ? 'landscape' : 'portrait'}', '0')">🖨️ พิมพ์ / บันทึก PDF (A4 ${isLandscape ? 'แนวนอน' : 'แนวตั้ง'})</button>
@@ -2415,13 +2805,29 @@
 
           <div class="flex-row">
             ${state.printFormat === "daily" ? `
-              <input type="date" class="input" style="width:165px;" value="${dmyToYmd(state.printDateDmy)}" onchange="state.printDateDmy=ymdToDmy(this.value); state.printBatchIds=[]; renderPrintAreaHtml()">
+              <button class="btn btn-sm" onclick="shiftPrintDailyDate(-1)" title="วันก่อนหน้า">←</button>
+              <input type="date" class="input" style="width:160px;" value="${dmyToYmd(state.printDateDmy)}" onchange="state.printDateDmy=ymdToDmy(this.value); state.printBatchIds=[]; renderPrintAreaHtml()">
+              <button class="btn btn-sm" onclick="shiftPrintDailyDate(1)" title="วันถัดไป">→</button>
               ${state.printBatchIds.length ? `<span class="badge badge-amber">โหมด Batch: ${state.printBatchIds.length} วัน <button style="border:none;background:none;color:inherit;cursor:pointer;" onclick="state.printBatchIds=[]; renderPrintCenter()">✕</button></span>` : ""}
+              <button class="btn btn-sm btn-warning" onclick="openDailyMemoModal()">✏️ แก้ไขข้อมูลบันทึกข้อความวันนี้</button>
+              <label class="btn btn-sm" style="cursor:pointer;">
+                🦅 ${p.garudaDataUrl ? 'เปลี่ยนตราครุฑ' : 'อัปโหลดตราครุฑ'}
+                <input type="file" accept="image/*" style="display:none;" onchange="handleQuickGarudaUpload(event)">
+              </label>
+              <label class="flex-row text-sm" style="cursor:pointer;"><input type="checkbox" ${state.printDailyShowDisbursement?'checked':''} onchange="state.printDailyShowDisbursement=this.checked; renderPrintAreaHtml()"> แสดงแถวเบิกจ่ายด้วย</label>
             ` : ""}
             ${(state.printFormat === "monthly" || state.printFormat === "matrix") ? `
               <select class="select" style="width:190px;" onchange="state.printMonth=this.value; renderPrintAreaHtml()">
-                ${(months.length ? months : [getMonthKeyFromDmy(todayDmy())]).map(m => `<option value="${m}" ${m===state.printMonth?'selected':''}>${formatMonthLabel(m, state.printBuddhistYear)}</option>`).join("")}
+                ${months.map(m => `<option value="${m}" ${m===state.printMonth?'selected':''}>${formatMonthLabel(m, state.printBuddhistYear)}</option>`).join("")}
               </select>
+            ` : ""}
+            ${state.printFormat === "monthly" ? `
+              <button class="btn btn-sm btn-warning" onclick="openMonthlyMemoModal()">✏️ แก้ไขข้อมูลบันทึกข้อความเดือนนี้</button>
+              <label class="btn btn-sm" style="cursor:pointer;">
+                🦅 ${p.garudaDataUrl ? 'เปลี่ยนตราครุฑ' : 'อัปโหลดตราครุฑ'}
+                <input type="file" accept="image/*" style="display:none;" onchange="handleQuickGarudaUpload(event)">
+              </label>
+              <label class="flex-row text-sm" style="cursor:pointer;"><input type="checkbox" ${state.printMonthlyIncludeDailyLog?'checked':''} onchange="state.printMonthlyIncludeDailyLog=this.checked; renderPrintAreaHtml()"> แนบตารางรายวัน (หน้า 2)</label>
             ` : ""}
             <label class="flex-row text-sm" style="cursor:pointer;"><input type="checkbox" ${state.printThaiDigits?'checked':''} onchange="state.printThaiDigits=this.checked; renderPrintAreaHtml()"> เลขไทย (๐–๙)</label>
             <label class="flex-row text-sm" style="cursor:pointer;"><input type="checkbox" ${state.printBuddhistYear?'checked':''} onchange="state.printBuddhistYear=this.checked; renderPrintAreaHtml()"> ปี พ.ศ.</label>
@@ -2440,6 +2846,801 @@
         </div>
       `;
       renderPrintAreaHtml();
+    }
+
+    function getMonthlyCalcStats(project, reports, monthKey) {
+      const ov = (project.monthlyOverrides && project.monthlyOverrides[monthKey]) || {};
+      const mReps = reports.filter(r => getMonthKeyFromDmy(r.date) === monthKey);
+      const prevMk = shiftMonthKey(monthKey, -1);
+      const prevReps = reports.filter(r => getMonthKeyFromDmy(r.date) <= prevMk);
+      const uptoReps = reports.filter(r => getMonthKeyFromDmy(r.date) <= monthKey);
+
+      const lastUpTo = uptoReps[uptoReps.length - 1];
+      const lastPrev = prevReps[prevReps.length - 1];
+
+      const autoCumPlan = lastUpTo ? Number(lastUpTo.progressPlan || 0) : 0;
+      const autoCumActual = lastUpTo ? Number(lastUpTo.progressActual || 0) : 0;
+      const prevCumPlan = lastPrev ? Number(lastPrev.progressPlan || 0) : 0;
+      const prevCumActual = lastPrev ? Number(lastPrev.progressActual || 0) : 0;
+
+      const hasOverridePlanCum = ov.cumPlan !== undefined && ov.cumPlan !== "";
+      const hasOverrideActCum = ov.cumActual !== undefined && ov.cumActual !== "";
+
+      const cumPlan = hasOverridePlanCum ? Number(ov.cumPlan) : autoCumPlan;
+      const cumActual = hasOverrideActCum ? Number(ov.cumActual) : autoCumActual;
+      const cumDiff = cumActual - cumPlan;
+
+      const hasMonthPlanOv = ov.monthPlan !== undefined && ov.monthPlan !== "";
+      const hasMonthActOv = ov.monthActual !== undefined && ov.monthActual !== "";
+
+      const showMonthRow = mReps.length > 0 || hasMonthPlanOv || hasMonthActOv;
+      const monthPlan = hasMonthPlanOv ? Number(ov.monthPlan) : (showMonthRow ? Math.max(0, cumPlan - prevCumPlan) : "");
+      const monthActual = hasMonthActOv ? Number(ov.monthActual) : (showMonthRow ? Math.max(0, cumActual - prevCumActual) : "");
+      const monthDiff = (monthPlan !== "" || monthActual !== "")
+        ? (Number(monthActual || 0) - Number(monthPlan || 0))
+        : "";
+
+      return { monthKey, mReps, cumPlan, cumActual, cumDiff, monthPlan, monthActual, monthDiff };
+    }
+
+    function getDailyCalcStats(project, reports, dmy) {
+      const compact = dmyToCompact(dmy);
+      const startCompact = dmyToCompact(project.startDate);
+      const isBeforeStart = startCompact && compact < startCompact;
+      const rep = reports.find(r => r.date === dmy) || null;
+      const prevReps = reports.filter(r => dmyToCompact(r.date) < compact);
+      const uptoReps = reports.filter(r => dmyToCompact(r.date) <= compact);
+
+      const lastUpTo = uptoReps[uptoReps.length - 1] || null;
+      const lastPrev = prevReps[prevReps.length - 1] || null;
+
+      const cumPlan = (!isBeforeStart && lastUpTo) ? Number(lastUpTo.progressPlan || 0) : (isBeforeStart ? "" : 0);
+      const cumActual = (!isBeforeStart && lastUpTo) ? Number(lastUpTo.progressActual || 0) : (isBeforeStart ? "" : 0);
+      const cumDiff = (cumPlan !== "" && cumActual !== "") ? (cumActual - cumPlan) : "";
+
+      const prevCumPlan = lastPrev ? Number(lastPrev.progressPlan || 0) : 0;
+      const prevCumActual = lastPrev ? Number(lastPrev.progressActual || 0) : 0;
+
+      const dayPlan = rep ? Math.max(0, Number(rep.progressPlan || 0) - prevCumPlan) : "";
+      const dayActual = rep ? Math.max(0, Number(rep.progressActual || 0) - prevCumActual) : "";
+      const dayDiff = (rep && (dayPlan !== "" || dayActual !== "")) ? (Number(dayActual || 0) - Number(dayPlan || 0)) : "";
+
+      return { dmy, rep, isBeforeStart, cumPlan, cumActual, cumDiff, dayPlan, dayActual, dayDiff };
+    }
+
+    function getMonthlyIssuesAuto(project, reports, monthKey) {
+      const ov = (project.monthlyOverrides && project.monthlyOverrides[monthKey]) || {};
+      if (Array.isArray(ov.issues) && ov.issues.length > 0) return ov.issues;
+      const mReps = reports.filter(r => getMonthKeyFromDmy(r.date) === monthKey && (r.issues || "").trim() !== "");
+      const seen = new Set();
+      const out = [];
+      mReps.forEach(r => {
+        const prob = String(r.issues || "").trim();
+        if (!prob || seen.has(prob)) return;
+        seen.add(prob);
+        out.push({
+          problem: prob,
+          solution: String(r.orders || "").trim(),
+          note: ""
+        });
+      });
+      return out;
+    }
+
+    function getProjectCommitteeAndSupervisors(p) {
+      const committee = (Array.isArray(p.committee) && p.committee.length > 0)
+        ? p.committee
+        : (Array.isArray(p.signers) ? p.signers.filter(s => String(s.role || "").includes("กรรมการ") || String(s.position || "").includes("กรรมการ")).map(s => ({ name: s.name || "", position: s.position || s.role || "" })) : []);
+      const supervisors = (Array.isArray(p.supervisors) && p.supervisors.length > 0)
+        ? p.supervisors
+        : (Array.isArray(p.signers) ? p.signers.filter(s => String(s.role || "").includes("ควบคุม") || String(s.position || "").includes("ควบคุม")).map(s => ({ name: s.name || "", position: "ผู้ควบคุมงาน" })) : []);
+      if (supervisors.length === 0) {
+        return {
+          committee,
+          supervisors: [{ name: "", position: "ผู้ควบคุมงาน" }, { name: "", position: "ผู้ควบคุมงาน" }]
+        };
+      }
+      return { committee, supervisors };
+    }
+
+    // Shared Official Memo Shell Components (100% consistent between Daily & Monthly)
+    function buildMemoHeaderAndTopRowsHtml(p, opts, be, tn) {
+      const effEnd = getProjectEffectiveEndDmy(p);
+      const [contractorL1, contractorL2] = splitContractorLines(p);
+      const garudaSrc = p.garudaDataUrl || "";
+      const garudaHtml = garudaSrc
+        ? `<img src="${escapeHtml(garudaSrc)}" class="memo-garuda-img" alt="ตราครุฑ">`
+        : `<div class="memo-garuda-placeholder">ตราครุฑ<br>(อัปโหลดได้)</div>`;
+      const contractSignedTxt = p.contractSignedDate
+        ? ` ลว.${formatDatePrint(p.contractSignedDate, be, tn, true)}`
+        : "";
+      const deptOffice = p.deptOffice || p.owner || "";
+
+      const topHtml = `
+        <div class="memo-top-row">
+          <div class="memo-garuda-slot">${garudaHtml}</div>
+          <div class="memo-main-title">บันทึกข้อความ</div>
+        </div>
+        <div class="memo-header-lines">
+          <div class="memo-header-line">
+            <span class="memo-lbl">ส่วนราชการ</span>
+            <span>${escapeHtml(fmtNum(deptOffice, tn))}</span>
+          </div>
+          <div class="memo-header-split">
+            <div class="memo-header-line">
+              <span class="memo-lbl">ที่</span>
+              <span>${escapeHtml(fmtNum(opts.docNoText, tn))}</span>
+            </div>
+            <div class="memo-header-line">
+              <span class="memo-lbl">วันที่</span>
+              <span>${formatDatePrint(opts.memoDateDmy, be, tn, true)}</span>
+            </div>
+          </div>
+          <div class="memo-header-line">
+            <span class="memo-lbl">เรื่อง</span>
+            <span>${escapeHtml(fmtNum(opts.subjectText, tn))}</span>
+          </div>
+          <div class="memo-header-line">
+            <span class="memo-lbl">เรียน</span>
+            <span>${escapeHtml(fmtNum(opts.recipientText, tn))}</span>
+          </div>
+          <div class="memo-intro-line">${escapeHtml(fmtNum(opts.introText, tn))}</div>
+        </div>
+      `;
+
+      const projectRowsHtml = `
+        <tr>
+          <td colspan="4" class="memo-l memo-double-r">${escapeHtml(fmtNum(p.owner || "", tn))}</td>
+          <td class="memo-l">รหัสงาน</td>
+          <td class="memo-c">${escapeHtml(fmtNum(p.projectCode || "", tn))}</td>
+        </tr>
+        <tr>
+          <td colspan="6" class="memo-l memo-double-t memo-double-b">ชื่องาน : ${escapeHtml(fmtNum(p.name || "", tn))}</td>
+        </tr>
+        <tr>
+          <td colspan="3" class="memo-l memo-double-r memo-double-b">ค่าจ้าง : ${fmtMemoCurrency(p.contractValue, tn, 0)} บาท</td>
+          <td colspan="2" class="memo-c memo-double-r">เริ่มสัญญา : ${formatDatePrint(p.startDate, be, tn, true)}</td>
+          <td class="memo-c">ผู้รับจ้าง: ${escapeHtml(fmtNum(contractorL1, tn))}</td>
+        </tr>
+        <tr>
+          <td colspan="3" class="memo-l memo-double-r memo-double-b">เลขที่สัญญา : ${escapeHtml(fmtNum(p.contractNo || "-", tn))}${escapeHtml(contractSignedTxt)}</td>
+          <td colspan="2" class="memo-c memo-double-r memo-double-b">สิ้นสุดสัญญา: ${formatDatePrint(effEnd, be, tn, true)}</td>
+          <td class="memo-c memo-double-b">${escapeHtml(fmtNum(contractorL2, tn))}</td>
+        </tr>
+      `;
+      return { topHtml, projectRowsHtml };
+    }
+
+    function buildMemoFooterHtml(p, memoNoteText, tn) {
+      const { committee, supervisors } = getProjectCommitteeAndSupervisors(p);
+      return `
+        <div class="memo-footer">
+          <div>
+            <div class="memo-committee-title">คณะกรรมการตรวจการจ้าง</div>
+            <table class="memo-committee-table">
+              <colgroup>
+                <col style="width:7%;">
+                <col style="width:45%;">
+                <col style="width:48%;">
+              </colgroup>
+              <tbody>
+                ${committee.length > 0 ? committee.map((cm, idx) => `
+                  <tr>
+                    <td>${fmtNum(idx + 1, tn)}.</td>
+                    <td>${escapeHtml(cm.name || "")}</td>
+                    <td>${escapeHtml(cm.position || "")}</td>
+                  </tr>
+                `).join("") : `<tr><td colspan="3" style="color:#64748b;">(เพิ่มรายชื่อคณะกรรมการในตั้งค่าโครงการ)</td></tr>`}
+              </tbody>
+            </table>
+            <div class="memo-note-line">หมายเหตุ : ${escapeHtml(fmtNum(memoNoteText || "", tn))}</div>
+          </div>
+
+          <div class="memo-supervisors-wrap">
+            <div class="memo-sup-grid">
+              ${supervisors.map(sp => `
+                <div class="memo-sup-item">
+                  <div class="memo-sup-line">........................................</div>
+                  <div>${escapeHtml(sp.name || "")}</div>
+                  <div>${escapeHtml(sp.position || "ผู้ควบคุมงาน")}</div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildMemoDisbursementRowsHtml(p, instList, annualBudgetVal, budgetYearVal, tn) {
+      const budgetYearText = fmtNum(budgetYearVal, tn);
+      return `
+        <tr>
+          <td colspan="3" class="memo-l">ผลการเบิกจ่าย</td>
+          ${instList.map((inst, idx) => `<td class="memo-c">${escapeHtml(fmtNum(inst.label || `งวดที่ ${idx + 1}`, tn))}</td>`).join("")}
+        </tr>
+        <tr>
+          <td colspan="2" class="memo-l memo-double-r">งบประมาณปี ${budgetYearText}</td>
+          <td class="memo-c">${escapeHtml(fmtNum(annualBudgetVal, tn))}</td>
+          ${instList.map(inst => `<td class="memo-c">${escapeHtml(fmtNum(inst.value || "", tn))}</td>`).join("")}
+        </tr>
+        <tr>
+          <td colspan="2" class="memo-l memo-double-r">รวม</td>
+          <td class="memo-c">${fmtMemoCurrency(p.contractValue, tn, 2)}</td>
+          ${instList.map(inst => `<td class="memo-c">${escapeHtml(fmtNum(inst.note || "", tn))}</td>`).join("")}
+        </tr>
+      `;
+    }
+
+    function buildMemoIssuesRowsHtml(rawIssues, minRows, tn) {
+      const totalIssueRows = Math.max(minRows, rawIssues.length);
+      const rows = Array.from({ length: totalIssueRows }, (_, i) => {
+        const it = rawIssues[i];
+        const showNum = i < 2 || Boolean(it);
+        return `
+          <tr class="memo-issue-row">
+            <td class="memo-c">${showNum ? fmtNum(i + 1, tn) : ""}</td>
+            <td colspan="3" class="memo-l">${it ? escapeHtml(fmtNum(it.problem || "", tn)).replace(/\n/g, "<br>") : ""}</td>
+            <td class="memo-l">${it ? escapeHtml(fmtNum(it.solution || "", tn)).replace(/\n/g, "<br>") : ""}</td>
+            <td class="memo-l">${it ? escapeHtml(fmtNum(it.note || "", tn)).replace(/\n/g, "<br>") : ""}</td>
+          </tr>
+        `;
+      }).join("");
+      return `
+        <tr>
+          <td class="memo-c">ลำดับที่</td>
+          <td colspan="3" class="memo-c">ปัญหา/อุปสรรค</td>
+          <td class="memo-c">แนวทางแก้ไข</td>
+          <td class="memo-c">หมายเหตุ</td>
+        </tr>
+        ${rows}
+      `;
+    }
+
+    // DAILY REPORT USING THE EXACT SAME บันทึกข้อความ FORM AS MONTHLY
+    function renderDailyMemoHtml(p, r, reps, be, tn, addPageBreak = false) {
+      const meta = r.memoMeta || {};
+      const dtObj = parseDmy(r.date) || new Date();
+      const dispYear = be ? dtObj.getFullYear() + 543 : dtObj.getFullYear();
+      const defaultDocNo = `${p.memoDocPrefix ? p.memoDocPrefix.trim() : "ที่"}/${dispYear}`.replace(/^ที่\s+/, "");
+      const docNoText = meta.memoDocNo || defaultDocNo;
+      const memoDateDmy = meta.memoDate || r.date;
+      const subjectText = meta.memoSubject || `รายงานความก้าวหน้างานประจำวันที่ ${formatDatePrint(r.date, be, tn, true)}`;
+      const recipientText = meta.memoRecipient || p.memoRecipient || "ประธานกรรมการตรวจรับพัสดุ";
+      const introText = meta.memoIntro || "ผู้ควบคุมงานฯ ขอรายงานความก้าวหน้าของงาน ดังนี้";
+      const memoNoteText = meta.memoNote !== undefined ? meta.memoNote : (p.memoNote || "");
+
+      const { topHtml, projectRowsHtml } = buildMemoHeaderAndTopRowsHtml(
+        p,
+        { docNoText, memoDateDmy, subjectText, recipientText, introText },
+        be, tn
+      );
+
+      const totalDays = getProjectTotalDays(p);
+      const dayNo = r.dayNo || calcDayNo(p, r.date);
+      const dKeys = [addDaysDmy(r.date, -2), addDaysDmy(r.date, -1), r.date];
+      const stats = dKeys.map(dk => getDailyCalcStats(p, reps, dk));
+
+      const formatWeatherCell = st => {
+        if (!st.rep) return "";
+        const rainTxt = Number(st.rep.rainMm || 0) > 0 ? `<br>ฝน ${fmtNum(st.rep.rainMm, tn)} มม.` : "";
+        return `${escapeHtml(st.rep.weatherMorning || "-")}/${escapeHtml(st.rep.weatherAfternoon || "-")}${rainTxt}`;
+      };
+
+      const workSummaryHtml = r.workSummary
+        ? `<div>${escapeHtml(fmtNum(r.workSummary, tn)).replace(/\n/g, "<br>")}</div>`
+        : "";
+      const workItemsHtml = (r.workItems || []).length > 0
+        ? `<ul class="memo-detail-list" style="margin-top:${workSummaryHtml ? '2pt' : '0'};">${r.workItems.map(it => {
+            const cat = it.category ? `[${escapeHtml(fmtNum(it.category, tn))}] ` : "";
+            const qty = (it.qty !== "" && it.qty !== undefined) ? ` ${escapeHtml(fmtNum(it.qty, tn))}` : "";
+            const unit = it.unit ? ` ${escapeHtml(fmtNum(it.unit, tn))}` : "";
+            const pct = (it.pct !== "" && it.pct !== undefined) ? ` (${escapeHtml(fmtNum(it.pct, tn))}%)` : "";
+            return `<li>• ${cat}${escapeHtml(fmtNum(it.detail || "", tn))}${qty}${unit}${pct}</li>`;
+          }).join("")}</ul>`
+        : "";
+      const workBodyHtml = (workSummaryHtml || workItemsHtml) ? (workSummaryHtml + workItemsHtml) : "-";
+
+      const totalLabor = (r.labor || []).reduce((s, l) => s + Number(l.count || 0), 0);
+      const laborHtml = (r.labor || []).length > 0
+        ? `<ul class="memo-detail-list">${r.labor.map(l => `<li>${escapeHtml(fmtNum(l.role || "", tn))} ${fmtNum(l.count || 0, tn)} คน</li>`).join("")}<li style="margin-top:2pt;border-top:0.5pt dotted #64748b;padding-top:1.5pt;"><strong>รวม ${fmtNum(totalLabor, tn)} คน</strong></li></ul>`
+        : `<div class="memo-c">-</div>`;
+
+      const equipHtml = (r.equipment || []).length > 0
+        ? `<ul class="memo-detail-list">${r.equipment.map(e => `<li>${escapeHtml(fmtNum(e.name || "", tn))} ${fmtNum(e.count || 0, tn)}${e.status && e.status !== 'ใช้งานปกติ' ? ` (${escapeHtml(e.status)})` : ''}</li>`).join("")}</ul>`
+        : `<div class="memo-c">-</div>`;
+
+      const materialsHtml = r.materials
+        ? escapeHtml(fmtNum(r.materials, tn)).replace(/\n/g, "<br>")
+        : `<div class="memo-c">-</div>`;
+
+      const showDisb = meta.showDisbursement !== undefined ? !!meta.showDisbursement : !!state.printDailyShowDisbursement;
+      const mk = getMonthKeyFromDmy(r.date);
+      const mOv = (p.monthlyOverrides && p.monthlyOverrides[mk]) || {};
+      const instList = Array.isArray(mOv.installments) && mOv.installments.length === 3
+        ? mOv.installments
+        : (Array.isArray(p.installments) && p.installments.length >= 3
+          ? p.installments.slice(0, 3)
+          : [{ label: "งวดที่ 1", value: "", note: "" }, { label: "งวดที่ 2", value: "", note: "" }, { label: "งวดที่ 3", value: "", note: "" }]);
+      const annualBudgetVal = mOv.annualBudgetText !== undefined ? mOv.annualBudgetText : "";
+      const budgetYearVal = p.budgetYear || dispYear;
+
+      const rawIssues = (Array.isArray(meta.issues) && meta.issues.length > 0)
+        ? meta.issues
+        : ((r.issues || "").trim() || (r.orders || "").trim()
+          ? [{ problem: (r.issues || "").trim(), solution: (r.orders || "").trim(), note: "" }]
+          : []);
+
+      const showZeroDay = !!meta.showZeroDayRow;
+
+      return `
+        <div class="a4-sheet memo-sheet ${addPageBreak ? 'page-break' : ''}">
+          ${topHtml}
+          <table class="memo-table">
+            <colgroup>
+              <col style="width:14%;">
+              <col style="width:7%;">
+              <col style="width:19%;">
+              <col style="width:20%;">
+              <col style="width:20%;">
+              <col style="width:20%;">
+            </colgroup>
+            <tbody>
+              ${projectRowsHtml}
+              <!-- Row 5: 3-Day Rolling Headers -->
+              <tr>
+                <td colspan="3" class="memo-l">งวดวันที่ ${fmtNum(dayNo, tn)} / ${fmtNum(totalDays, tn)} (${escapeHtml(r.dayType || "-")})</td>
+                ${dKeys.map(dk => `<td class="memo-c">${formatDateShortPrint(dk, be, tn)}</td>`).join("")}
+              </tr>
+              <!-- Row 6: Weather & Rain -->
+              <tr class="memo-weather-row">
+                <td colspan="3" class="memo-l">สภาพอากาศ (เช้า/บ่าย/ปริมาณฝน)</td>
+                ${stats.map(st => `<td class="memo-c">${formatWeatherCell(st)}</td>`).join("")}
+              </tr>
+              <!-- Row 7: ผลงานประจำวัน (%) -->
+              <tr>
+                <td colspan="3" class="memo-l">ผลงานประจำวัน (%)</td>
+                ${stats.map(st => `<td class="memo-c">${st.dayActual !== "" && (Number(st.dayActual) !== 0 || showZeroDay || st.rep) ? fmtMemoPct(st.dayActual, tn) : ""}</td>`).join("")}
+              </tr>
+              <!-- Row 8: +/- (%) (เร็ว/ช้า) daily -->
+              <tr>
+                <td colspan="3" class="memo-l">+/- (%) (เร็ว/ช้า)</td>
+                ${stats.map(st => `<td class="memo-c">${st.dayDiff !== "" && (Number(st.dayActual) !== 0 || Number(st.dayPlan) !== 0 || showZeroDay || st.rep) ? fmtMemoSignedPct(st.dayDiff, tn) : ""}</td>`).join("")}
+              </tr>
+              <!-- Row 9: แผนงานรวมสะสม (%) -->
+              <tr>
+                <td colspan="3" class="memo-l">แผนงานรวมสำหรับวัน (%)</td>
+                ${stats.map(st => `<td class="memo-c">${st.cumPlan !== "" ? fmtMemoPct(st.cumPlan, tn) : ""}</td>`).join("")}
+              </tr>
+              <!-- Row 10: ผลงานรวมเมื่อสิ้นสุดวัน (%) -->
+              <tr>
+                <td colspan="3" class="memo-l">ผลงานรวมเมื่อสิ้นสุดวัน (%)</td>
+                ${stats.map(st => `<td class="memo-c">${st.cumActual !== "" ? fmtMemoPct(st.cumActual, tn) : ""}</td>`).join("")}
+              </tr>
+              <!-- Row 11: +/- (%) (เร็ว/ช้า) cumulative -->
+              <tr>
+                <td colspan="3" class="memo-l">+/- (%) (เร็ว/ช้า)</td>
+                ${stats.map(st => `<td class="memo-c">${st.cumDiff !== "" ? fmtMemoSignedPct(st.cumDiff, tn) : ""}</td>`).join("")}
+              </tr>
+              <!-- Row 12-13: Daily Work Details, Labor, Equipment, Materials (Same 6-col grid!) -->
+              <tr>
+                <td colspan="3" class="memo-c memo-b">รายละเอียดงานที่ปฏิบัติ</td>
+                <td class="memo-c memo-b">กำลังคน / แรงงาน</td>
+                <td class="memo-c memo-b">เครื่องจักร / อุปกรณ์</td>
+                <td class="memo-c memo-b">วัสดุนำเข้าหน้างาน</td>
+              </tr>
+              <tr class="memo-detail-row ${showDisb ? 'memo-detail-compact' : ''}">
+                <td colspan="3" class="memo-l">${workBodyHtml}</td>
+                <td class="memo-l">${laborHtml}</td>
+                <td class="memo-l">${equipHtml}</td>
+                <td class="memo-l">${materialsHtml}</td>
+              </tr>
+              ${showDisb ? buildMemoDisbursementRowsHtml(p, instList, annualBudgetVal, budgetYearVal, tn) : ""}
+              ${buildMemoIssuesRowsHtml(rawIssues, showDisb ? 2 : 3, tn)}
+            </tbody>
+          </table>
+          ${buildMemoFooterHtml(p, memoNoteText, tn)}
+        </div>
+      `;
+    }
+
+    // MONTHLY REPORT (Exact Form Match)
+    function renderMonthlyMemoHtml(p, mk, reps, be, tn) {
+      const ov = (p.monthlyOverrides && p.monthlyOverrides[mk]) || {};
+      const mKeys = [shiftMonthKey(mk, -2), shiftMonthKey(mk, -1), mk];
+      const stats = mKeys.map(m => getMonthlyCalcStats(p, reps, m));
+
+      const [yrNum, moNum] = mk.split("-").map(Number);
+      const dispYear = be ? yrNum + 543 : yrNum;
+      const monthNameOnly = THAI_MONTHS[moNum - 1] || "";
+      const memoDateDmy = ov.memoDate || getLastDayOfMonthDmy(mk);
+      const defaultDocNo = `${p.memoDocPrefix ? p.memoDocPrefix.trim() : "ที่"}/${dispYear}`.replace(/^ที่\s+/, "");
+      const docNoText = ov.memoDocNo || defaultDocNo;
+      const recipientText = ov.memoRecipient || p.memoRecipient || "ประธานกรรมการตรวจรับพัสดุ";
+      const introText = ov.memoIntro || "ผู้ควบคุมงานฯ ขอรายงานความก้าวหน้าของงาน ดังนี้";
+      const subjectText = ov.memoSubject || `รายงานความก้าวหน้างานประจำเดือน${monthNameOnly} ${dispYear}`;
+      const memoNoteText = ov.memoNote !== undefined ? ov.memoNote : (p.memoNote || "");
+
+      const { topHtml, projectRowsHtml } = buildMemoHeaderAndTopRowsHtml(
+        p,
+        { docNoText, memoDateDmy, subjectText, recipientText, introText },
+        be, tn
+      );
+
+      const budgetYearVal = p.budgetYear || dispYear;
+      const annualBudgetVal = ov.annualBudgetText !== undefined ? ov.annualBudgetText : "";
+      const instList = Array.isArray(ov.installments) && ov.installments.length === 3
+        ? ov.installments
+        : (Array.isArray(p.installments) && p.installments.length >= 3
+          ? p.installments.slice(0, 3)
+          : [{ label: "งวดที่ 1", value: "", note: "" }, { label: "งวดที่ 2", value: "", note: "" }, { label: "งวดที่ 3", value: "", note: "" }]);
+
+      const rawIssues = getMonthlyIssuesAuto(p, reps, mk);
+
+      const page1 = `
+        <div class="a4-sheet memo-sheet">
+          ${topHtml}
+          <table class="memo-table">
+            <colgroup>
+              <col style="width:14%;">
+              <col style="width:7%;">
+              <col style="width:19%;">
+              <col style="width:20%;">
+              <col style="width:20%;">
+              <col style="width:20%;">
+            </colgroup>
+            <tbody>
+              ${projectRowsHtml}
+              <!-- Row 5: 3-Month Rolling Headers -->
+              <tr>
+                <td colspan="3"></td>
+                ${mKeys.map(m => `<td class="memo-c">${formatMonthLabel(m, be, tn)}</td>`).join("")}
+              </tr>
+              <!-- Row 6: Blank / Monthly Plan (%) -->
+              <tr>
+                <td colspan="3" class="memo-l">${ov.showMonthlyPlanLabel ? "แผนงานประจำเดือน (%)" : ""}</td>
+                ${stats.map(s => `<td class="memo-c">${s.monthPlan !== "" && ov.showMonthlyPlanInRow6 ? fmtMemoPct(s.monthPlan, tn) : ""}</td>`).join("")}
+              </tr>
+              <!-- Row 7: ผลงานเมื่อเดือนสิ้นสุดเดือน (%) -->
+              <tr>
+                <td colspan="3" class="memo-l">ผลงานเมื่อเดือนสิ้นสุดเดือน (%)</td>
+                ${stats.map(s => `<td class="memo-c">${s.monthActual !== "" && (Number(s.monthActual) !== 0 || ov.showZeroMonthRow) ? fmtMemoPct(s.monthActual, tn) : ""}</td>`).join("")}
+              </tr>
+              <!-- Row 8: +/- (%) (เร็ว/ช้า) monthly -->
+              <tr>
+                <td colspan="3" class="memo-l">+/- (%) (เร็ว/ช้า)</td>
+                ${stats.map(s => `<td class="memo-c">${s.monthDiff !== "" && (Number(s.monthActual) !== 0 || Number(s.monthPlan) !== 0 || ov.showZeroMonthRow) ? fmtMemoSignedPct(s.monthDiff, tn) : ""}</td>`).join("")}
+              </tr>
+              <!-- Row 9: แผนงานรวมสำหรับเดือน (%) -->
+              <tr>
+                <td colspan="3" class="memo-l">แผนงานรวมสำหรับเดือน (%)</td>
+                ${stats.map(s => `<td class="memo-c">${fmtMemoPct(s.cumPlan, tn)}</td>`).join("")}
+              </tr>
+              <!-- Row 10: ผลงานรวมเมื่อสิ้นสุดเดือน (%) -->
+              <tr>
+                <td colspan="3" class="memo-l">ผลงานรวมเมื่อสิ้นสุดเดือน (%)</td>
+                ${stats.map(s => `<td class="memo-c">${fmtMemoPct(s.cumActual, tn)}</td>`).join("")}
+              </tr>
+              <!-- Row 11: +/- (%) (เร็ว/ช้า) cumulative -->
+              <tr>
+                <td colspan="3" class="memo-l">+/- (%) (เร็ว/ช้า)</td>
+                ${stats.map(s => `<td class="memo-c">${fmtMemoSignedPct(s.cumDiff, tn)}</td>`).join("")}
+              </tr>
+              ${buildMemoDisbursementRowsHtml(p, instList, annualBudgetVal, budgetYearVal, tn)}
+              <!-- Row 15: Blank Spacer -->
+              <tr>
+                <td colspan="2" class="memo-double-r"></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+              </tr>
+              ${buildMemoIssuesRowsHtml(rawIssues, 4, tn)}
+            </tbody>
+          </table>
+          ${buildMemoFooterHtml(p, memoNoteText, tn)}
+        </div>
+      `;
+
+      if (!state.printMonthlyIncludeDailyLog) return page1;
+
+      const mReps = reps.filter(r => getMonthKeyFromDmy(r.date) === mk);
+      const w = mReps.filter(r => r.dayType === "วันทำงาน").length;
+      const h = mReps.filter(r => r.dayType.includes("หยุดประจำ") || r.dayType.includes("นักขัตฤกษ์")).length;
+      const rn = mReps.filter(r => r.dayType.includes("ฝน") || r.dayType.includes("สั่งการ")).length;
+      const page2 = `
+        <div class="a4-sheet compact-report page-break">
+          <div style="text-align:center; margin-bottom:10pt;">
+            <div style="font-size:16pt; font-weight:700;">เอกสารแนบ: สรุปรายการประจำวัน เดือน${formatMonthLabel(mk, be, tn)}</div>
+            <div style="font-size:13pt;">${escapeHtml(p.name)} • สัญญาเลขที่ ${escapeHtml(fmtNum(p.contractNo || "-", tn))}</div>
+          </div>
+          <table style="margin-bottom:8pt;">
+            <thead><tr><th>รายงานที่บันทึก</th><th>วันทำงาน</th><th>วันหยุด</th><th>หยุดฝน/สั่งการ</th></tr></thead>
+            <tbody><tr style="text-align:center; font-weight:700;"><td>${fmtNum(mReps.length, tn)}</td><td>${fmtNum(w, tn)}</td><td>${fmtNum(h, tn)}</td><td>${fmtNum(rn, tn)}</td></tr></tbody>
+          </table>
+          <table>
+            <thead><tr><th style="width:15%;">วันที่</th><th style="width:18%;">สถานะ</th><th>สรุปงานประจำวัน</th><th style="width:11%;">แรงงาน</th><th style="width:14%;">จริง / แผน</th></tr></thead>
+            <tbody>
+              ${mReps.length ? mReps.map(r => {
+                const lb = (r.labor || []).reduce((s, l) => s + Number(l.count || 0), 0);
+                return `<tr>
+                  <td>${formatDatePrint(r.date, be, tn, false)}</td>
+                  <td>${escapeHtml(r.dayType)}</td>
+                  <td>${escapeHtml(r.workSummary || "-")}</td>
+                  <td style="text-align:center;">${fmtNum(lb, tn)}</td>
+                  <td style="text-align:center;">${fmtNum(r.progressActual || 0, tn)}% / ${fmtNum(r.progressPlan || 0, tn)}%</td>
+                </tr>`;
+              }).join("") : `<tr><td colspan="5" style="text-align:center;">ไม่มีข้อมูลในเดือนนี้</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      `;
+      return page1 + page2;
+    }
+
+    // DAILY MEMO EDIT MODAL
+    let dailyMemoDraft = null;
+    function openDailyMemoModal() {
+      const p = getActiveProject();
+      const dmy = state.printDateDmy || todayDmy();
+      const existing = state.data.reports.find(r => r.projectId === p.id && r.date === dmy) || createEmptyReport(p, dmy);
+      const meta = existing.memoMeta || {};
+      const dtObj = parseDmy(dmy) || new Date();
+      const dispYear = state.printBuddhistYear ? dtObj.getFullYear() + 543 : dtObj.getFullYear();
+      const defaultDocNo = `${p.memoDocPrefix ? p.memoDocPrefix.trim() : "ที่"}/${dispYear}`.replace(/^ที่\s+/, "");
+      const defaultIssues = (Array.isArray(meta.issues) && meta.issues.length > 0)
+        ? JSON.parse(JSON.stringify(meta.issues))
+        : ((existing.issues || "").trim() || (existing.orders || "").trim()
+          ? [{ problem: (existing.issues || "").trim(), solution: (existing.orders || "").trim(), note: "" }]
+          : [{ problem: "", solution: "", note: "" }, { problem: "", solution: "", note: "" }]);
+
+      dailyMemoDraft = {
+        dmy,
+        memoDocNo: meta.memoDocNo ?? defaultDocNo,
+        memoDate: meta.memoDate ?? dmy,
+        memoSubject: meta.memoSubject ?? `รายงานความก้าวหน้างานประจำวันที่ ${formatDatePrint(dmy, state.printBuddhistYear, state.printThaiDigits, true)}`,
+        memoRecipient: meta.memoRecipient ?? (p.memoRecipient || "ประธานกรรมการตรวจรับพัสดุ"),
+        memoIntro: meta.memoIntro ?? "ผู้ควบคุมงานฯ ขอรายงานความก้าวหน้าของงาน ดังนี้",
+        memoNote: meta.memoNote ?? (p.memoNote || ""),
+        showZeroDayRow: !!meta.showZeroDayRow,
+        showDisbursement: meta.showDisbursement !== undefined ? !!meta.showDisbursement : !!state.printDailyShowDisbursement,
+        issues: defaultIssues
+      };
+      renderDailyMemoModal();
+    }
+
+    function renderDailyMemoModal() {
+      const m = dailyMemoDraft;
+      openModal(
+        `แก้ไขข้อมูลบันทึกข้อความประจำวันที่ ${m.dmy}`,
+        `<div class="grid grid-2">
+          <div class="field"><label>ที่ (เลขที่หนังสือ)</label><input class="input" value="${escapeHtml(m.memoDocNo)}" oninput="dailyMemoDraft.memoDocNo=this.value"></div>
+          <div class="field"><label>วันที่หนังสือ</label><input type="date" class="input" value="${dmyToYmd(m.memoDate)}" onchange="dailyMemoDraft.memoDate=ymdToDmy(this.value)"></div>
+          <div class="field" style="grid-column:span 2;"><label>เรื่อง</label><input class="input" value="${escapeHtml(m.memoSubject)}" oninput="dailyMemoDraft.memoSubject=this.value"></div>
+          <div class="field"><label>เรียน</label><input class="input" value="${escapeHtml(m.memoRecipient)}" oninput="dailyMemoDraft.memoRecipient=this.value"></div>
+          <div class="field"><label>ข้อความเกริ่นนำก่อนตาราง</label><input class="input" value="${escapeHtml(m.memoIntro)}" oninput="dailyMemoDraft.memoIntro=this.value"></div>
+        </div>
+        <div class="mt-3" style="border-top:1px solid var(--border); padding-top:10px;">
+          <label class="flex-row text-xs" style="cursor:pointer;"><input type="checkbox" ${m.showDisbursement?'checked':''} onchange="dailyMemoDraft.showDisbursement=this.checked"> แสดงแถว "ผลการเบิกจ่าย / งบประมาณปี / รวม" ในรายงานวันนี้</label>
+          <label class="flex-row text-xs mt-2" style="cursor:pointer;"><input type="checkbox" ${m.showZeroDayRow?'checked':''} onchange="dailyMemoDraft.showZeroDayRow=this.checked"> แสดงตัวเลข 0.00% ในแถว "ผลงานประจำวัน" แม้ไม่มีรายงานในวันก่อนหน้า</label>
+        </div>
+        <div class="mt-3" style="border-top:1px solid var(--border); padding-top:10px;">
+          <div class="flex-between mb-2">
+            <span class="text-xs font-bold" style="color:#93c5fd;">ปัญหา/อุปสรรค • แนวทางแก้ไข • หมายเหตุ (เฉพาะหัวข้อหนังสือวันนี้)</span>
+            <button class="btn btn-xs btn-primary" onclick="dailyMemoDraft.issues.push({problem:'',solution:'',note:''}); renderDailyMemoModal()">+ เพิ่มแถว</button>
+          </div>
+          ${m.issues.map((it, i) => `
+            <div class="flex-row mb-2">
+              <span class="text-xs text-muted" style="width:20px;">${i+1}.</span>
+              <input class="input" style="flex:1.5;" placeholder="ปัญหา/อุปสรรค" value="${escapeHtml(it.problem||'')}" oninput="dailyMemoDraft.issues[${i}].problem=this.value">
+              <input class="input" style="flex:1;" placeholder="แนวทางแก้ไข" value="${escapeHtml(it.solution||'')}" oninput="dailyMemoDraft.issues[${i}].solution=this.value">
+              <input class="input" style="flex:1;" placeholder="หมายเหตุ" value="${escapeHtml(it.note||'')}" oninput="dailyMemoDraft.issues[${i}].note=this.value">
+              <button class="btn btn-xs btn-danger" onclick="dailyMemoDraft.issues.splice(${i},1); renderDailyMemoModal()">✕</button>
+            </div>
+          `).join("")}
+        </div>
+        <div class="field mt-3"><label>หมายเหตุท้ายแบบฟอร์ม (ใต้รายชื่อคณะกรรมการ)</label><input class="input" value="${escapeHtml(m.memoNote)}" oninput="dailyMemoDraft.memoNote=this.value"></div>`,
+        `<button class="btn btn-danger" onclick="resetDailyMemoMeta()">รีเซ็ตเป็นค่าเริ่มต้นอัตโนมัติ</button>
+         <button class="btn" onclick="closeModal()">ยกเลิก</button>
+         <button class="btn btn-primary" onclick="saveDailyMemoModal()">บันทึกและแสดงตัวอย่าง</button>`,
+        "820px"
+      );
+    }
+
+    async function saveDailyMemoModal() {
+      const p = getActiveProject();
+      const dmy = dailyMemoDraft.dmy;
+      let idx = state.data.reports.findIndex(r => r.projectId === p.id && r.date === dmy);
+      let rep = idx >= 0 ? state.data.reports[idx] : createEmptyReport(p, dmy);
+      const { dmy: _omit, ...rest } = dailyMemoDraft;
+      rep.memoMeta = JSON.parse(JSON.stringify(rest));
+      rep.updatedAt = nowTimestampDmy();
+      if (idx >= 0) state.data.reports[idx] = rep;
+      else state.data.reports.push(rep);
+      state.printDailyShowDisbursement = !!rest.showDisbursement;
+      saveLocalData();
+      closeModal();
+      renderPrintCenter();
+      showToast(`บันทึกข้อมูลบันทึกข้อความวันที่ ${dmy} แล้ว`, "success");
+      await tryAutoSync("saveReport", { report: rep });
+    }
+
+    async function resetDailyMemoMeta() {
+      const p = getActiveProject();
+      const dmy = dailyMemoDraft?.dmy;
+      const idx = state.data.reports.findIndex(r => r.projectId === p.id && r.date === dmy);
+      if (idx >= 0) {
+        delete state.data.reports[idx].memoMeta;
+        state.data.reports[idx].updatedAt = nowTimestampDmy();
+        saveLocalData();
+        await tryAutoSync("saveReport", { report: state.data.reports[idx] });
+      }
+      closeModal();
+      renderPrintAreaHtml();
+      showToast("รีเซ็ตเป็นค่าเริ่มต้นอัตโนมัติแล้ว", "info");
+    }
+
+    // MONTHLY MEMO EDIT MODAL
+    let monthlyMemoDraft = null;
+    function openMonthlyMemoModal() {
+      const p = getActiveProject();
+      const mk = state.printMonth || getMonthKeyFromDmy(todayDmy());
+      const reps = getActiveReports();
+      const existingOv = (p.monthlyOverrides && p.monthlyOverrides[mk]) || {};
+      const autoIssues = getMonthlyIssuesAuto(p, reps, mk);
+      const [yrNum, moNum] = mk.split("-").map(Number);
+      const dispYear = state.printBuddhistYear ? yrNum + 543 : yrNum;
+      const defaultDocNo = `${p.memoDocPrefix ? p.memoDocPrefix.trim() : "ที่"}/${dispYear}`.replace(/^ที่\s+/, "");
+
+      const baseInst = Array.isArray(existingOv.installments) && existingOv.installments.length === 3
+        ? existingOv.installments
+        : (Array.isArray(p.installments) && p.installments.length >= 3
+          ? p.installments.slice(0, 3)
+          : [{ label: "งวดที่ 1", value: "", note: "" }, { label: "งวดที่ 2", value: "", note: "" }, { label: "งวดที่ 3", value: "", note: "" }]);
+
+      monthlyMemoDraft = {
+        mk,
+        memoDocNo: existingOv.memoDocNo ?? defaultDocNo,
+        memoDate: existingOv.memoDate ?? getLastDayOfMonthDmy(mk),
+        memoSubject: existingOv.memoSubject ?? `รายงานความก้าวหน้างานประจำเดือน${THAI_MONTHS[moNum - 1] || ""} ${dispYear}`,
+        memoRecipient: existingOv.memoRecipient ?? (p.memoRecipient || "ประธานกรรมการตรวจรับพัสดุ"),
+        memoIntro: existingOv.memoIntro ?? "ผู้ควบคุมงานฯ ขอรายงานความก้าวหน้าของงาน ดังนี้",
+        monthPlan: existingOv.monthPlan ?? "",
+        monthActual: existingOv.monthActual ?? "",
+        cumPlan: existingOv.cumPlan ?? "",
+        cumActual: existingOv.cumActual ?? "",
+        annualBudgetText: existingOv.annualBudgetText ?? "",
+        memoNote: existingOv.memoNote ?? (p.memoNote || ""),
+        showZeroMonthRow: !!existingOv.showZeroMonthRow,
+        installments: JSON.parse(JSON.stringify(baseInst)),
+        issues: autoIssues.length ? JSON.parse(JSON.stringify(autoIssues)) : [{ problem: "", solution: "", note: "" }, { problem: "", solution: "", note: "" }]
+      };
+      renderMonthlyMemoModal();
+    }
+
+    function renderMonthlyMemoModal() {
+      const m = monthlyMemoDraft;
+      openModal(
+        `แก้ไขข้อมูลบันทึกข้อความประจำเดือน ${formatMonthLabel(m.mk, true)}`,
+        `<div class="grid grid-2">
+          <div class="field"><label>ที่ (เลขที่หนังสือ)</label><input class="input" value="${escapeHtml(m.memoDocNo)}" oninput="monthlyMemoDraft.memoDocNo=this.value"></div>
+          <div class="field"><label>วันที่หนังสือ (DD/MM/YYYY)</label><input type="date" class="input" value="${dmyToYmd(m.memoDate)}" onchange="monthlyMemoDraft.memoDate=ymdToDmy(this.value)"></div>
+          <div class="field" style="grid-column:span 2;"><label>เรื่อง</label><input class="input" value="${escapeHtml(m.memoSubject)}" oninput="monthlyMemoDraft.memoSubject=this.value"></div>
+          <div class="field"><label>เรียน</label><input class="input" value="${escapeHtml(m.memoRecipient)}" oninput="monthlyMemoDraft.memoRecipient=this.value"></div>
+          <div class="field"><label>ข้อความเกริ่นนำก่อนตาราง</label><input class="input" value="${escapeHtml(m.memoIntro)}" oninput="monthlyMemoDraft.memoIntro=this.value"></div>
+        </div>
+        <div class="mt-3" style="border-top:1px solid var(--border); padding-top:10px;">
+          <div class="text-xs font-bold mb-2" style="color:#93c5fd;">ตัวเลขความก้าวหน้าเดือนนี้ (เว้นว่างไว้หากต้องการคำนวณอัตโนมัติจากรายงานรายวัน)</div>
+          <div class="grid grid-4">
+            <div class="field"><label>ผลงานเดือนนี้ (%)</label><input type="number" step="0.01" class="input" placeholder="อัตโนมัติ" value="${escapeHtml(m.monthActual)}" oninput="monthlyMemoDraft.monthActual=this.value"></div>
+            <div class="field"><label>แผนเดือนนี้ (%)</label><input type="number" step="0.01" class="input" placeholder="อัตโนมัติ" value="${escapeHtml(m.monthPlan)}" oninput="monthlyMemoDraft.monthPlan=this.value"></div>
+            <div class="field"><label>แผนรวมสะสม (%)</label><input type="number" step="0.01" class="input" placeholder="อัตโนมัติ" value="${escapeHtml(m.cumPlan)}" oninput="monthlyMemoDraft.cumPlan=this.value"></div>
+            <div class="field"><label>ผลงานรวมสะสม (%)</label><input type="number" step="0.01" class="input" placeholder="อัตโนมัติ" value="${escapeHtml(m.cumActual)}" oninput="monthlyMemoDraft.cumActual=this.value"></div>
+          </div>
+          <label class="flex-row text-xs mt-2" style="cursor:pointer;"><input type="checkbox" ${m.showZeroMonthRow?'checked':''} onchange="monthlyMemoDraft.showZeroMonthRow=this.checked"> แสดงตัวเลข 0.00% ในแถว "ผลงานเมื่อเดือนสิ้นสุดเดือน" และแถว "+/-" แม้ค่าเป็นศูนย์</label>
+        </div>
+        <div class="mt-3" style="border-top:1px solid var(--border); padding-top:10px;">
+          <div class="text-xs font-bold mb-2" style="color:#93c5fd;">ผลการเบิกจ่าย (3 งวด)</div>
+          <div class="field mb-2"><label>วงเงินงบประมาณประจำปี (ช่องข้างคำว่า งบประมาณปี)</label><input class="input" placeholder="เช่น 73,900,000.00 หรือเว้นว่าง" value="${escapeHtml(m.annualBudgetText)}" oninput="monthlyMemoDraft.annualBudgetText=this.value"></div>
+          <div class="grid grid-3">
+            ${m.installments.map((inst, i) => `
+              <div class="kpi-card" style="padding:8px;">
+                <input class="input mb-2" placeholder="งวดที่ ${i+1}" value="${escapeHtml(inst.label||'')}" oninput="monthlyMemoDraft.installments[${i}].label=this.value">
+                <input class="input mb-2" placeholder="ยอดเบิกจ่าย / สถานะ" value="${escapeHtml(inst.value||'')}" oninput="monthlyMemoDraft.installments[${i}].value=this.value">
+                <input class="input" placeholder="บรรทัดที่ 2 (ถ้ามี)" value="${escapeHtml(inst.note||'')}" oninput="monthlyMemoDraft.installments[${i}].note=this.value">
+              </div>
+            `).join("")}
+          </div>
+        </div>
+        <div class="mt-3" style="border-top:1px solid var(--border); padding-top:10px;">
+          <div class="flex-between mb-2">
+            <span class="text-xs font-bold" style="color:#93c5fd;">ปัญหา/อุปสรรค • แนวทางแก้ไข • หมายเหตุ</span>
+            <button class="btn btn-xs btn-primary" onclick="monthlyMemoDraft.issues.push({problem:'',solution:'',note:''}); renderMonthlyMemoModal()">+ เพิ่มแถว</button>
+          </div>
+          ${m.issues.map((it, i) => `
+            <div class="flex-row mb-2">
+              <span class="text-xs text-muted" style="width:20px;">${i+1}.</span>
+              <input class="input" style="flex:1.5;" placeholder="ปัญหา/อุปสรรค" value="${escapeHtml(it.problem||'')}" oninput="monthlyMemoDraft.issues[${i}].problem=this.value">
+              <input class="input" style="flex:1;" placeholder="แนวทางแก้ไข" value="${escapeHtml(it.solution||'')}" oninput="monthlyMemoDraft.issues[${i}].solution=this.value">
+              <input class="input" style="flex:1;" placeholder="หมายเหตุ" value="${escapeHtml(it.note||'')}" oninput="monthlyMemoDraft.issues[${i}].note=this.value">
+              <button class="btn btn-xs btn-danger" onclick="monthlyMemoDraft.issues.splice(${i},1); renderMonthlyMemoModal()">✕</button>
+            </div>
+          `).join("")}
+        </div>
+        <div class="field mt-3"><label>หมายเหตุท้ายแบบฟอร์ม (ใต้รายชื่อคณะกรรมการ)</label><input class="input" value="${escapeHtml(m.memoNote)}" oninput="monthlyMemoDraft.memoNote=this.value"></div>`,
+        `<button class="btn btn-danger" onclick="resetMonthlyMemoOverride()">กลับไปคำนวณอัตโนมัติ</button>
+         <button class="btn" onclick="closeModal()">ยกเลิก</button>
+         <button class="btn btn-primary" onclick="saveMonthlyMemoModal()">บันทึกและแสดงตัวอย่าง</button>`,
+        "820px"
+      );
+    }
+
+    async function saveMonthlyMemoModal() {
+      const p = getActiveProject();
+      if (!p.monthlyOverrides) p.monthlyOverrides = {};
+      const { mk, ...rest } = monthlyMemoDraft;
+      p.monthlyOverrides[mk] = JSON.parse(JSON.stringify(rest));
+      p.updatedAt = nowTimestampDmy();
+      saveLocalData();
+      closeModal();
+      renderPrintAreaHtml();
+      showToast(`บันทึกข้อมูลบันทึกข้อความเดือน ${formatMonthLabel(mk, true)} แล้ว`, "success");
+      await tryAutoSync("saveProject", { project: p });
+    }
+
+    async function resetMonthlyMemoOverride() {
+      const p = getActiveProject();
+      if (p.monthlyOverrides && monthlyMemoDraft?.mk) {
+        delete p.monthlyOverrides[monthlyMemoDraft.mk];
+      }
+      saveLocalData();
+      closeModal();
+      renderPrintAreaHtml();
+      showToast("รีเซ็ตเป็นค่าคำนวณอัตโนมัติจากรายงานรายวันแล้ว", "info");
+      await tryAutoSync("saveProject", { project: p });
+    }
+
+    function compressImageForSheets(file, maxDim, callback) {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          let dataUrl = canvas.toDataURL("image/png");
+          if (dataUrl.length >= 40000) {
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+          }
+          if (dataUrl.length >= 40000) {
+            showToast("ไฟล์ภาพใหญ่เกิน 40,000 ตัวอักษรสำหรับ Google Sheets กรุณาลดขนาดภาพก่อน", "warning");
+            return;
+          }
+          callback(dataUrl);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleQuickGarudaUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      compressImageForSheets(file, 220, async dataUrl => {
+        const p = getActiveProject();
+        p.garudaDataUrl = dataUrl;
+        p.updatedAt = nowTimestampDmy();
+        saveLocalData();
+        renderPrintCenter();
+        showToast("อัปโหลดตราครุฑเรียบร้อยแล้ว", "success");
+        await tryAutoSync("saveProject", { project: p });
+      });
+      e.target.value = "";
     }
 
     function buildSignersBlock(project) {
@@ -2475,136 +3676,37 @@
       if (state.printFormat === "cover") {
         area.innerHTML = `
           <div class="a4-sheet cover-sheet">
-            <div>
-              ${logoHtml}
-              <div style="font-size:20pt; font-weight:700;">${escapeHtml(p.owner || "")}</div>
-              <div style="border-bottom:1.5pt solid #000; width:65%; margin:8pt auto;"></div>
+            <div class="cover-frame">
+              <div>
+                ${logoHtml}
+                <div style="font-size:20pt; font-weight:700;">${escapeHtml(p.owner || "")}</div>
+                <div style="border-bottom:1.5pt solid #000; width:65%; margin:8pt auto;"></div>
+              </div>
+              <div>
+                <div style="font-size:28pt; font-weight:700; margin-bottom:10pt;">เล่มรายงานประจำวันงานโครงการ</div>
+                <div style="font-size:22pt; font-weight:700; margin-bottom:18pt;">${escapeHtml(p.name)}</div>
+                <table style="width:82%; margin:0 auto; text-align:left; font-size:15pt;">
+                  <tbody>
+                    <tr><th style="width:36%;">สัญญาเลขที่</th><td>${escapeHtml(fmtNum(p.contractNo || "-", tn))}</td></tr>
+                    <tr><th>มูลค่าสัญญา</th><td>${fmtCurrency(p.contractValue, tn)} บาท</td></tr>
+                    <tr><th>สถานที่ดำเนินการ</th><td>${escapeHtml(p.location || "-")}</td></tr>
+                    <tr><th>ผู้รับจ้าง</th><td>${escapeHtml(p.contractor || "-")}</td></tr>
+                    <tr><th>ระยะเวลาสัญญา</th><td>${formatDatePrint(p.startDate, be, tn, true)} ถึง ${formatDatePrint(effEnd, be, tn, true)} (${fmtNum(totalDays, tn)} วัน${p.eotDays>0?` รวม EOT +${fmtNum(p.eotDays,tn)} วัน`:''})</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              ${buildSignersBlock(p)}
             </div>
-            <div>
-              <div style="font-size:28pt; font-weight:700; margin-bottom:10pt;">เล่มรายงานประจำวันงานโครงการ</div>
-              <div style="font-size:22pt; font-weight:700; margin-bottom:18pt;">${escapeHtml(p.name)}</div>
-              <table style="width:82%; margin:0 auto; text-align:left; font-size:15pt;">
-                <tbody>
-                  <tr><th style="width:36%;">สัญญาเลขที่</th><td>${escapeHtml(fmtNum(p.contractNo || "-", tn))}</td></tr>
-                  <tr><th>มูลค่าสัญญา</th><td>${fmtCurrency(p.contractValue, tn)} บาท</td></tr>
-                  <tr><th>สถานที่ดำเนินการ</th><td>${escapeHtml(p.location || "-")}</td></tr>
-                  <tr><th>ผู้รับจ้าง</th><td>${escapeHtml(p.contractor || "-")}</td></tr>
-                  <tr><th>ระยะเวลาสัญญา</th><td>${formatDatePrint(p.startDate, be, tn, true)} ถึง ${formatDatePrint(effEnd, be, tn, true)} (${fmtNum(totalDays, tn)} วัน${p.eotDays>0?` รวม EOT +${fmtNum(p.eotDays,tn)} วัน`:''})</td></tr>
-                </tbody>
-              </table>
-            </div>
-            ${buildSignersBlock(p)}
           </div>
         `;
       } else if (state.printFormat === "daily") {
         const list = state.printBatchIds.length
           ? reps.filter(r => state.printBatchIds.includes(r.id))
           : [reps.find(r => r.date === state.printDateDmy) || createEmptyReport(p, state.printDateDmy)];
-        area.innerHTML = list.map((r, idx) => `
-          <div class="a4-sheet compact-report ${idx > 0 ? 'page-break' : ''}">
-            <div style="text-align:center; margin-bottom:8pt;">
-              ${logoHtml}
-              <div style="font-size:16pt; font-weight:700;">รายงานประจำวัน (Daily Report)</div>
-              <div style="font-size:13pt; font-weight:700;">${escapeHtml(p.name)}</div>
-              <div style="font-size:11pt;">สัญญาเลขที่ ${escapeHtml(fmtNum(p.contractNo || "-", tn))} | ผู้รับจ้าง: ${escapeHtml(p.contractor || "-")}</div>
-            </div>
-
-            <table style="margin-bottom:6pt;">
-              <tbody>
-                <tr>
-                  <td style="width:35%;"><strong>ประจำวันที่:</strong> ${formatDatePrint(r.date, be, tn, true)}</td>
-                  <td style="width:25%;"><strong>งวดวันที่:</strong> ${fmtNum(r.dayNo, tn)} / ${fmtNum(totalDays, tn)}</td>
-                  <td style="width:40%;"><strong>สถานะ:</strong> ${escapeHtml(r.dayType)}</td>
-                </tr>
-                <tr>
-                  <td><strong>อากาศเช้า:</strong> ${escapeHtml(r.weatherMorning || "-")}</td>
-                  <td><strong>อากาศบ่าย:</strong> ${escapeHtml(r.weatherAfternoon || "-")}</td>
-                  <td><strong>ปริมาณฝน:</strong> ${fmtNum(r.rainMm || 0, tn)} มม.</td>
-                </tr>
-              </tbody>
-            </table>
-
-            <table style="margin-bottom:6pt;">
-              <thead>
-                <tr>
-                  <th style="width:18%; text-align:center;">หมวดงาน</th>
-                  <th style="text-align:center;">รายละเอียดการปฏิบัติงาน</th>
-                  <th style="width:12%; text-align:center;">ปริมาณ</th>
-                  <th style="width:10%; text-align:center;">หน่วย</th>
-                  <th style="width:10%; text-align:center;">%</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr><td colspan="5"><strong>สรุปงาน:</strong> ${escapeHtml(r.workSummary || "-")}</td></tr>
-                ${(r.workItems || []).map(it => `
-                  <tr>
-                    <td>${escapeHtml(it.category || "")}</td>
-                    <td>${escapeHtml(it.detail || "")}</td>
-                    <td style="text-align:center;">${escapeHtml(fmtNum(it.qty || "", tn))}</td>
-                    <td style="text-align:center;">${escapeHtml(it.unit || "")}</td>
-                    <td style="text-align:center;">${escapeHtml(fmtNum(it.pct || "", tn))}</td>
-                  </tr>
-                `).join("")}
-                ${(r.workItems || []).length < 4 ? Array.from({length: 4 - (r.workItems||[]).length}, () => `<tr><td style="height:18pt;"></td><td></td><td></td><td></td><td></td></tr>`).join("") : ""}
-              </tbody>
-            </table>
-
-            <table style="margin-bottom:6pt;">
-              <thead><tr><th style="width:50%;">กำลังคน / แรงงาน</th><th style="width:50%;">เครื่องจักร / อุปกรณ์</th></tr></thead>
-              <tbody>
-                <tr>
-                  <td>${(r.labor||[]).length ? r.labor.map(l=>`${escapeHtml(l.role)}: <strong>${fmtNum(l.count,tn)}</strong> คน`).join("<br>") : "-"}</td>
-                  <td>${(r.equipment||[]).length ? r.equipment.map(e=>`${escapeHtml(e.name)}: <strong>${fmtNum(e.count,tn)}</strong> (${escapeHtml(e.status||"ปกติ")})`).join("<br>") : "-"}</td>
-                </tr>
-              </tbody>
-            </table>
-
-            <table style="margin-bottom:6pt;">
-              <tbody>
-                <tr><td style="width:50%;"><strong>วัสดุนำเข้า:</strong> ${escapeHtml(r.materials || "-")}</td><td style="width:50%;"><strong>ปัญหา/อุปสรรค:</strong> ${escapeHtml(r.issues || "-")}</td></tr>
-                <tr><td><strong>คำสั่งผู้ควบคุมงาน:</strong> ${escapeHtml(r.orders || "-")}</td><td><strong>ความก้าวหน้า:</strong> จริง <strong>${fmtNum(r.progressActual||0,tn)}%</strong> | แผน <strong>${fmtNum(r.progressPlan||0,tn)}%</strong></td></tr>
-              </tbody>
-            </table>
-
-            <div style="font-size:10.5pt; text-align:right;">ผู้บันทึกรายงาน: ${escapeHtml(r.recordedBy || "-")} | อัปเดต: ${escapeHtml(fmtNum(r.updatedAt || "-", tn))}</div>
-            ${buildSignersBlock(p)}
-          </div>
-        `).join("");
+        area.innerHTML = list.map((r, idx) => renderDailyMemoHtml(p, r, reps, be, tn, idx > 0)).join("");
       } else if (state.printFormat === "monthly") {
         const mk = state.printMonth || getMonthKeyFromDmy(todayDmy());
-        const mReps = reps.filter(r => getMonthKeyFromDmy(r.date) === mk);
-        const w = mReps.filter(r => r.dayType === "วันทำงาน").length;
-        const h = mReps.filter(r => r.dayType.includes("หยุดประจำ") || r.dayType.includes("นักขัตฤกษ์")).length;
-        const rn = mReps.filter(r => r.dayType.includes("ฝน") || r.dayType.includes("สั่งการ")).length;
-        area.innerHTML = `
-          <div class="a4-sheet compact-report">
-            <div style="text-align:center; margin-bottom:10pt;">
-              ${logoHtml}
-              <div style="font-size:16pt; font-weight:700;">สรุปรายงานประจำเดือน ${formatMonthLabel(mk, be, tn)}</div>
-              <div style="font-size:13pt;">${escapeHtml(p.name)} • สัญญาเลขที่ ${escapeHtml(fmtNum(p.contractNo || "-", tn))}</div>
-            </div>
-            <table style="margin-bottom:8pt;">
-              <thead><tr><th>รายงานที่บันทึก</th><th>วันทำงาน</th><th>วันหยุด</th><th>หยุดฝน/สั่งการ</th></tr></thead>
-              <tbody><tr style="text-align:center; font-weight:700;"><td>${fmtNum(mReps.length,tn)}</td><td>${fmtNum(w,tn)}</td><td>${fmtNum(h,tn)}</td><td>${fmtNum(rn,tn)}</td></tr></tbody>
-            </table>
-            <table>
-              <thead><tr><th style="width:15%;">วันที่</th><th style="width:18%;">สถานะ</th><th>สรุปงานประจำวัน</th><th style="width:11%;">แรงงาน</th><th style="width:14%;">จริง / แผน</th></tr></thead>
-              <tbody>
-                ${mReps.length ? mReps.map(r => {
-                  const lb = (r.labor||[]).reduce((s,l)=>s+Number(l.count||0),0);
-                  return `<tr>
-                    <td>${formatDatePrint(r.date, be, tn, false)}</td>
-                    <td>${escapeHtml(r.dayType)}</td>
-                    <td>${escapeHtml(r.workSummary || "-")}</td>
-                    <td style="text-align:center;">${fmtNum(lb,tn)}</td>
-                    <td style="text-align:center;">${fmtNum(r.progressActual||0,tn)}% / ${fmtNum(r.progressPlan||0,tn)}%</td>
-                  </tr>`;
-                }).join("") : `<tr><td colspan="5" style="text-align:center;">ไม่มีข้อมูลในเดือนนี้</td></tr>`}
-              </tbody>
-            </table>
-            ${buildSignersBlock(p)}
-          </div>
-        `;
+        area.innerHTML = renderMonthlyMemoHtml(p, mk, reps, be, tn);
       } else if (state.printFormat === "contract") {
         const w = reps.filter(r => r.dayType === "วันทำงาน").length;
         const h = reps.filter(r => r.dayType.includes("หยุดประจำ") || r.dayType.includes("นักขัตฤกษ์")).length;
@@ -2827,7 +3929,7 @@
       await tryAutoSync("deleteCatalog", { id });
     }
     function saveCurrentDraftAsTemplate() {
-      const d = ensureDraft();
+      ensureDraft();
       openModal(
         "บันทึกเป็นเทมเพลตใหม่",
         `<div class="field"><label>ชื่อเทมเพลต *</label><input id="tpl-name" class="input" placeholder="เช่น งานติดตั้งท่อทีมปกติ"></div>`,
@@ -2987,7 +4089,7 @@
       );
     }
 
-    // Project Modal CRUD + Logo Compressor
+    // Project Modal CRUD + Logo & Garuda Compressor
     let prjDraft = null;
     function openProjectModal(id) {
       if (id) {
@@ -2996,14 +4098,23 @@
         const num = state.data.projects.length + 1;
         prjDraft = {
           id: `PRJ-${String(num).padStart(3, "0")}`,
-          name: "", owner: "", contractor: "", contractNo: "", contractValue: 0,
+          name: "", owner: "", deptOffice: "", projectCode: "",
+          memoDocPrefix: "ที่ .../ ", memoRecipient: "ประธานกรรมการตรวจรับพัสดุ", memoNote: "",
+          contractSignedDate: todayDmy(), budgetYear: new Date().getFullYear() + 543,
+          contractor: "", contractNo: "", contractValue: 0,
           startDate: todayDmy(), endDate: addDaysDmy(todayDmy(), 119), durationDays: 120, eotDays: 0,
-          location: "", logoDataUrl: "",
+          location: "", logoDataUrl: "", garudaDataUrl: "",
           signers: [{ role: "ผู้ควบคุมงาน", name: "", position: "ผู้ควบคุมงาน" }, { role: "ตัวแทนผู้รับจ้าง", name: "", position: "ผู้จัดการโครงการ" }],
-          settings: { thaiDigits: false, buddhistYearPrint: true },
+          committee: [{ name: "", position: "ประธานกรรมการตรวจรับพัสดุ" }],
+          supervisors: [{ name: "", position: "ผู้ควบคุมงาน" }, { name: "", position: "ผู้ควบคุมงาน" }],
+          installments: [{ label: "งวดที่ 1", value: "", note: "" }, { label: "งวดที่ 2", value: "", note: "" }, { label: "งวดที่ 3", value: "", note: "" }],
+          monthlyOverrides: {},
+          settings: { thaiDigits: true, buddhistYearPrint: true },
           updatedAt: nowTimestampDmy()
         };
       }
+      if (!Array.isArray(prjDraft.committee)) prjDraft.committee = [];
+      if (!Array.isArray(prjDraft.supervisors)) prjDraft.supervisors = [];
       renderProjectModal();
     }
 
@@ -3011,34 +4122,80 @@
       const p = prjDraft;
       const calcDur = diffDaysInclusiveDmy(p.startDate, p.endDate);
       openModal(
-        "ข้อมูลโครงการ",
+        "ข้อมูลโครงการ & ตั้งค่าแบบฟอร์มบันทึกข้อความ (ใช้ร่วมกันทั้งรายวันและรายเดือน)",
         `<div class="grid grid-2">
           <div class="field"><label>รหัสโครงการ *</label><input class="input" value="${escapeHtml(p.id)}" oninput="prjDraft.id=this.value.trim()"></div>
+          <div class="field"><label>รหัสงาน (ช่องบนขวาในบันทึกข้อความ)</label><input class="input" value="${escapeHtml(p.projectCode||'')}" oninput="prjDraft.projectCode=this.value"></div>
+          <div class="field" style="grid-column:span 2;"><label>ชื่อโครงการ / ชื่องาน *</label><input class="input" value="${escapeHtml(p.name)}" oninput="prjDraft.name=this.value"></div>
+          <div class="field"><label>หน่วยงานเจ้าของโครงการ (เช่น กรมท่าอากาศยาน)</label><input class="input" value="${escapeHtml(p.owner||'')}" oninput="prjDraft.owner=this.value"></div>
+          <div class="field"><label>ส่วนราชการ (บรรทัดหัวบันทึกข้อความ + โทร.)</label><input class="input" value="${escapeHtml(p.deptOffice||'')}" oninput="prjDraft.deptOffice=this.value"></div>
           <div class="field"><label>สัญญาเลขที่</label><input class="input" value="${escapeHtml(p.contractNo||'')}" oninput="prjDraft.contractNo=this.value"></div>
-          <div class="field" style="grid-column:span 2;"><label>ชื่อโครงการ *</label><input class="input" value="${escapeHtml(p.name)}" oninput="prjDraft.name=this.value"></div>
-          <div class="field"><label>หน่วยงานเจ้าของโครงการ</label><input class="input" value="${escapeHtml(p.owner||'')}" oninput="prjDraft.owner=this.value"></div>
+          <div class="field"><label>วันที่ลงนามสัญญา (ลว.)</label><input type="date" class="input" value="${dmyToYmd(p.contractSignedDate||'')}" onchange="prjDraft.contractSignedDate=ymdToDmy(this.value)"></div>
           <div class="field"><label>ผู้รับจ้าง</label><input class="input" value="${escapeHtml(p.contractor||'')}" oninput="prjDraft.contractor=this.value"></div>
-          <div class="field"><label>มูลค่าสัญญา (บาท)</label><input type="number" class="input" value="${Number(p.contractValue||0)}" oninput="prjDraft.contractValue=Number(this.value||0)"></div>
+          <div class="field"><label>มูลค่าสัญญา / ค่าจ้าง (บาท)</label><input type="number" class="input" value="${Number(p.contractValue||0)}" oninput="prjDraft.contractValue=Number(this.value||0)"></div>
           <div class="field"><label>สถานที่ดำเนินการ</label><input class="input" value="${escapeHtml(p.location||'')}" oninput="prjDraft.location=this.value"></div>
+          <div class="field"><label>ปีงบประมาณ (พ.ศ.)</label><input type="number" class="input" value="${Number(p.budgetYear||(new Date().getFullYear()+543))}" oninput="prjDraft.budgetYear=Number(this.value||0)"></div>
           <div class="field"><label>วันเริ่มสัญญา (DD/MM/YYYY)</label><input type="date" class="input" value="${dmyToYmd(p.startDate)}" onchange="prjDraft.startDate=ymdToDmy(this.value); prjDraft.durationDays=diffDaysInclusiveDmy(prjDraft.startDate, prjDraft.endDate); renderProjectModal()"></div>
           <div class="field"><label>กำหนดเสร็จเดิม (${calcDur} วัน)</label><input type="date" class="input" value="${dmyToYmd(p.endDate)}" onchange="prjDraft.endDate=ymdToDmy(this.value); prjDraft.durationDays=diffDaysInclusiveDmy(prjDraft.startDate, prjDraft.endDate); renderProjectModal()"></div>
           <div class="field"><label>ขยายเวลาสัญญา EOT (วัน)</label><input type="number" min="0" class="input" value="${Number(p.eotDays||0)}" oninput="prjDraft.eotDays=Number(this.value||0)"></div>
+          <div class="field"><label>เลขที่หนังสือเริ่มต้น (หน้า /พ.ศ.)</label><input class="input" placeholder="เช่น ทนธ.พิเศษ.๑๑๑.๔" value="${escapeHtml(p.memoDocPrefix||'')}" oninput="prjDraft.memoDocPrefix=this.value"></div>
+          <div class="field" style="grid-column:span 2;"><label>เรียน (หัวบันทึกข้อความ)</label><input class="input" value="${escapeHtml(p.memoRecipient||'ประธานกรรมการตรวจรับพัสดุ')}" oninput="prjDraft.memoRecipient=this.value"></div>
           <div class="field">
-            <label>โลโก้หน่วยงาน (ย่อ ≤220px &lt;40k chars)</label>
+            <label>โลโก้หน่วยงาน (หน้าปก/ตลอดสัญญา)</label>
             <div class="flex-row">
-              <label class="btn btn-sm" style="cursor:pointer;">อัปโหลดรูป<input type="file" accept="image/*" style="display:none;" onchange="handleLogoUploadCompress(event)"></label>
+              <label class="btn btn-sm" style="cursor:pointer;">อัปโหลดโลโก้<input type="file" accept="image/*" style="display:none;" onchange="handleLogoUploadCompress(event)"></label>
               ${p.logoDataUrl ? `<button class="btn btn-xs btn-danger" onclick="prjDraft.logoDataUrl=''; renderProjectModal()">ลบรูป</button>` : ""}
+            </div>
+          </div>
+          <div class="field">
+            <label>ตราครุฑ (บันทึกข้อความรายวัน & ประจำเดือน)</label>
+            <div class="flex-row">
+              <label class="btn btn-sm" style="cursor:pointer;">อัปโหลดตราครุฑ<input type="file" accept="image/*" style="display:none;" onchange="handleGarudaUploadInModal(event)"></label>
+              ${p.garudaDataUrl ? `<button class="btn btn-xs btn-danger" onclick="prjDraft.garudaDataUrl=''; renderProjectModal()">ลบรูป</button>` : ""}
             </div>
           </div>
           <div class="field" style="grid-column:span 2;">
             <label>หรือวาง URL รูปโลโก้โดยตรง</label>
             <input class="input" placeholder="https://..." value="${p.logoDataUrl && !p.logoDataUrl.startsWith('data:') ? escapeHtml(p.logoDataUrl) : ''}" onchange="prjDraft.logoDataUrl=this.value.trim()">
-            ${p.logoDataUrl ? `<img src="${escapeHtml(p.logoDataUrl)}" style="max-height:48px; margin-top:6px; background:#fff; padding:2px; border-radius:4px;">` : ""}
+            <div class="flex-row mt-2">
+              ${p.logoDataUrl ? `<img src="${escapeHtml(p.logoDataUrl)}" style="max-height:44px; background:#fff; padding:2px; border-radius:4px;">` : ""}
+              ${p.garudaDataUrl ? `<img src="${escapeHtml(p.garudaDataUrl)}" style="max-height:44px; background:#fff; padding:2px; border-radius:4px;">` : ""}
+            </div>
           </div>
         </div>
+
         <div class="mt-3" style="border-top:1px solid var(--border); padding-top:10px;">
           <div class="flex-between mb-2">
-            <strong class="text-sm">รายชื่อผู้ลงนาม</strong>
+            <strong class="text-sm">คณะกรรมการตรวจการจ้าง (แสดงด้านซ้ายท้ายบันทึกข้อความ)</strong>
+            <button class="btn btn-xs btn-primary" onclick="prjDraft.committee.push({name:'',position:'กรรมการตรวจรับพัสดุ'}); renderProjectModal()">+ เพิ่มกรรมการ</button>
+          </div>
+          ${(p.committee||[]).map((cm,i) => `
+            <div class="flex-row mb-2">
+              <span class="text-xs text-muted" style="width:18px;">${i+1}.</span>
+              <input class="input" style="flex:1.5;" placeholder="ชื่อ-นามสกุล" value="${escapeHtml(cm.name||'')}" oninput="prjDraft.committee[${i}].name=this.value">
+              <input class="input" style="flex:1.5;" placeholder="ตำแหน่งในคณะกรรมการ" value="${escapeHtml(cm.position||'')}" oninput="prjDraft.committee[${i}].position=this.value">
+              <button class="btn btn-xs btn-danger" onclick="prjDraft.committee.splice(${i},1); renderProjectModal()">✕</button>
+            </div>
+          `).join("")}
+        </div>
+
+        <div class="mt-3" style="border-top:1px solid var(--border); padding-top:10px;">
+          <div class="flex-between mb-2">
+            <strong class="text-sm">ผู้ควบคุมงาน (แสดงลายเซ็นคู่ด้านขวาท้ายบันทึกข้อความ)</strong>
+            <button class="btn btn-xs btn-primary" onclick="prjDraft.supervisors.push({name:'',position:'ผู้ควบคุมงาน'}); renderProjectModal()">+ เพิ่มผู้ควบคุมงาน</button>
+          </div>
+          ${(p.supervisors||[]).map((sp,i) => `
+            <div class="flex-row mb-2">
+              <input class="input" style="flex:1.5;" placeholder="ชื่อ-นามสกุล" value="${escapeHtml(sp.name||'')}" oninput="prjDraft.supervisors[${i}].name=this.value">
+              <input class="input" style="flex:1.5;" placeholder="ตำแหน่ง (เช่น ผู้ควบคุมงาน)" value="${escapeHtml(sp.position||'ผู้ควบคุมงาน')}" oninput="prjDraft.supervisors[${i}].position=this.value">
+              <button class="btn btn-xs btn-danger" onclick="prjDraft.supervisors.splice(${i},1); renderProjectModal()">✕</button>
+            </div>
+          `).join("")}
+        </div>
+
+        <div class="mt-3" style="border-top:1px solid var(--border); padding-top:10px;">
+          <div class="flex-between mb-2">
+            <strong class="text-sm">รายชื่อผู้ลงนาม (สำหรับหน้าปก / สรุปตลอดสัญญา / Matrix)</strong>
             <button class="btn btn-xs btn-primary" onclick="prjDraft.signers.push({role:'ผู้ควบคุมงาน',name:'',position:''}); renderProjectModal()">+ เพิ่มผู้ลงนาม</button>
           </div>
           ${(p.signers||[]).map((s,i) => `
@@ -3052,39 +4209,27 @@
         </div>`,
         `<button class="btn" onclick="closeModal()">ยกเลิก</button>
          <button class="btn btn-primary" onclick="saveProjectModal()">บันทึกโครงการ</button>`,
-        "760px"
+        "780px"
       );
     }
 
     function handleLogoUploadCompress(e) {
       const file = e.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        const img = new Image();
-        img.onload = () => {
-          const maxDim = 220;
-          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-          const canvas = document.createElement("canvas");
-          canvas.width = Math.max(1, Math.round(img.width * scale));
-          canvas.height = Math.max(1, Math.round(img.height * scale));
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          let dataUrl = canvas.toDataURL("image/png");
-          if (dataUrl.length >= 40000) {
-            dataUrl = canvas.toDataURL("image/jpeg", 0.72);
-          }
-          if (dataUrl.length >= 40000) {
-            showToast("รูปโลโก้มีขนาดใหญ่เกิน 40,000 ตัวอักษรสำหรับ Google Sheets กรุณาใช้ URL รูปแทน", "warning");
-            return;
-          }
-          prjDraft.logoDataUrl = dataUrl;
-          renderProjectModal();
-          showToast(`บีบอัดโลโก้สำเร็จ (${dataUrl.length.toLocaleString()} ตัวอักษร)`, "success");
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
+      compressImageForSheets(file, 220, dataUrl => {
+        prjDraft.logoDataUrl = dataUrl;
+        renderProjectModal();
+        showToast(`บีบอัดโลโก้สำเร็จ (${dataUrl.length.toLocaleString()} ตัวอักษร)`, "success");
+      });
+    }
+    function handleGarudaUploadInModal(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      compressImageForSheets(file, 220, dataUrl => {
+        prjDraft.garudaDataUrl = dataUrl;
+        renderProjectModal();
+        showToast(`บีบอัดตราครุฑสำเร็จ (${dataUrl.length.toLocaleString()} ตัวอักษร)`, "success");
+      });
     }
 
     async function saveProjectModal() {
@@ -3108,6 +4253,8 @@
       if (state.data.projects.length <= 1) return showToast("ต้องมีโครงการอย่างน้อย 1 โครงการ", "warning");
       state.data.projects = state.data.projects.filter(p => p.id !== id);
       state.data.reports = state.data.reports.filter(r => r.projectId !== id);
+      state.data.catalogs = state.data.catalogs.filter(c => c.projectId !== id);
+      state.data.templates = state.data.templates.filter(t => t.projectId !== id);
       if (state.activeProjectId === id) state.activeProjectId = state.data.projects[0].id;
       saveLocalData();
       resetProjectDatesDefaults();
@@ -3212,6 +4359,8 @@
     function executeResetSample() {
       state.data = buildSeedData();
       state.activeProjectId = state.data.projects[0].id;
+      state.pendingQueue = [];
+      saveQueue();
       saveLocalData();
       closeModal();
       resetProjectDatesDefaults();
