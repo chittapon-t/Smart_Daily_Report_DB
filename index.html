@@ -698,6 +698,14 @@
       font-weight: 700;
       white-space: nowrap;
     }
+    /* ช่องว่างสำหรับเขียน/เติมเลขหนังสือเองระหว่าง ทนธ.พิเศษ กับ /2569 */
+    .memo-doc-blank {
+      display: inline-block;
+      width: 15mm;
+      min-width: 15mm;
+      height: 1em;
+      vertical-align: baseline;
+    }
     .memo-intro-line {
       font-size: 1em;
       margin: 1mm 0 1mm 0;
@@ -879,6 +887,11 @@
         min-height: auto !important;
         width: 100% !important;
       }
+      .memo-doc-blank {
+        display: inline-block !important;
+        width: 15mm !important;
+        min-width: 15mm !important;
+      }
       .memo-garuda-placeholder { display: none !important; }
       .print-area table.memo-table { border: 1.25pt solid #000 !important; }
       .print-area table.memo-table th,
@@ -987,9 +1000,11 @@
     // =========================================================================
     // A. DEFAULT CONFIGURATION & CONSTANTS (ตรงกับ Code.gs v2.0.0)
     // =========================================================================
-    const DEFAULT_GAS_URL = ""; // สามารถวาง Web App URL (/exec) เริ่มต้นตรงนี้ หรือตั้งค่าผ่านแท็บ 6 ได้เลย
-    const DEFAULT_API_KEY = ""; // รหัสผ่าน API_KEY ใน Script Properties (ถ้าเปิดใช้งาน)
+    // ปล่อยว่างไว้ทั้งคู่เพื่อความปลอดภัยบน GitHub Public Repository แล้วไปกรอกจริงในแท็บ 6
+    const DEFAULT_GAS_URL = "";
+    const DEFAULT_API_KEY = "";
 
+    const DEFAULT_DOC_PREFIX = "ทนธ.พิเศษ";
     const STORAGE_DATA_KEY = "sdr_cloud_db_v1";
     const STORAGE_CONFIG_KEY = "sdr_cloud_config_v1";
     const STORAGE_QUEUE_KEY = "sdr_cloud_queue_v1";
@@ -1010,7 +1025,7 @@
       { key: "issue", label: "ปัญหา/อุปสรรค" }
     ];
 
-    // วันหยุดนักขัตฤกษ์ไทย 2569 (2026) และ 2570 (2027) พร้อมวันหยุดชดเชย (แก้ปี 2570 อาสาฬหบูชา = 18/07/2027)
+    // วันหยุดนักขัตฤกษ์ไทย 2569 (2026) และ 2570 (2027) พร้อมวันหยุดชดเชย (อาสาฬหบูชาปี 2570 = 18/07/2027)
     const THAI_PUBLIC_HOLIDAYS = [
       { date: "01/01/2026", name: "วันขึ้นปีใหม่" },
       { date: "02/01/2026", name: "วันหยุดเทศกาลปีใหม่" },
@@ -1061,7 +1076,7 @@
     ];
 
     // =========================================================================
-    // B. UTILITIES: DATE (DD/MM/YYYY), THAI NUMBERS, IMAGE, CSV & PRINT
+    // B. UTILITIES: DATE (DD/MM/YYYY), THAI NUMBERS, DOC NO., IMAGE, CSV & PRINT
     // =========================================================================
     function escapeHtml(str) {
       return String(str ?? "")
@@ -1106,6 +1121,26 @@
       return useThai ? toThaiDigits(s) : s;
     }
     function pad2(n) { return String(n).padStart(2, "0"); }
+
+    // ทำความสะอาดคำนำหน้าเลขหนังสือ ตัด "ที่" และ ".../" เก่าออกให้เหลือคำนำหน้าล้วน
+    function cleanDocPrefix(raw) {
+      let s = String(raw ?? "").trim();
+      s = s.replace(/^ที่\s*/, "").replace(/\s*\.\.\.\s*\/?\s*$/, "").replace(/\s*\/\s*$/, "").trim();
+      return s || DEFAULT_DOC_PREFIX;
+    }
+
+    // สร้าง HTML เลขที่หนังสือ: หากเว้นว่างจะออกเป็น "ทนธ.พิเศษ [เว้นว่าง 15 มม.] /ปี"
+    function buildMemoDocNoHtml(p, explicitDocNo, yearAD, useBE, useThai) {
+      const manual = String(explicitDocNo || "").trim();
+      if (manual) {
+        const cleaned = manual.replace(/^ที่\s+/, "");
+        return escapeHtml(fmtNum(cleaned, useThai));
+      }
+      const prefix = cleanDocPrefix(p?.memoDocPrefix);
+      const yrNum = Number(yearAD) || new Date().getFullYear();
+      const displayYear = useBE ? (yrNum >= 2400 ? yrNum : yrNum + 543) : (yrNum >= 2400 ? yrNum - 543 : yrNum);
+      return `${escapeHtml(fmtNum(prefix, useThai))}<span class="memo-doc-blank" aria-label="เว้นว่างสำหรับกรอกเลขที่หนังสือ"></span>/${escapeHtml(fmtNum(displayYear, useThai))}`;
+    }
 
     function ymdToDmy(ymd) {
       if (!ymd) return "";
@@ -1329,8 +1364,6 @@
       reader.onload = ev => {
         const img = new Image();
         img.onload = () => {
-          let targetW = img.width;
-          let targetH = img.height;
           const tryRender = (maxDim, mime, quality) => {
             const ratio = Math.min(1, maxDim / Math.max(img.width, img.height));
             const w = Math.max(1, Math.round(img.width * ratio));
@@ -1435,7 +1468,7 @@
           projectCode: "",
           owner: "กรมท่าอากาศยาน / หน่วยงานเจ้าของโครงการ",
           deptOffice: "หน่วยควบคุมงานก่อสร้างฯ",
-          memoDocPrefix: "ที่ .../ ",
+          memoDocPrefix: DEFAULT_DOC_PREFIX,
           memoRecipient: "ประธานกรรมการตรวจรับพัสดุ",
           memoNote: "",
           contractSignedDate: "01/12/2026",
@@ -1483,7 +1516,7 @@
           projectCode: "",
           owner: "เทศบาล / องค์กรปกครองส่วนท้องถิ่น",
           deptOffice: "กองช่าง / หน่วยควบคุมงานก่อสร้าง",
-          memoDocPrefix: "ที่ .../ ",
+          memoDocPrefix: DEFAULT_DOC_PREFIX,
           memoRecipient: "ประธานกรรมการตรวจรับพัสดุ",
           memoNote: "",
           contractSignedDate: "10/12/2026",
@@ -1732,10 +1765,13 @@
     let monthlyDraft = null;
     let dailyMemoDraft = null;
     let catDraft = null;
-    let tplDraft = null;
+    let pendingImportData = null;
 
+    // ตรวจสอบโครงสร้างโครงการและแปลงคำนำหน้าเลขหนังสือเก่า ("ที่ .../ ") -> "ทนธ.พิเศษ" อัตโนมัติ
     function ensureProjectDefaults(p) {
       if (!p) return p;
+      p.memoDocPrefix = cleanDocPrefix(p.memoDocPrefix);
+      if (!p.memoRecipient) p.memoRecipient = "ประธานกรรมการตรวจรับพัสดุ";
       if (!Array.isArray(p.signers)) p.signers = [];
       if (!Array.isArray(p.committee)) p.committee = [];
       if (!Array.isArray(p.supervisors)) p.supervisors = [];
@@ -2349,7 +2385,6 @@
         renderActiveTab();
         showToast(`สลับไปยังโครงการ: ${getActiveProject()?.name || ""}`, "info");
       });
-      // กรณียกเลิกการสลับ ให้ค่า dropdown กลับมาตรงโครงการเดิม
       const sel = document.getElementById("header-project-select");
       if (sel && sel.value !== state.activeProjectId) sel.value = state.activeProjectId;
     }
@@ -2394,19 +2429,16 @@
       const holidayDays = reps.filter(r => r.dayType === "วันหยุดประจำสัปดาห์" || r.dayType === "วันหยุดนักขัตฤกษ์").length;
       const rainDays = reps.filter(r => r.dayType === "หยุดฝนตก" || r.dayType === "หยุดสั่งการ").length;
 
-      // ใช้รายงานล่าสุดที่มี % > 0 เพื่อไม่ให้ตกเป็น 0% หากวันล่าสุดเป็นวันหยุด
       const latestProg = getLatestProgressReport(reps);
       const actual = Number(latestProg?.progressActual || 0);
       const plan = Number(latestProg?.progressPlan || 0);
       const diff = actual - plan;
 
-      // คำนวณวันคงเหลือตามวันปฏิทินจริง
       const today = todayDmy();
       const remainDays = (effEnd && parseDmy(effEnd) >= parseDmy(today))
         ? diffDaysInclusiveDmy(today, effEnd)
         : 0;
 
-      // สรุปรายเดือน
       const months = getProjectMonthsForPicker(p, reps);
       const monthRowsHtml = months.map(mk => {
         const mReps = reps.filter(r => getMonthKeyFromDmy(r.date) === mk);
@@ -2577,6 +2609,7 @@
       state.entryDirty = true;
       const badge = document.getElementById("entry-dirty-badge");
       if (badge) {
+        badge.style.display = "inline-flex";
         badge.textContent = "● ยังไม่บันทึก";
         badge.className = "badge badge-amber";
       }
@@ -2666,7 +2699,7 @@
               <span class="badge badge-emerald">รวม ${laborTotal} คน</span>
             </div>
             <div class="chip-group mb-2">
-              ${laborCats.map((c, i) => `<button type="button" class="chip" data-label="${escapeHtml(c.label)}" onclick="addDraftLabor(this.dataset.label)">+ ${escapeHtml(c.label)}</button>`).join("")}
+              ${laborCats.map(c => `<button type="button" class="chip" data-label="${escapeHtml(c.label)}" onclick="addDraftLabor(this.dataset.label)">+ ${escapeHtml(c.label)}</button>`).join("")}
             </div>
             <div style="display:flex;flex-direction:column;gap:6px;">
               ${(d.labor || []).length ? d.labor.map((l, i) => `
@@ -2942,7 +2975,7 @@
         "ยืนยันลบรายงานประจำวัน",
         `<p style="font-size:13px;">ต้องการลบรายงานวันที่ <strong>${escapeHtml(dmy)}</strong> ออกจากโครงการ <strong>${escapeHtml(p.name)}</strong> หรือไม่?</p>`,
         `<button class="btn" onclick="closeModal()">ยกเลิก</button>
-         <button class="btn btn-danger" onclick="executeDeleteReport('${escapeHtml(existing.id)}', true)">ยืนยันลบ</button>`
+         <button class="btn btn-danger" data-rid="${escapeHtml(existing.id)}" onclick="executeDeleteReport(this.dataset.rid, true)">ยืนยันลบ</button>`
       );
     }
 
@@ -3053,7 +3086,7 @@
           <label class="flex-row text-sm" style="cursor:pointer;"><input type="checkbox" id="hol-skip-exist" checked> ข้ามวันที่มีข้อมูลบันทึกไว้แล้ว (ไม่เขียนทับ)</label>
         </div>
         <div style="max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;">
-          ${list.map((h, i) => `
+          ${list.map(h => `
             <label class="flex-row text-sm" style="padding:6px 8px;background:var(--surface-3);border-radius:6px;cursor:pointer;">
               <input type="checkbox" class="hol-chk" data-date="${escapeHtml(h.date)}" data-name="${escapeHtml(h.name)}" checked>
               <strong>${escapeHtml(h.date)}</strong> — ${escapeHtml(h.name)}
@@ -3202,7 +3235,6 @@
     }
 
     function renderRecordsResults() {
-      const p = getActiveProject();
       const filtered = getFilteredRecords();
       const titleEl = document.getElementById("records-count-title");
       if (titleEl) titleEl.textContent = `รายการบันทึกทั้งหมด (${filtered.length} รายการ)`;
@@ -3482,7 +3514,8 @@
     }
 
     // --- ส่วนหัว/ท้ายร่วมกันของ "บันทึกข้อความ" (ใช้ทั้งรายวัน & รายเดือน 100%) ---
-    function buildOfficialMemoHeaderHtml(p, docNo, memoDateDmy, subject, recipient, useBE, useThai) {
+    // หมายเหตุ: docNoHtml ผ่านการ escapeHtml จาก buildMemoDocNoHtml() แล้ว
+    function buildOfficialMemoHeaderHtml(p, docNoHtml, memoDateDmy, subject, recipient, useBE, useThai) {
       const garudaHtml = p.garudaDataUrl
         ? `<img src="${escapeHtml(p.garudaDataUrl)}" class="memo-garuda-img" alt="ตราครุฑ">`
         : `<div class="memo-garuda-placeholder">ตราครุฑ<br>(เว้นพิมพ์<br>กระดาษครุฑ)</div>`;
@@ -3494,7 +3527,7 @@
         <div class="memo-header-lines">
           <div class="memo-header-line"><span class="memo-lbl">ส่วนราชการ</span><span>${escapeHtml(fmtNum(p.deptOffice || p.owner || "-", useThai))}</span></div>
           <div class="memo-header-split">
-            <div class="memo-header-line"><span class="memo-lbl">ที่</span><span>${escapeHtml(fmtNum(docNo || p.memoDocPrefix || "........../..........", useThai))}</span></div>
+            <div class="memo-header-line"><span class="memo-lbl">ที่</span><span>${docNoHtml}</span></div>
             <div class="memo-header-line"><span class="memo-lbl">วันที่</span><span>${escapeHtml(formatDatePrint(memoDateDmy, useBE, useThai, true))}</span></div>
           </div>
           <div class="memo-header-line"><span class="memo-lbl">เรื่อง</span><span>${escapeHtml(subject)}</span></div>
@@ -3646,7 +3679,8 @@
         return { plan, actual, diff: actual - plan };
       });
 
-      const docNo = ov.memoDocNo || `${p.memoDocPrefix || "ที่ .../ "}${useBE ? (Number(monthKey.slice(0,4))+543) : monthKey.slice(0,4)}`;
+      const docYearAD = Number(String(monthKey || "").slice(0, 4)) || new Date().getFullYear();
+      const docNoHtml = buildMemoDocNoHtml(p, ov.memoDocNo, docYearAD, useBE, useThai);
       const memoDate = ov.memoDate || getLastDayOfMonthDmy(monthKey);
       const subject = ov.memoSubject || `รายงานความก้าวหน้างานประจำเดือน${formatMonthLabel(monthKey, useBE, useThai)}`;
 
@@ -3659,10 +3693,10 @@
         if (ov.diffTotal && ov.diffTotal[i] !== undefined && ov.diffTotal[i] !== "") return fmtMemoSignedPct(ov.diffTotal[i], useThai);
         const pVal = (ov.planTotal && ov.planTotal[i] !== undefined && ov.planTotal[i] !== "") ? Number(ov.planTotal[i]) : autoStats[i].plan;
         const aVal = (ov.actualTotal && ov.actualTotal[i] !== undefined && ov.actualTotal[i] !== "") ? Number(ov.actualTotal[i]) : autoStats[i].actual;
-        return fmtMemoPct(aVal - pVal, useThai);
+        const d = aVal - pVal;
+        return Math.abs(d) < 0.005 ? fmtMemoPct(0, useThai) : fmtMemoSignedPct(d, useThai);
       });
 
-      // ปัญหา/อุปสรรค (ใช้ override หรือดึงอัตโนมัติจากรายงานในเดือนนั้น)
       let issueRows = [];
       if (Array.isArray(ov.issues) && ov.issues.length > 0) {
         issueRows = ov.issues.map((it, i) => ({
@@ -3683,7 +3717,7 @@
 
       const mainSheet = `
         <div class="a4-sheet memo-sheet">
-          ${buildOfficialMemoHeaderHtml(p, docNo, memoDate, subject, ov.memoRecipient || p.memoRecipient, useBE, useThai)}
+          ${buildOfficialMemoHeaderHtml(p, docNoHtml, memoDate, subject, ov.memoRecipient || p.memoRecipient, useBE, useThai)}
           <table class="memo-table">
             <colgroup>
               <col style="width:14%;"><col style="width:7%;"><col style="width:19%;">
@@ -3775,7 +3809,8 @@
         return { r, plan, actual, diff: actual - plan };
       });
 
-      const docNo = meta.memoDocNo || `${p.memoDocPrefix || "ที่ .../ "}${curRep.dayNo ? `${curRep.dayNo}/` : ""}${useBE ? (Number(targetDmy.slice(6,10))+543) : targetDmy.slice(6,10)}`;
+      const docYearAD = Number(String(targetDmy || "").slice(6, 10)) || new Date().getFullYear();
+      const docNoHtml = buildMemoDocNoHtml(p, meta.memoDocNo, docYearAD, useBE, useThai);
       const memoDate = meta.memoDate || targetDmy;
       const subject = meta.memoSubject || `รายงานความก้าวหน้างานประจำวัน${curRep.dayType === "วันทำงาน" ? "" : ` (${curRep.dayType})`} วันที่ ${formatDatePrint(targetDmy, useBE, useThai, true)}`;
 
@@ -3811,7 +3846,7 @@
 
       return `
         <div class="a4-sheet memo-sheet ${isPageBreak ? "page-break" : ""}">
-          ${buildOfficialMemoHeaderHtml(p, docNo, memoDate, subject, meta.memoRecipient || p.memoRecipient, useBE, useThai)}
+          ${buildOfficialMemoHeaderHtml(p, docNoHtml, memoDate, subject, meta.memoRecipient || p.memoRecipient, useBE, useThai)}
           <table class="memo-table">
             <colgroup>
               <col style="width:14%;"><col style="width:7%;"><col style="width:19%;">
@@ -3841,7 +3876,7 @@
               </tr>
               <tr>
                 <td colspan="3">+/- (%) (เร็ว/ช้า)</td>
-                ${dayStats.map(st => `<td class="memo-c">${fmtMemoPct(st.diff, useThai)}</td>`).join("")}
+                ${dayStats.map(st => `<td class="memo-c">${Math.abs(st.diff) < 0.005 ? fmtMemoPct(0, useThai) : fmtMemoSignedPct(st.diff, useThai)}</td>`).join("")}
               </tr>
               <tr>
                 <td colspan="3" class="memo-c">รายละเอียดงานที่ปฏิบัติ (${escapeHtml(curRep.dayType)})</td>
@@ -4091,13 +4126,21 @@
           { no: "2", problem: "", solution: "", note: "" }
         ]
       };
+      renderMonthlyOverrideModalView();
+    }
+
+    function renderMonthlyOverrideModalView() {
+      const p = getActiveProject();
+      const mk = monthlyDraft.mk;
+      const yrDisplay = state.printBuddhistYear ? (Number(mk.slice(0, 4)) + 543) : Number(mk.slice(0, 4));
       const mKeys = [shiftMonthKey(mk, -2), shiftMonthKey(mk, -1), mk];
       const mLabels = mKeys.map(k => formatMonthLabel(k, true, false));
+      const prefixPreview = cleanDocPrefix(p.memoDocPrefix);
 
       openModal(
         `แก้ไขบันทึกข้อความประจำเดือน ${formatMonthLabel(mk, true, false)}`,
         `<div class="grid grid-2" style="gap:10px;">
-          <div class="field"><label>เลขที่หนังสือ (ที่)</label><input class="input" value="${escapeHtml(monthlyDraft.memoDocNo)}" oninput="monthlyDraft.memoDocNo=this.value" placeholder="เว้นว่างเพื่อใช้ค่าเริ่มต้น"></div>
+          <div class="field"><label>เลขที่หนังสือ (เว้นว่าง = ${escapeHtml(prefixPreview)} (เว้นช่องว่าง) /${yrDisplay})</label><input class="input" value="${escapeHtml(monthlyDraft.memoDocNo)}" oninput="monthlyDraft.memoDocNo=this.value" placeholder="${escapeHtml(prefixPreview)}      /${yrDisplay}"></div>
           <div class="field"><label>วันที่หนังสือ</label><input type="date" class="input" value="${dmyToYmd(monthlyDraft.memoDate)}" onchange="monthlyDraft.memoDate=ymdToDmy(this.value)"></div>
           <div class="field" style="grid-column:span 2;"><label>เรื่อง</label><input class="input" value="${escapeHtml(monthlyDraft.memoSubject)}" oninput="monthlyDraft.memoSubject=this.value" placeholder="เว้นว่างเพื่อสร้างชื่อเรื่องอัตโนมัติ"></div>
           <div class="field"><label>เรียน</label><input class="input" value="${escapeHtml(monthlyDraft.memoRecipient)}" oninput="monthlyDraft.memoRecipient=this.value"></div>
@@ -4122,28 +4165,25 @@
         <div class="mt-3" style="border-top:1px solid var(--border);padding-top:10px;">
           <div class="flex-between mb-2">
             <span class="text-sm font-bold">ตารางปัญหา/อุปสรรค</span>
-            <button class="btn btn-xs btn-primary" onclick="monthlyDraft.issues.push({no:String(monthlyDraft.issues.length+1),problem:'',solution:'',note:''}); saveMonthlyOverrideDraftTemp(); openMonthlyOverrideModal()">+ เพิ่มแถว</button>
+            <button class="btn btn-xs btn-primary" onclick="monthlyDraft.issues.push({no:String(monthlyDraft.issues.length+1),problem:'',solution:'',note:''}); renderMonthlyOverrideModalView()">+ เพิ่มแถว</button>
           </div>
           ${monthlyDraft.issues.map((it, i) => `
-            <div class="grid grid-4 mb-2" style="grid-template-columns:44px 2fr 1.5fr 1fr;">
+            <div class="grid grid-4 mb-2" style="grid-template-columns:44px 2fr 1.5fr 1fr 34px;align-items:center;">
               <input class="input" value="${escapeHtml(it.no)}" oninput="monthlyDraft.issues[${i}].no=this.value">
               <input class="input" placeholder="ปัญหา/อุปสรรค" value="${escapeHtml(it.problem)}" oninput="monthlyDraft.issues[${i}].problem=this.value">
               <input class="input" placeholder="แนวทางแก้ไข" value="${escapeHtml(it.solution)}" oninput="monthlyDraft.issues[${i}].solution=this.value">
               <input class="input" placeholder="หมายเหตุ" value="${escapeHtml(it.note)}" oninput="monthlyDraft.issues[${i}].note=this.value">
+              <button class="btn btn-xs btn-danger" onclick="monthlyDraft.issues.splice(${i},1); renderMonthlyOverrideModalView()" title="ลบแถว">✕</button>
             </div>
           `).join("")}
         </div>`,
         `<button class="btn btn-danger" onclick="resetMonthlyOverride()">รีเซ็ตเดือนนี้เป็นอัตโนมัติ</button>
          <button class="btn" onclick="closeModal()">ยกเลิก</button>
          <button class="btn btn-primary" onclick="saveMonthlyOverride()">บันทึกข้อมูลเดือนนี้</button>`,
-        "780px"
+        "800px"
       );
     }
-    function saveMonthlyOverrideDraftTemp() {
-      const p = getActiveProject();
-      if (!p.monthlyOverrides) p.monthlyOverrides = {};
-      p.monthlyOverrides[monthlyDraft.mk] = JSON.parse(JSON.stringify(monthlyDraft));
-    }
+
     async function saveMonthlyOverride() {
       const p = getActiveProject();
       const mk = monthlyDraft.mk;
@@ -4190,32 +4230,46 @@
           { no: "2", problem: "", solution: "", note: "" }
         ]
       };
+      renderDailyMemoMetaModalView();
+    }
+
+    function renderDailyMemoMetaModalView() {
+      const p = getActiveProject();
+      const dmy = dailyMemoDraft.dmy;
+      const yrDisplay = state.printBuddhistYear ? (Number(dmy.slice(6, 10)) + 543) : Number(dmy.slice(6, 10));
+      const prefixPreview = cleanDocPrefix(p.memoDocPrefix);
+
       openModal(
         `แก้ไขบันทึกข้อความประจำวันที่ ${dmy}`,
         `<div class="grid grid-2" style="gap:10px;">
-          <div class="field"><label>เลขที่หนังสือ (ที่)</label><input class="input" value="${escapeHtml(dailyMemoDraft.memoDocNo)}" oninput="dailyMemoDraft.memoDocNo=this.value" placeholder="เว้นว่างใช้ค่าอัตโนมัติ"></div>
+          <div class="field"><label>เลขที่หนังสือ (เว้นว่าง = ${escapeHtml(prefixPreview)} (เว้นช่องว่าง) /${yrDisplay})</label><input class="input" value="${escapeHtml(dailyMemoDraft.memoDocNo)}" oninput="dailyMemoDraft.memoDocNo=this.value" placeholder="${escapeHtml(prefixPreview)}      /${yrDisplay}"></div>
           <div class="field"><label>วันที่หนังสือ</label><input type="date" class="input" value="${dmyToYmd(dailyMemoDraft.memoDate)}" onchange="dailyMemoDraft.memoDate=ymdToDmy(this.value)"></div>
           <div class="field" style="grid-column:span 2;"><label>เรื่อง</label><input class="input" value="${escapeHtml(dailyMemoDraft.memoSubject)}" oninput="dailyMemoDraft.memoSubject=this.value" placeholder="เว้นว่างใช้ค่าอัตโนมัติ"></div>
           <div class="field"><label>เรียน</label><input class="input" value="${escapeHtml(dailyMemoDraft.memoRecipient)}" oninput="dailyMemoDraft.memoRecipient=this.value"></div>
           <div class="field"><label>หมายเหตุท้ายหนังสือ</label><input class="input" value="${escapeHtml(dailyMemoDraft.memoNote)}" oninput="dailyMemoDraft.memoNote=this.value"></div>
         </div>
         <div class="mt-3" style="border-top:1px solid var(--border);padding-top:10px;">
-          <div class="text-sm font-bold mb-2">ตารางปัญหา/อุปสรรค (เฉพาะเอกสารวันนี้)</div>
+          <div class="flex-between mb-2">
+            <span class="text-sm font-bold">ตารางปัญหา/อุปสรรค (เฉพาะเอกสารวันนี้)</span>
+            <button class="btn btn-xs btn-primary" onclick="dailyMemoDraft.issues.push({no:String(dailyMemoDraft.issues.length+1),problem:'',solution:'',note:''}); renderDailyMemoMetaModalView()">+ เพิ่มแถว</button>
+          </div>
           ${dailyMemoDraft.issues.map((it, i) => `
-            <div class="grid grid-4 mb-2" style="grid-template-columns:44px 2fr 1.5fr 1fr;">
+            <div class="grid grid-4 mb-2" style="grid-template-columns:44px 2fr 1.5fr 1fr 34px;align-items:center;">
               <input class="input" value="${escapeHtml(it.no)}" oninput="dailyMemoDraft.issues[${i}].no=this.value">
               <input class="input" placeholder="ปัญหา/อุปสรรค" value="${escapeHtml(it.problem)}" oninput="dailyMemoDraft.issues[${i}].problem=this.value">
               <input class="input" placeholder="แนวทางแก้ไข" value="${escapeHtml(it.solution)}" oninput="dailyMemoDraft.issues[${i}].solution=this.value">
               <input class="input" placeholder="หมายเหตุ" value="${escapeHtml(it.note)}" oninput="dailyMemoDraft.issues[${i}].note=this.value">
+              <button class="btn btn-xs btn-danger" onclick="dailyMemoDraft.issues.splice(${i},1); renderDailyMemoMetaModalView()" title="ลบแถว">✕</button>
             </div>
           `).join("")}
         </div>`,
         `<button class="btn btn-danger" onclick="resetDailyMemoMeta()">รีเซ็ตเป็นอัตโนมัติ</button>
          <button class="btn" onclick="closeModal()">ยกเลิก</button>
          <button class="btn btn-primary" onclick="saveDailyMemoMeta()">บันทึกข้อมูล</button>`,
-        "760px"
+        "780px"
       );
     }
+
     async function saveDailyMemoMeta() {
       const p = getActiveProject();
       const dmy = dailyMemoDraft.dmy;
@@ -4521,7 +4575,7 @@
           projectCode: "",
           owner: "",
           deptOffice: "หน่วยควบคุมงานก่อสร้างฯ",
-          memoDocPrefix: "ที่ .../ ",
+          memoDocPrefix: DEFAULT_DOC_PREFIX,
           memoRecipient: "ประธานกรรมการตรวจรับพัสดุ",
           memoNote: "",
           contractNo: "",
@@ -4572,7 +4626,7 @@
           <div class="field"><label>วันเริ่มสัญญา</label><input type="date" class="input" value="${dmyToYmd(p.startDate)}" onchange="prjDraft.startDate=ymdToDmy(this.value)"></div>
           <div class="field"><label>วันสิ้นสุดสัญญา</label><input type="date" class="input" value="${dmyToYmd(p.endDate)}" onchange="prjDraft.endDate=ymdToDmy(this.value)"></div>
           <div class="field"><label>วันขยายเวลา EOT (วัน)</label><input type="number" class="input" min="0" value="${escapeHtml(p.eotDays || 0)}" oninput="prjDraft.eotDays=Number(this.value||0)"></div>
-          <div class="field"><label>คำนำหน้าเลขหนังสือ (ที่)</label><input class="input" value="${escapeHtml(p.memoDocPrefix || "")}" oninput="prjDraft.memoDocPrefix=this.value"></div>
+          <div class="field"><label>คำนำหน้าเลขหนังสือ (ไม่ต้องพิมพ์ "ที่")</label><input class="input" value="${escapeHtml(p.memoDocPrefix || DEFAULT_DOC_PREFIX)}" oninput="prjDraft.memoDocPrefix=this.value" placeholder="ทนธ.พิเศษ"></div>
           <div class="field"><label>เรียน (ผู้รับหนังสือ)</label><input class="input" value="${escapeHtml(p.memoRecipient || "")}" oninput="prjDraft.memoRecipient=this.value"></div>
           <div class="field"><label>หมายเหตุเริ่มต้นท้ายหนังสือ</label><input class="input" value="${escapeHtml(p.memoNote || "")}" oninput="prjDraft.memoNote=this.value"></div>
 
@@ -4677,6 +4731,7 @@
 
     async function saveProjectModal() {
       if (!prjDraft.id || !prjDraft.name.trim()) return showToast("กรุณาระบุรหัสและชื่อโครงการ", "warning");
+      prjDraft.memoDocPrefix = cleanDocPrefix(prjDraft.memoDocPrefix);
       prjDraft.durationDays = diffDaysInclusiveDmy(prjDraft.startDate, prjDraft.endDate);
       prjDraft.updatedAt = nowTimestampDmy();
       const saveObj = JSON.parse(JSON.stringify(prjDraft));
@@ -4733,7 +4788,6 @@
       showToast("ส่งออก Full Backup JSON สำเร็จ", "success");
     }
 
-    let pendingImportData = null;
     function handleImportJson(e) {
       const file = e.target.files[0]; if (!file) return;
       const reader = new FileReader();
