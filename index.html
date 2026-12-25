@@ -293,6 +293,47 @@
     .input:focus, .select:focus, .textarea:focus { border-color: var(--blue); }
     .textarea { resize: vertical; min-height: 70px; }
 
+    /* ช่องกรอกเลขที่หนังสือแบบล็อกคำนำหน้าเดิม + ปี ให้เติมเฉพาะเลข */
+    .doc-no-group {
+      display: flex;
+      align-items: stretch;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-3);
+      overflow: hidden;
+      transition: border-color 0.15s;
+    }
+    .doc-no-group:focus-within { border-color: var(--blue); }
+    .doc-no-affix {
+      display: inline-flex;
+      align-items: center;
+      padding: 0 10px;
+      background: var(--surface-2);
+      color: #cbd5e1;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      border-right: 1px solid var(--border);
+      user-select: none;
+    }
+    .doc-no-affix.suffix {
+      border-right: none;
+      border-left: 1px solid var(--border);
+    }
+    .doc-no-group .input {
+      border: none;
+      border-radius: 0;
+      flex: 1;
+      min-width: 72px;
+      text-align: center;
+      background: transparent;
+    }
+    .doc-no-preview {
+      margin-top: 4px;
+      font-size: 11.5px;
+      color: #93c5fd;
+    }
+
     .badge {
       display: inline-flex;
       align-items: center;
@@ -380,6 +421,7 @@
 
     .flex-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .mt-1 { margin-top: 4px; }
     .mt-2 { margin-top: 8px; }
     .mt-3 { margin-top: 12px; }
     .mt-4 { margin-top: 16px; }
@@ -698,7 +740,7 @@
       font-weight: 700;
       white-space: nowrap;
     }
-    /* ช่องว่างสำหรับเขียน/เติมเลขหนังสือเองระหว่าง ทนธ.พิเศษ กับ /2569 */
+    /* ช่องว่างสำหรับเขียน/เติมเลขหนังสือเองระหว่างคำนำหน้าเดิม กับ /ปี */
     .memo-doc-blank {
       display: inline-block;
       width: 15mm;
@@ -1122,24 +1164,120 @@
     }
     function pad2(n) { return String(n).padStart(2, "0"); }
 
-    // ทำความสะอาดคำนำหน้าเลขหนังสือ ตัด "ที่" และ ".../" เก่าออกให้เหลือคำนำหน้าล้วน
+    // ทำความสะอาดคำนำหน้าเลขหนังสือ: ตัดเฉพาะ "ที่ " และจุดไข่ปลาท้าย (".." / "...") หรือ "/" เก่า โดยคงจุด "." เดี่ยว (เช่น "ทนธ.พิเศษ.") ไว้ครบ
     function cleanDocPrefix(raw) {
       let s = String(raw ?? "").trim();
-      s = s.replace(/^ที่\s*/, "").replace(/\s*\.\.\.\s*\/?\s*$/, "").replace(/\s*\/\s*$/, "").trim();
+      s = s.replace(/^ที่\s*/, "").replace(/\s*\.{2,}\s*\/?\s*$/, "").replace(/\s*\/\s*$/, "").trim();
       return s || DEFAULT_DOC_PREFIX;
     }
 
-    // สร้าง HTML เลขที่หนังสือ: หากเว้นว่างจะออกเป็น "ทนธ.พิเศษ [เว้นว่าง 15 มม.] /ปี"
-    function buildMemoDocNoHtml(p, explicitDocNo, yearAD, useBE, useThai) {
-      const manual = String(explicitDocNo || "").trim();
-      if (manual) {
-        const cleaned = manual.replace(/^ที่\s+/, "");
-        return escapeHtml(fmtNum(cleaned, useThai));
+    // ดึงเฉพาะส่วน "เลข" มาแสดงในช่องกรอก กรณีข้อมูลเดิมบันทึกไว้แบบเต็ม (เช่น ทนธ.พิเศษ.017.4/2569 -> .017.4 หรือ 017.4)
+    function extractDocNoNumberPart(p, storedDocNo) {
+      const raw = String(storedDocNo ?? "").trim();
+      if (!raw) return "";
+      const prefix = cleanDocPrefix(p?.memoDocPrefix);
+      let s = raw.replace(/^ที่\s*/, "").trim();
+      if (s.startsWith(prefix)) {
+        s = s.slice(prefix.length).replace(/\/[\d๐-๙]{4}\s*$/, "").trim();
+        if (prefix.endsWith(".") && s.startsWith(".")) {
+          s = s.slice(1);
+        }
+        return s;
       }
+      return raw;
+    }
+
+    // คำนวณส่วนประกอบเลขที่หนังสือ (ใช้ร่วมกันทั้งกระดาษพิมพ์ A4 และตัวอย่างสดในหน้าต่างแก้ไข)
+    function resolveMemoDocNoParts(p, explicitDocNo, yearAD, useBE, useThai) {
       const prefix = cleanDocPrefix(p?.memoDocPrefix);
       const yrNum = Number(yearAD) || new Date().getFullYear();
       const displayYear = useBE ? (yrNum >= 2400 ? yrNum : yrNum + 543) : (yrNum >= 2400 ? yrNum - 543 : yrNum);
-      return `${escapeHtml(fmtNum(prefix, useThai))}<span class="memo-doc-blank" aria-label="เว้นว่างสำหรับกรอกเลขที่หนังสือ"></span>/${escapeHtml(fmtNum(displayYear, useThai))}`;
+      const rawManual = String(explicitDocNo ?? "").trim();
+
+      if (!rawManual) {
+        return { mode: "blank", prefix: fmtNum(prefix, useThai), sep: "", num: "", year: fmtNum(displayYear, useThai), full: "" };
+      }
+
+      const cleaned = rawManual.replace(/^ที่\s*/, "").trim();
+      const prefixNoSpace = prefix.replace(/\s+/g, "");
+      const cleanedNoSpace = cleaned.replace(/\s+/g, "");
+
+      if (!cleaned || cleanedNoSpace === prefixNoSpace) {
+        return { mode: "blank", prefix: fmtNum(prefix, useThai), sep: "", num: "", year: fmtNum(displayYear, useThai), full: "" };
+      }
+
+      // กรณีข้อมูลเดิมหรือผู้ใช้พิมพ์เลขเต็มที่มี "/" หรือขึ้นต้นด้วยคำนำหน้าเดิมครบชุด ให้แสดงตามที่กรอก
+      if (cleaned.includes("/") || (prefixNoSpace && cleanedNoSpace.startsWith(prefixNoSpace))) {
+        return { mode: "full", prefix: "", sep: "", num: "", year: "", full: fmtNum(cleaned, useThai) };
+      }
+
+      // กรณีใส่เฉพาะเลข: คงคำนำหน้าเดิม + เลข + /ปี ไว้เสมอ (ไม่ลบคำนำหน้าเดิมทิ้ง)
+      let numPart = cleaned;
+      if (prefix.endsWith(".") && numPart.startsWith(".")) {
+        numPart = numPart.slice(1);
+      }
+      const sep = (/[.\s\-]$/.test(prefix) || /^[.\s\-]/.test(numPart)) ? "" : " ";
+      return {
+        mode: "number",
+        prefix: fmtNum(prefix, useThai),
+        sep,
+        num: fmtNum(numPart, useThai),
+        year: fmtNum(displayYear, useThai),
+        full: ""
+      };
+    }
+
+    // สร้าง HTML เลขที่หนังสือ: หากเว้นว่างจะคงคำนำหน้าเดิม + ช่องว่าง 15 มม. ให้ใส่เลขเอง + /ปี
+    function buildMemoDocNoHtml(p, explicitDocNo, yearAD, useBE, useThai) {
+      const parts = resolveMemoDocNoParts(p, explicitDocNo, yearAD, useBE, useThai);
+      if (parts.mode === "blank") {
+        return `${escapeHtml(parts.prefix)}<span class="memo-doc-blank" aria-label="เว้นว่างสำหรับกรอกเลขที่หนังสือ"></span>/${escapeHtml(parts.year)}`;
+      }
+      if (parts.mode === "full") {
+        return escapeHtml(parts.full);
+      }
+      return `${escapeHtml(parts.prefix)}${escapeHtml(parts.sep)}${escapeHtml(parts.num)}/${escapeHtml(parts.year)}`;
+    }
+
+    // ข้อความตัวอย่างเลขที่หนังสือสำหรับแสดงใน Modal แบบเรียลไทม์
+    function formatMemoDocNoPreviewText(p, explicitDocNo, yearAD, useBE, useThai) {
+      const parts = resolveMemoDocNoParts(p, explicitDocNo, yearAD, useBE, useThai);
+      if (parts.mode === "blank") {
+        return `ตัวอย่างบนเอกสาร: ที่  ${parts.prefix} [เว้นว่างสำหรับใส่เลข] /${parts.year}`;
+      }
+      if (parts.mode === "full") {
+        return `ตัวอย่างบนเอกสาร: ที่  ${parts.full}`;
+      }
+      return `ตัวอย่างบนเอกสาร: ที่  ${parts.prefix}${parts.sep}${parts.num}/${parts.year}`;
+    }
+
+    function updateModalDocPreview(mode) {
+      const p = getActiveProject();
+      if (!p) return;
+      if (mode === "monthly" && monthlyDraft) {
+        const el = document.getElementById("monthly-doc-no-preview");
+        if (!el) return;
+        const yrAD = Number(String(monthlyDraft.mk || "").slice(0, 4)) || new Date().getFullYear();
+        el.textContent = formatMemoDocNoPreviewText(p, monthlyDraft.memoDocNo, yrAD, state.printBuddhistYear, state.printThaiDigits);
+      } else if (mode === "daily" && dailyMemoDraft) {
+        const el = document.getElementById("daily-doc-no-preview");
+        if (!el) return;
+        const yrAD = Number(String(dailyMemoDraft.dmy || "").slice(6, 10)) || new Date().getFullYear();
+        el.textContent = formatMemoDocNoPreviewText(p, dailyMemoDraft.memoDocNo, yrAD, state.printBuddhistYear, state.printThaiDigits);
+      }
+    }
+
+    function updateProjectDocPrefixPreview() {
+      const el = document.getElementById("prj-doc-prefix-preview");
+      if (!el || !prjDraft) return;
+      const yrAD = new Date().getFullYear();
+      el.textContent = formatMemoDocNoPreviewText(
+        { memoDocPrefix: prjDraft.memoDocPrefix },
+        "",
+        yrAD,
+        state.printBuddhistYear,
+        state.printThaiDigits
+      );
     }
 
     function ymdToDmy(ymd) {
@@ -1767,7 +1905,7 @@
     let catDraft = null;
     let pendingImportData = null;
 
-    // ตรวจสอบโครงสร้างโครงการและแปลงคำนำหน้าเลขหนังสือเก่า ("ที่ .../ ") -> "ทนธ.พิเศษ" อัตโนมัติ
+    // ตรวจสอบโครงสร้างโครงการและคงคำนำหน้าเลขหนังสือเดิมไว้ (แปลงเฉพาะรูปแบบเก่า "ที่ .../ " -> "ทนธ.พิเศษ")
     function ensureProjectDefaults(p) {
       if (!p) return p;
       p.memoDocPrefix = cleanDocPrefix(p.memoDocPrefix);
@@ -4107,7 +4245,7 @@
       const ov = (p.monthlyOverrides && p.monthlyOverrides[mk]) ? p.monthlyOverrides[mk] : {};
       monthlyDraft = {
         mk,
-        memoDocNo: ov.memoDocNo || "",
+        memoDocNo: extractDocNoNumberPart(p, ov.memoDocNo),
         memoDate: ov.memoDate || getLastDayOfMonthDmy(mk),
         memoSubject: ov.memoSubject || "",
         memoRecipient: ov.memoRecipient || p.memoRecipient || "ประธานกรรมการตรวจรับพัสดุ",
@@ -4132,7 +4270,8 @@
     function renderMonthlyOverrideModalView() {
       const p = getActiveProject();
       const mk = monthlyDraft.mk;
-      const yrDisplay = state.printBuddhistYear ? (Number(mk.slice(0, 4)) + 543) : Number(mk.slice(0, 4));
+      const yrAD = Number(String(mk || "").slice(0, 4)) || new Date().getFullYear();
+      const yrDisplay = state.printBuddhistYear ? (yrAD + 543) : yrAD;
       const mKeys = [shiftMonthKey(mk, -2), shiftMonthKey(mk, -1), mk];
       const mLabels = mKeys.map(k => formatMonthLabel(k, true, false));
       const prefixPreview = cleanDocPrefix(p.memoDocPrefix);
@@ -4140,7 +4279,15 @@
       openModal(
         `แก้ไขบันทึกข้อความประจำเดือน ${formatMonthLabel(mk, true, false)}`,
         `<div class="grid grid-2" style="gap:10px;">
-          <div class="field"><label>เลขที่หนังสือ (เว้นว่าง = ${escapeHtml(prefixPreview)} (เว้นช่องว่าง) /${yrDisplay})</label><input class="input" value="${escapeHtml(monthlyDraft.memoDocNo)}" oninput="monthlyDraft.memoDocNo=this.value" placeholder="${escapeHtml(prefixPreview)}      /${yrDisplay}"></div>
+          <div class="field">
+            <label>เลขที่หนังสือ (คงคำนำหน้าเดิม — เว้นว่างหรือใส่เฉพาะเลข)</label>
+            <div class="doc-no-group">
+              <span class="doc-no-affix">${escapeHtml(prefixPreview)}</span>
+              <input class="input" value="${escapeHtml(monthlyDraft.memoDocNo)}" oninput="monthlyDraft.memoDocNo=this.value; updateModalDocPreview('monthly')" placeholder="เว้นว่าง หรือใส่เลข เช่น 017.4">
+              <span class="doc-no-affix suffix">/${escapeHtml(fmtNum(yrDisplay, state.printThaiDigits))}</span>
+            </div>
+            <div id="monthly-doc-no-preview" class="doc-no-preview"></div>
+          </div>
           <div class="field"><label>วันที่หนังสือ</label><input type="date" class="input" value="${dmyToYmd(monthlyDraft.memoDate)}" onchange="monthlyDraft.memoDate=ymdToDmy(this.value)"></div>
           <div class="field" style="grid-column:span 2;"><label>เรื่อง</label><input class="input" value="${escapeHtml(monthlyDraft.memoSubject)}" oninput="monthlyDraft.memoSubject=this.value" placeholder="เว้นว่างเพื่อสร้างชื่อเรื่องอัตโนมัติ"></div>
           <div class="field"><label>เรียน</label><input class="input" value="${escapeHtml(monthlyDraft.memoRecipient)}" oninput="monthlyDraft.memoRecipient=this.value"></div>
@@ -4182,6 +4329,7 @@
          <button class="btn btn-primary" onclick="saveMonthlyOverride()">บันทึกข้อมูลเดือนนี้</button>`,
         "800px"
       );
+      updateModalDocPreview("monthly");
     }
 
     async function saveMonthlyOverride() {
@@ -4220,7 +4368,7 @@
       const m = rep?.memoMeta || {};
       dailyMemoDraft = {
         dmy,
-        memoDocNo: m.memoDocNo || "",
+        memoDocNo: extractDocNoNumberPart(p, m.memoDocNo),
         memoDate: m.memoDate || dmy,
         memoSubject: m.memoSubject || "",
         memoRecipient: m.memoRecipient || p.memoRecipient || "ประธานกรรมการตรวจรับพัสดุ",
@@ -4236,13 +4384,22 @@
     function renderDailyMemoMetaModalView() {
       const p = getActiveProject();
       const dmy = dailyMemoDraft.dmy;
-      const yrDisplay = state.printBuddhistYear ? (Number(dmy.slice(6, 10)) + 543) : Number(dmy.slice(6, 10));
+      const yrAD = Number(String(dmy || "").slice(6, 10)) || new Date().getFullYear();
+      const yrDisplay = state.printBuddhistYear ? (yrAD + 543) : yrAD;
       const prefixPreview = cleanDocPrefix(p.memoDocPrefix);
 
       openModal(
         `แก้ไขบันทึกข้อความประจำวันที่ ${dmy}`,
         `<div class="grid grid-2" style="gap:10px;">
-          <div class="field"><label>เลขที่หนังสือ (เว้นว่าง = ${escapeHtml(prefixPreview)} (เว้นช่องว่าง) /${yrDisplay})</label><input class="input" value="${escapeHtml(dailyMemoDraft.memoDocNo)}" oninput="dailyMemoDraft.memoDocNo=this.value" placeholder="${escapeHtml(prefixPreview)}      /${yrDisplay}"></div>
+          <div class="field">
+            <label>เลขที่หนังสือ (คงคำนำหน้าเดิม — เว้นว่างหรือใส่เฉพาะเลข)</label>
+            <div class="doc-no-group">
+              <span class="doc-no-affix">${escapeHtml(prefixPreview)}</span>
+              <input class="input" value="${escapeHtml(dailyMemoDraft.memoDocNo)}" oninput="dailyMemoDraft.memoDocNo=this.value; updateModalDocPreview('daily')" placeholder="เว้นว่าง หรือใส่เลข เช่น 017.4">
+              <span class="doc-no-affix suffix">/${escapeHtml(fmtNum(yrDisplay, state.printThaiDigits))}</span>
+            </div>
+            <div id="daily-doc-no-preview" class="doc-no-preview"></div>
+          </div>
           <div class="field"><label>วันที่หนังสือ</label><input type="date" class="input" value="${dmyToYmd(dailyMemoDraft.memoDate)}" onchange="dailyMemoDraft.memoDate=ymdToDmy(this.value)"></div>
           <div class="field" style="grid-column:span 2;"><label>เรื่อง</label><input class="input" value="${escapeHtml(dailyMemoDraft.memoSubject)}" oninput="dailyMemoDraft.memoSubject=this.value" placeholder="เว้นว่างใช้ค่าอัตโนมัติ"></div>
           <div class="field"><label>เรียน</label><input class="input" value="${escapeHtml(dailyMemoDraft.memoRecipient)}" oninput="dailyMemoDraft.memoRecipient=this.value"></div>
@@ -4268,6 +4425,7 @@
          <button class="btn btn-primary" onclick="saveDailyMemoMeta()">บันทึกข้อมูล</button>`,
         "780px"
       );
+      updateModalDocPreview("daily");
     }
 
     async function saveDailyMemoMeta() {
@@ -4626,7 +4784,11 @@
           <div class="field"><label>วันเริ่มสัญญา</label><input type="date" class="input" value="${dmyToYmd(p.startDate)}" onchange="prjDraft.startDate=ymdToDmy(this.value)"></div>
           <div class="field"><label>วันสิ้นสุดสัญญา</label><input type="date" class="input" value="${dmyToYmd(p.endDate)}" onchange="prjDraft.endDate=ymdToDmy(this.value)"></div>
           <div class="field"><label>วันขยายเวลา EOT (วัน)</label><input type="number" class="input" min="0" value="${escapeHtml(p.eotDays || 0)}" oninput="prjDraft.eotDays=Number(this.value||0)"></div>
-          <div class="field"><label>คำนำหน้าเลขหนังสือ (ไม่ต้องพิมพ์ "ที่")</label><input class="input" value="${escapeHtml(p.memoDocPrefix || DEFAULT_DOC_PREFIX)}" oninput="prjDraft.memoDocPrefix=this.value" placeholder="ทนธ.พิเศษ"></div>
+          <div class="field">
+            <label>คำนำหน้าเลขหนังสือ (คงค่าไว้ เช่น ทนธ.พิเศษ หรือ ทนธ.พิเศษ.)</label>
+            <input class="input" value="${escapeHtml(p.memoDocPrefix ?? DEFAULT_DOC_PREFIX)}" oninput="prjDraft.memoDocPrefix=this.value; updateProjectDocPrefixPreview()" placeholder="ทนธ.พิเศษ">
+            <div id="prj-doc-prefix-preview" class="doc-no-preview"></div>
+          </div>
           <div class="field"><label>เรียน (ผู้รับหนังสือ)</label><input class="input" value="${escapeHtml(p.memoRecipient || "")}" oninput="prjDraft.memoRecipient=this.value"></div>
           <div class="field"><label>หมายเหตุเริ่มต้นท้ายหนังสือ</label><input class="input" value="${escapeHtml(p.memoNote || "")}" oninput="prjDraft.memoNote=this.value"></div>
 
@@ -4708,6 +4870,7 @@
          <button class="btn btn-primary" onclick="saveProjectModal()">บันทึกโครงการ</button>`,
         "800px"
       );
+      updateProjectDocPrefixPreview();
     }
 
     function handleLogoUploadCompress(e) {
