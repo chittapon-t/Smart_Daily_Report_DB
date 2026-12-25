@@ -27,6 +27,7 @@
       --border: #334155;
       --border-soft: #1e293b;
       --text: #f1f5f9;
+      --text-soft: #cbd5e1;
       --text-muted: #94a3b8;
       --text-dim: #64748b;
       --blue: #3b82f6;
@@ -334,7 +335,7 @@
       color: #93c5fd;
     }
 
-    /* แผงควบคุมช่วงวันที่พิมพ์รายงานประจำวัน */
+    /* แผงควบคุมช่วงวันที่พิมพ์รายงานประจำวัน และ S-Curve */
     .print-range-panel {
       background: var(--surface-3);
       border: 1px solid var(--border);
@@ -472,6 +473,7 @@
     .mt-2 { margin-top: 8px; }
     .mt-3 { margin-top: 12px; }
     .mt-4 { margin-top: 16px; }
+    .mb-1 { margin-bottom: 4px; }
     .mb-2 { margin-bottom: 8px; }
     .mb-3 { margin-bottom: 12px; }
     .text-muted { color: var(--text-muted); }
@@ -821,10 +823,24 @@
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
+    .print-area table.matrix-table th,
+    .print-area table.matrix-table td {
+      padding: 2pt 1pt;
+      text-align: center;
+      vertical-align: middle;
+      font-size: 0.85em;
+      line-height: 1.15;
+    }
     .print-area .cell-work { background: #dcfce7 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .print-area .cell-holiday { background: #fef3c7 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .print-area .cell-rain { background: #fee2e2 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .print-area .cell-muted { background: #e2e8f0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .print-area .row-focus-month td:first-child {
+      background: #dbeafe !important;
+      border-left: 2pt solid #1d4ed8 !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
     .print-area .signature-block {
       break-inside: avoid;
       page-break-inside: avoid;
@@ -1146,6 +1162,14 @@
         padding: 3pt 5pt !important;
         vertical-align: top;
         overflow: visible !important;
+      }
+      .print-area table.matrix-table th,
+      .print-area table.matrix-table td {
+        padding: 2pt 1pt !important;
+        text-align: center !important;
+        vertical-align: middle !important;
+        font-size: 0.85em !important;
+        line-height: 1.15 !important;
       }
       .print-area th, .print-area strong, .print-area b { font-weight: 700 !important; }
       .print-area thead { display: table-header-group; }
@@ -2157,7 +2181,7 @@
       recordsDayType: "ALL",
       selectedReportIds: new Set(),
       // Print tab state
-      printFormat: "daily", // cover | daily | monthly | contract | matrix | portfolio
+      printFormat: "daily", // cover | daily | monthly | contract | matrix | portfolio | scurve
       printDailyMode: "single", // single | range | batch
       printDateDmy: "",
       printRangeStartDmy: "",
@@ -2479,7 +2503,6 @@
     }
 
     function enqueueOperation(action, payload) {
-      // รวม saveReport ซ้ำสำหรับรายงานรหัสเดียวกันในคิว เพื่อลดคำขอซ้ำซ้อน
       if (action === "saveReport" && payload?.report?.id) {
         state.pendingQueue = state.pendingQueue.filter(it => !(it.action === "saveReport" && it.payload?.report?.id === payload.report.id));
       }
@@ -3228,7 +3251,6 @@
           });
         }
 
-        // เตรียม lookup plan รายเดือนสำหรับการ interpolate รายวัน
         const monthPlanMap = {};
         let lastKnownPlanBefore = 0;
         monthlyRows.forEach((mr, i) => {
@@ -3308,7 +3330,6 @@
           });
         });
       } else {
-        // Monthly points
         points.push({
           key: "START",
           labelShort: "เริ่ม",
@@ -3923,6 +3944,9 @@
     function onSCurveMonthInput(idx, val) {
       if (!sCurveDraft) return;
       sCurveDraft.rows[idx].planMonth = val;
+      if (String(val).trim() === "") {
+        sCurveDraft.rows[idx].planCum = "";
+      }
       let run = 0;
       let any = false;
       sCurveDraft.rows.forEach(r => {
@@ -3931,8 +3955,8 @@
           any = true;
           run += m;
           r.planCum = String(Math.round(run * 100) / 100);
-        } else if (any && toFiniteNumOrNull(r.planCum) !== null) {
-          r.planCum = String(Math.round(run * 100) / 100);
+        } else if (any && String(r.planMonth).trim() === "") {
+          r.planCum = "";
         }
       });
       renderSCurveBaselineModal();
@@ -4906,7 +4930,7 @@
     }
 
     // =========================================================================
-    // K. TAB 4: PRINT CENTER A4 (DAILY RANGE + OFFICIAL MEMO 100% IDENTICAL)
+    // K. TAB 4: PRINT CENTER A4 (7 FORMATS + DAILY RANGE + S-CURVE + MATRIX)
     // =========================================================================
     function getDailyPrintInfo(p, repsInput = null) {
       const reps = repsInput || (p ? getReportsForProject(p.id) : []);
@@ -5056,6 +5080,7 @@
           showToast("ไม่มีหน้าเอกสารให้พิมพ์ กรุณาตรวจสอบช่วงวันที่หรือตัวกรอง", "warning", 3500);
           return;
         }
+      }
       const isLandscape = state.printFormat === "matrix" || state.printFormat === "portfolio" || state.printFormat === "scurve";
       printReport(isLandscape ? "landscape" : "portrait", "0");
     }
@@ -5071,7 +5096,6 @@
       if (!state.printRangeStartDmy) state.printRangeStartDmy = reps.length ? reps[0].date : state.printDateDmy;
       if (!state.printRangeEndDmy) state.printRangeEndDmy = state.printDateDmy;
 
-      // หากสลับมาที่ daily และยังมี batch จากแท็บ 3 แต่ mode ไม่ตรง ให้ sync อัตโนมัติ
       if (state.printDailyMode === "batch" && state.printBatchIds.length === 0) {
         state.printDailyMode = "single";
       }
@@ -5094,8 +5118,9 @@
       ];
 
       const showMonthPicker = state.printFormat === "monthly" || state.printFormat === "matrix";
-      const showTableSizeSlider = state.printFormat === "contract" || state.printFormat === "portfolio";
+      const showTableSizeSlider = state.printFormat === "contract" || state.printFormat === "portfolio" || state.printFormat === "matrix" || state.printFormat === "scurve";
       const settingsGridCols = (showMonthPicker || showTableSizeSlider) ? "grid-4" : "grid-3";
+      const hasThb = Number(p.contractValue || 0) > 0;
 
       let dailyControlsHtml = "";
       if (state.printFormat === "daily") {
@@ -5166,6 +5191,31 @@
         `;
       }
 
+      const sCurveControlsHtml = state.printFormat === "scurve" ? `
+        <div class="print-range-panel">
+          <div class="flex-between">
+            <div class="flex-row">
+              <span class="text-xs font-bold text-muted">ตั้งค่ากราฟ S-Curve:</span>
+              <div class="segmented-ctrl">
+                <button type="button" class="segmented-btn ${state.sCurveUnit === "pct" ? "active" : ""}" onclick="state.sCurveUnit='pct'; renderPrintCenter()">% สะสม</button>
+                <button type="button" class="segmented-btn ${state.sCurveUnit === "thb" && hasThb ? "active" : ""}" onclick="if(${hasThb}){state.sCurveUnit='thb'; renderPrintCenter();}else{showToast('กรุณาระบุค่างานตามสัญญาในแท็บ 6 เพื่อดูมูลค่าเงิน (บาท)','warning');}">มูลค่า (บาท)</button>
+              </div>
+              <div class="segmented-ctrl">
+                <button type="button" class="segmented-btn ${state.sCurveGranularity === "monthly" ? "active" : ""}" onclick="state.sCurveGranularity='monthly'; renderPrintCenter()">รายเดือน</button>
+                <button type="button" class="segmented-btn ${state.sCurveGranularity === "daily" ? "active" : ""}" onclick="state.sCurveGranularity='daily'; renderPrintCenter()">รายวัน</button>
+              </div>
+              <label class="flex-row text-xs" style="cursor:pointer;">
+                <input type="checkbox" ${state.sCurveShowHistogram ? "checked" : ""} onchange="state.sCurveShowHistogram=this.checked; renderPrintAreaHtml()"> แสดงแท่งงวดงาน
+              </label>
+            </div>
+            <div class="flex-row">
+              <button type="button" class="btn btn-xs" onclick="openSCurveBaselineModal(null)">⚙️ ตั้งค่าแผน Baseline</button>
+              <button type="button" class="btn btn-xs btn-success" onclick="exportSCurveCsv(null)">⬇ CSV</button>
+            </div>
+          </div>
+        </div>
+      ` : "";
+
       box.innerHTML = `
         <div class="card no-print">
           <div class="card-header">
@@ -5187,21 +5237,6 @@
             </div>
           </div>
 
-          <div class="grid grid-3 mb-3" style="grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;">
-            ${formats.map(f => `
-              <button class="btn ${state.printFormat === f.k ? "btn-primary" : ""}" style="flex-direction:column;height:auto;padding:8px 6px;" onclick="state.printFormat='${f.k}'; if(state.printFormat!=='daily' && state.printDailyMode==='batch'){state.printDailyMode='single';} renderPrintCenter()">
-                <span class="text-sm">${f.t}</span>
-                <span class="text-xs" style="font-weight:400;opacity:0.85;">${f.s}</span>
-              </button>
-            `).join("")}
-          </div>
-
-          ${dailyControlsHtml}
-
-          <div class="grid ${settingsGridCols} mb-2" style="align-items:end;">
-            <div class="field">
-              <label>ฟอนต์เอกสาร</label>
-              <select class="select" onchange="state.printFont=this.value; renderPrintAreaHtml()">
           <div class="print-format-grid mb-3">
             ${formats.map(f => `
               <button class="btn ${state.printFormat === f.k ? "btn-primary" : ""}" style="flex-direction:column;height:auto;padding:8px 6px;" onclick="state.printFormat='${f.k}'; if(state.printFormat!=='daily' && state.printDailyMode==='batch'){state.printDailyMode='single';} renderPrintCenter()">
@@ -5212,31 +5247,48 @@
           </div>
 
           ${dailyControlsHtml}
+          ${sCurveControlsHtml}
 
-          ${state.printFormat === "scurve" ? `
-            <div class="print-range-panel">
-              <div class="flex-between">
-                <div class="flex-row">
-                  <span class="text-xs font-bold text-muted">ตั้งค่ากราฟ S-Curve:</span>
-                  <div class="segmented-ctrl">
-                    <button type="button" class="segmented-btn ${state.sCurveUnit === "pct" ? "active" : ""}" onclick="state.sCurveUnit='pct'; renderPrintCenter()">% สะสม</button>
-                    <button type="button" class="segmented-btn ${state.sCurveUnit === "thb" ? "active" : ""}" onclick="state.sCurveUnit='thb'; renderPrintCenter()">มูลค่า (บาท)</button>
-                  </div>
-                  <div class="segmented-ctrl">
-                    <button type="button" class="segmented-btn ${state.sCurveGranularity === "monthly" ? "active" : ""}" onclick="state.sCurveGranularity='monthly'; renderPrintCenter()">รายเดือน</button>
-                    <button type="button" class="segmented-btn ${state.sCurveGranularity === "daily" ? "active" : ""}" onclick="state.sCurveGranularity='daily'; renderPrintCenter()">รายวัน</button>
-                  </div>
-                  <label class="flex-row text-xs" style="cursor:pointer;">
-                    <input type="checkbox" ${state.sCurveShowHistogram ? "checked" : ""} onchange="state.sCurveShowHistogram=this.checked; renderPrintAreaHtml()"> แสดงแท่งงวดงาน
-                  </label>
-                </div>
-                <div class="flex-row">
-                  <button type="button" class="btn btn-xs" onclick="openSCurveBaselineModal(null)">⚙️ ตั้งค่าแผน Baseline</button>
-                  <button type="button" class="btn btn-xs btn-success" onclick="exportSCurveCsv(null)">⬇ CSV</button>
-                </div>
+          <div class="grid ${settingsGridCols} mb-2" style="align-items:end;">
+            <div class="field">
+              <label>ฟอนต์เอกสาร</label>
+              <select class="select" onchange="state.printFont=this.value; state.printTableSize=(this.value==='sarabun'?10:11.5); document.documentElement.style.setProperty('--print-table-size', state.printTableSize+'pt'); renderPrintCenter();">
+                <option value="thsarabun" ${state.printFont === "thsarabun" ? "selected" : ""}>TH Sarabun New (มาตรฐานราชการ Windows)</option>
+                <option value="sarabun" ${state.printFont === "sarabun" ? "selected" : ""}>Sarabun (Google Fonts สำรอง)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>ตัวเลข / ปี พ.ศ.</label>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                <select class="select" onchange="state.printThaiDigits=(this.value==='th'); renderPrintAreaHtml();">
+                  <option value="th" ${state.printThaiDigits ? "selected" : ""}>เลขไทย (๐-๙)</option>
+                  <option value="ar" ${!state.printThaiDigits ? "selected" : ""}>อารบิก (0-9)</option>
+                </select>
+                <select class="select" onchange="state.printBuddhistYear=(this.value==='BE'); renderPrintAreaHtml();">
+                  <option value="BE" ${state.printBuddhistYear ? "selected" : ""}>พ.ศ. (2569)</option>
+                  <option value="CE" ${!state.printBuddhistYear ? "selected" : ""}>ค.ศ. (2026)</option>
+                </select>
               </div>
             </div>
-          ` : ""}
+            <div class="field">
+              <label>ย่อ/ขยายตัวอย่างหน้าจอ (${Math.round(state.printZoom * 100)}%)</label>
+              <select class="select" onchange="state.printZoom=Number(this.value); const zw=document.getElementById('print-zoom-wrap'); if(zw){zw.style.transform='scale('+state.printZoom+')';}">
+                ${[0.55, 0.65, 0.78, 0.9, 1].map(z => `<option value="${z}" ${Math.abs(state.printZoom - z) < 0.01 ? "selected" : ""}>${Math.round(z * 100)}%</option>`).join("")}
+              </select>
+            </div>
+            ${showMonthPicker ? `
+              <div class="field">
+                <label>${state.printFormat === "matrix" ? "เน้นเดือนในตาราง Matrix" : "เลือกเดือนสรุป"}</label>
+                <select class="select" onchange="state.printMonth=this.value; renderPrintAreaHtml();">
+                  ${months.map(mk => `<option value="${mk}" ${mk === state.printMonth ? "selected" : ""}>${formatMonthLabel(mk, true, false)}</option>`).join("")}
+                </select>
+              </div>
+            ` : showTableSizeSlider ? `
+              <div class="field">
+                <label id="print-table-size-label">ขนาดตัวอักษรตาราง (${state.printTableSize}pt)</label>
+                <input type="range" min="8.5" max="12.5" step="0.5" value="${state.printTableSize}" style="width:100%;" oninput="state.printTableSize=Number(this.value); document.documentElement.style.setProperty('--print-table-size', this.value+'pt'); const lbl=document.getElementById('print-table-size-label'); if(lbl){lbl.textContent='ขนาดตัวอักษรตาราง ('+this.value+'pt)';}">
+              </div>
+            ` : ""}
           </div>
 
           <div class="flex-between mb-2">
@@ -5299,7 +5351,6 @@
     }
 
     // --- ส่วนหัว/ท้ายร่วมกันของ "บันทึกข้อความ" (ใช้ทั้งรายวัน & รายเดือน 100%) ---
-    // หมายเหตุ: docNoHtml ผ่านการ escapeHtml จาก buildMemoDocNoHtml() แล้ว
     function buildOfficialMemoHeaderHtml(p, docNoHtml, memoDateDmy, subject, recipient, useBE, useThai) {
       const garudaHtml = p.garudaDataUrl
         ? `<img src="${escapeHtml(p.garudaDataUrl)}" class="memo-garuda-img" alt="ตราครุฑ">`
@@ -5549,7 +5600,7 @@
       let appendix = "";
       if (state.printMonthlyIncludeDailyLog) {
         const mReps = reps.filter(r => getMonthKeyFromDmy(r.date) === monthKey);
-        appendix = `
+        appendix += `
           <div class="a4-sheet compact-report page-break">
             <div style="text-align:center;margin-bottom:4mm;">
               <div style="font-size:1.35em;font-weight:700;">เอกสารแนบ: สรุปรายละเอียดการปฏิบัติงานรายวัน</div>
@@ -5572,6 +5623,9 @@
                 }).join("") : `<tr><td colspan="6" style="text-align:center;">ยังไม่มีรายการบันทึกในเดือนนี้</td></tr>`}
               </tbody>
             </table>
+          </div>
+        `;
+      }
       if (state.printMonthlyIncludeSCurve) {
         appendix += buildSCurveAttachmentSheetHtml(p, useBE, useThai, `ประจำเดือน${formatMonthLabel(monthKey, useBE, useThai)}`);
       }
@@ -5801,6 +5855,144 @@
           </div>
         </div>
         ${state.printContractIncludeSCurve ? buildSCurveAttachmentSheetHtml(p, useBE, useThai, "ตลอดอายุสัญญา") : ""}
+      `;
+    }
+
+    // --- รูปแบบที่ 5: ตารางคุมการปฏิบัติงานรายวัน Matrix 1–31 (A4 แนวนอน) ---
+    function buildMatrixHtml(p, focusMonthKey, useBE, useThai) {
+      const reps = getReportsForProject(p.id);
+      const effEnd = getProjectEffectiveEndDmy(p);
+      const startKey = dmyToCompact(p.startDate);
+      const endKey = dmyToCompact(effEnd);
+      const months = getProjectMonthsForPicker(p, reps);
+
+      const repByDate = {};
+      reps.forEach(r => { repByDate[r.date] = r; });
+
+      let sumWorkAll = 0;
+      let sumHolidayAll = 0;
+      let sumRainAll = 0;
+      let sumRecordedAll = 0;
+
+      const bodyRows = months.map(mk => {
+        const [yr, mo] = mk.split("-").map(Number);
+        const dim = new Date(yr, mo, 0).getDate();
+        const dispYr = useBE ? (yr + 543) : yr;
+        const mLabel = `${THAI_MONTHS_SHORT[mo - 1]} ${String(dispYr).slice(-2)}`;
+        let mWork = 0, mHol = 0, mRain = 0, mRec = 0;
+
+        let cells = "";
+        for (let day = 1; day <= 31; day++) {
+          if (day > dim) {
+            cells += `<td class="cell-muted"></td>`;
+            continue;
+          }
+          const dmy = `${pad2(day)}/${pad2(mo)}/${yr}`;
+          const cmp = dmyToCompact(dmy);
+          const r = repByDate[dmy];
+          const inContract = (!startKey || cmp >= startKey) && (!endKey || cmp <= endKey);
+          if (!inContract && !r) {
+            cells += `<td class="cell-muted"></td>`;
+            continue;
+          }
+          if (!r) {
+            cells += `<td>-</td>`;
+            continue;
+          }
+          mRec++;
+          let cls = "cell-work";
+          let code = "ท";
+          if (r.dayType === "วันทำงาน") {
+            mWork++;
+          } else if (r.dayType === "หยุดฝนตก") {
+            cls = "cell-rain"; code = "ฝ"; mRain++;
+          } else if (r.dayType === "หยุดสั่งการ") {
+            cls = "cell-rain"; code = "ส"; mRain++;
+          } else {
+            cls = "cell-holiday"; code = "ห"; mHol++;
+          }
+          cells += `<td class="${cls}" style="font-weight:700;">${code}</td>`;
+        }
+
+        sumWorkAll += mWork;
+        sumHolidayAll += mHol;
+        sumRainAll += mRain;
+        sumRecordedAll += mRec;
+
+        return `
+          <tr class="${mk === focusMonthKey ? "row-focus-month" : ""}">
+            <td style="text-align:left;font-weight:700;padding-left:3pt !important;white-space:nowrap;">${escapeHtml(fmtNum(mLabel, useThai))}</td>
+            ${cells}
+            <td style="font-weight:700;">${fmtNum(mWork, useThai)}</td>
+            <td style="font-weight:700;">${fmtNum(mHol, useThai)}</td>
+            <td style="font-weight:700;">${fmtNum(mRain, useThai)}</td>
+            <td style="font-weight:700;">${fmtNum(mRec, useThai)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      const sgs = (p.supervisors && p.supervisors.length) ? p.supervisors : ((p.signers && p.signers.length) ? p.signers : []);
+
+      return `
+        <div class="a4-sheet landscape compact-report">
+          <div style="text-align:center;margin-bottom:3.5mm;">
+            <div style="font-size:1.35em;font-weight:700;">ตารางคุมการปฏิบัติงานรายวัน (Matrix ${fmtNum(1, useThai)}–${fmtNum(31, useThai)})</div>
+            <div style="font-weight:700;">${escapeHtml(p.name)}</div>
+            <div style="font-size:0.92em;">${escapeHtml(p.owner || "-")} • สัญญาเลขที่ ${escapeHtml(fmtNum(p.contractNo || "-", useThai))} • ${formatDatePrint(p.startDate, useBE, useThai, true)} – ${formatDatePrint(effEnd, useBE, useThai, true)}${Number(p.eotDays || 0) > 0 ? ` (รวม EOT ${fmtNum(p.eotDays, useThai)} วัน)` : ""}</div>
+          </div>
+
+          <table class="matrix-table">
+            <colgroup>
+              <col style="width:9.6%;">
+              ${Array.from({ length: 31 }, () => `<col style="width:2.4%;">`).join("")}
+              <col style="width:4%;"><col style="width:4%;"><col style="width:4%;"><col style="width:4%;">
+            </colgroup>
+            <thead>
+              <tr>
+                <th>เดือน</th>
+                ${Array.from({ length: 31 }, (_, i) => `<th>${fmtNum(i + 1, useThai)}</th>`).join("")}
+                <th>ทำ</th><th>หยุด</th><th>ฝน/สั่ง</th><th>รวม</th>
+              </tr>
+            </thead>
+            <tbody>${bodyRows}</tbody>
+            <tfoot>
+              <tr style="background:#eef2f6 !important;font-weight:700;">
+                <td colspan="32" style="text-align:right;padding-right:6pt !important;background:#eef2f6 !important;">รวมทั้งสัญญา (วัน)</td>
+                <td style="background:#dcfce7 !important;">${fmtNum(sumWorkAll, useThai)}</td>
+                <td style="background:#fef3c7 !important;">${fmtNum(sumHolidayAll, useThai)}</td>
+                <td style="background:#fee2e2 !important;">${fmtNum(sumRainAll, useThai)}</td>
+                <td style="background:#eef2f6 !important;">${fmtNum(sumRecordedAll, useThai)}</td>
+              </tr>
+            </tfoot>
+          </table>
+
+          <div style="margin-top:3mm;font-size:0.92em;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8pt;">
+            <div>
+              สัญลักษณ์:
+              <strong>ท</strong> = วันทำงาน,
+              <strong>ห</strong> = วันหยุดประจำสัปดาห์/นักขัตฤกษ์,
+              <strong>ฝ</strong> = หยุดฝนตก,
+              <strong>ส</strong> = หยุดสั่งการ,
+              <strong>-</strong> = ยังไม่บันทึก,
+              <span style="display:inline-block;width:10pt;height:8pt;background:#e2e8f0;border:0.5pt solid #000;vertical-align:middle;"></span> = นอกกรอบสัญญา
+            </div>
+            <div>เดือนที่เน้น: <strong>${escapeHtml(formatMonthLabel(focusMonthKey, useBE, useThai))}</strong></div>
+          </div>
+
+          ${sgs.length ? `
+            <div class="signature-block" style="margin-top:6mm;">
+              <div class="sig-grid">
+                ${sgs.slice(0, 3).map(s => `
+                  <div>
+                    <div class="sig-line" style="margin-top:16pt;">ลงชื่อ.....................................</div>
+                    <div>${escapeHtml(s.name || "")}</div>
+                    <div>${escapeHtml(s.position || s.role || "ผู้ควบคุมงาน")}</div>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          ` : ""}
+        </div>
       `;
     }
 
@@ -6633,6 +6825,7 @@
         renderProjectModal();
         showToast(`บีบอัดโลโก้สำเร็จ (${dataUrl.length.toLocaleString()} ตัวอักษร)`, "success");
       });
+      e.target.value = "";
     }
     function handleGarudaUploadInModal(e) {
       const file = e.target.files[0];
@@ -6642,6 +6835,7 @@
         renderProjectModal();
         showToast(`บีบอัดตราครุฑสำเร็จ (${dataUrl.length.toLocaleString()} ตัวอักษร)`, "success");
       });
+      e.target.value = "";
     }
 
     async function saveProjectModal() {
