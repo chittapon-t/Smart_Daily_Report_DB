@@ -606,6 +606,130 @@
     }
 
     /* =====================================================================
+       3.5 S-CURVE SYSTEM (DARK UI + INTERACTIVE TOOLTIP + PRINT GRID)
+       ===================================================================== */
+    .print-format-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 1120px) {
+      .print-format-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .print-format-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .scurve-card {
+      border-color: #2563eb;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.98), rgba(17, 24, 39, 0.98));
+    }
+    .scurve-kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 960px) {
+      .scurve-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .scurve-mini-kpi {
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .scurve-mini-label { font-size: 11px; color: var(--text-muted); }
+    .scurve-mini-val { font-size: 16px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .scurve-svg-wrap {
+      width: 100%;
+      background: #0b1222;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 10px 6px 10px;
+      overflow-x: auto;
+    }
+    .scurve-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      font-family: "Noto Sans Thai", "Sarabun", sans-serif;
+    }
+    .scurve-hover-col {
+      fill: transparent;
+      cursor: crosshair;
+      transition: fill 0.12s;
+    }
+    .scurve-hover-col:hover {
+      fill: rgba(59, 130, 246, 0.12);
+    }
+    .scurve-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+    .scurve-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .scurve-swatch-line {
+      display: inline-block;
+      width: 22px;
+      height: 0;
+      border-top: 2.5px solid #3b82f6;
+    }
+    .scurve-swatch-line.dashed { border-top-style: dashed; }
+    .scurve-swatch-box {
+      display: inline-block;
+      width: 12px;
+      height: 10px;
+      border-radius: 2px;
+    }
+    #scurve-tooltip {
+      position: fixed;
+      z-index: 300;
+      pointer-events: none;
+      display: none;
+      min-width: 210px;
+      max-width: 290px;
+      background: rgba(15, 23, 42, 0.97);
+      border: 1px solid #3b82f6;
+      border-radius: 10px;
+      padding: 10px 12px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      font-size: 12px;
+      line-height: 1.5;
+      color: #f1f5f9;
+    }
+    .scurve-tip-title {
+      font-weight: 700;
+      color: #93c5fd;
+      margin-bottom: 4px;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 3px;
+    }
+    .scurve-tip-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+    .scurve-paste-box {
+      background: var(--surface-3);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 10px;
+    }
+
+    /* =====================================================================
        4. PURE WHITE A4 PRINT AREA (TH SARABUN NEW + WINDOWS DESKTOP RULES)
        ===================================================================== */
     .print-stage {
@@ -924,6 +1048,56 @@
     }
     .memo-sup-line { margin-bottom: 1pt; letter-spacing: -0.2pt; }
 
+    /* Official S-Curve Print Styling (TH Sarabun New + Greyscale/B&W Laser Safe) */
+    .scurve-print-chart-box {
+      border: 0.75pt solid #000;
+      padding: 2.5mm 3mm 2mm 3mm;
+      margin-bottom: 3mm;
+      background: #fff;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .scurve-print-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      font-family: inherit;
+    }
+    .scurve-print-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12pt;
+      margin-top: 2mm;
+      font-size: 0.9em;
+      color: #000;
+    }
+    .scurve-print-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 2mm;
+      margin-bottom: 3mm;
+    }
+    .scurve-print-kpi {
+      border: 0.75pt solid #000;
+      padding: 2pt 4pt;
+      text-align: center;
+      background: #f8fafc !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .scurve-print-kpi-lbl { font-size: 0.85em; }
+    .scurve-print-kpi-val { font-size: 1.08em; font-weight: 700; }
+    .print-area table.scurve-print-table {
+      font-size: 0.86em;
+      line-height: 1.15;
+    }
+    .print-area table.scurve-print-table th,
+    .print-area table.scurve-print-table td {
+      padding: 1.8pt 3pt;
+      vertical-align: middle;
+    }
+
     /* =====================================================================
        5. @media print RULES (WINDOWS CHROME / EDGE)
        ===================================================================== */
@@ -1030,6 +1204,24 @@
         display: grid !important;
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
       }
+      .scurve-print-chart-box,
+      .scurve-print-kpi,
+      .scurve-print-svg {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      .scurve-print-kpi-grid {
+        display: grid !important;
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+      }
+      .print-area table.scurve-print-table th,
+      .print-area table.scurve-print-table td {
+        padding: 1.8pt 3pt !important;
+        vertical-align: middle !important;
+      }
+      #scurve-tooltip { display: none !important; }
     }
   </style>
 </head>
@@ -1711,6 +1903,15 @@
             { label: "งวดที่ 3", value: "", note: "" }
           ],
           monthlyOverrides: {},
+          sCurvePlan: {
+            "2026-12": 10.0,
+            "2027-01": 28.0,
+            "2027-02": 52.0,
+            "2027-03": 76.0,
+            "2027-04": 92.0,
+            "2027-05": 100.0
+          },
+          sCurveActualOverride: {},
           settings: { thaiDigits: true, buddhistYearPrint: true },
           updatedAt: now
         },
@@ -1753,6 +1954,14 @@
             { label: "งวดที่ 3", value: "", note: "" }
           ],
           monthlyOverrides: {},
+          sCurvePlan: {
+            "2026-12": 12.0,
+            "2027-01": 35.0,
+            "2027-02": 65.0,
+            "2027-03": 88.0,
+            "2027-04": 100.0
+          },
+          sCurveActualOverride: {},
           settings: { thaiDigits: true, buddhistYearPrint: true },
           updatedAt: now
         }
@@ -1963,7 +2172,13 @@
       printBuddhistYear: true,
       printDailyShowDisbursement: false,
       printMonthlyIncludeDailyLog: false,
+      printMonthlyIncludeSCurve: false,
+      printContractIncludeSCurve: true,
       printZoom: 0.78,
+      // S-Curve state
+      sCurveUnit: "pct", // pct | thb
+      sCurveGranularity: "monthly", // monthly | daily
+      sCurveShowHistogram: true,
       // Catalog tab state
       catalogFilterType: "ALL",
       catalogFilterProject: "ALL"
@@ -1974,6 +2189,8 @@
     let monthlyDraft = null;
     let dailyMemoDraft = null;
     let catDraft = null;
+    let sCurveDraft = null;
+    let sCurveTipPoints = [];
     let pendingImportData = null;
 
     // ตรวจสอบโครงสร้างโครงการและคงคำนำหน้าเลขหนังสือเดิมไว้ (แปลงเฉพาะรูปแบบเก่า "ที่ .../ " -> "ทนธ.พิเศษ")
@@ -1992,6 +2209,8 @@
         ];
       }
       if (!p.monthlyOverrides || typeof p.monthlyOverrides !== "object") p.monthlyOverrides = {};
+      if (!p.sCurvePlan || typeof p.sCurvePlan !== "object") p.sCurvePlan = {};
+      if (!p.sCurveActualOverride || typeof p.sCurveActualOverride !== "object") p.sCurveActualOverride = {};
       if (!p.settings || typeof p.settings !== "object") p.settings = { thaiDigits: true, buddhistYearPrint: true };
       return p;
     }
@@ -2715,6 +2934,7 @@
             <div class="flex-row">
               <button class="btn btn-warning" onclick="switchTab('entry')">✍️ บันทึกวันนี้</button>
               <button class="btn btn-primary" onclick="state.printFormat='daily'; switchTab('print')">🖨️ พิมพ์บันทึกข้อความ</button>
+              <button class="btn" onclick="state.printFormat='scurve'; switchTab('print')">📈 พิมพ์กราฟ S-Curve</button>
               <button class="btn" onclick="state.printFormat='monthly'; switchTab('print')">📄 สรุปประจำเดือน</button>
             </div>
           </div>
@@ -2727,6 +2947,8 @@
           <div class="kpi-card kpi-blue"><div class="kpi-label">ผลงานจริงสะสม</div><div class="kpi-value" style="color:#60a5fa;">${actual.toFixed(2)}%</div><div class="kpi-note">แผน ${plan.toFixed(2)}% (${diff >= 0 ? "+" : ""}${diff.toFixed(2)}%)</div></div>
           <div class="kpi-card"><div class="kpi-label">วันคงเหลือตามปฏิทิน</div><div class="kpi-value">${remainDays}</div><div class="kpi-note">ครบกำหนด ${escapeHtml(effEnd)}</div></div>
         </div>
+
+        ${buildDashboardSCurveCardHtml(p, reps)}
 
         <div class="grid grid-2">
           <div class="card">
@@ -2780,6 +3002,1095 @@
       if (dayType === "วันทำงาน") return "badge-emerald";
       if (dayType === "หยุดฝนตก" || dayType === "หยุดสั่งการ") return "badge-rose";
       return "badge-amber";
+    }
+
+    // =========================================================================
+    // H2. S-CURVE COMPLETE ENGINE (BASELINE + DAILY/MONTHLY + INLINE SVG + CSV)
+    // =========================================================================
+    function fmtCompactMoney(val, useThai = false) {
+      const n = Number(val || 0);
+      let s = "";
+      if (Math.abs(n) >= 1000000) {
+        const m = n / 1000000;
+        s = m.toLocaleString("en-US", { minimumFractionDigits: Math.abs(m % 1) < 0.005 ? 0 : 2, maximumFractionDigits: 2 }) + " ลบ.";
+      } else {
+        s = Math.round(n).toLocaleString("en-US");
+      }
+      return useThai ? toThaiDigits(s) : s;
+    }
+
+    function fmtSCurveVal(pctVal, contractValue, unit, useThai = false, decimals = 2) {
+      if (pctVal === null || pctVal === undefined || isNaN(Number(pctVal))) return "-";
+      const p = Number(pctVal);
+      if (unit === "thb" && Number(contractValue || 0) > 0) {
+        return fmtMemoCurrency(Number(contractValue) * (p / 100), useThai, 2);
+      }
+      const s = `${p.toFixed(decimals)}%`;
+      return useThai ? toThaiDigits(s) : s;
+    }
+
+    function toFiniteNumOrNull(val) {
+      if (val === "" || val === null || val === undefined) return null;
+      const cleaned = String(val).replace(/,/g, "").replace(/%/g, "").trim();
+      if (!cleaned) return null;
+      const n = Number(cleaned);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    // สร้างชุดเปอร์เซ็นต์แผนสะสม S-Curve ตามรูปแบบมาตรฐานงานก่อสร้าง
+    function generateSCurveCurveValues(count, type) {
+      const n = Math.max(1, Number(count || 1));
+      const out = [];
+      for (let i = 0; i < n; i++) {
+        const t = (i + 1) / n;
+        let v = t * 100;
+        if (type === "s_curve") {
+          v = (3 * t * t - 2 * t * t * t) * 100;
+        } else if (type === "front") {
+          v = (1 - Math.pow(1 - t, 1.7)) * 100;
+        } else if (type === "back") {
+          v = Math.pow(t, 1.7) * 100;
+        }
+        out.push(i === n - 1 ? 100 : Math.round(v * 100) / 100);
+      }
+      return out;
+    }
+
+    function getContractOriginalMonths(project) {
+      const startDmy = project?.startDate || todayDmy();
+      const endDmy = project?.endDate || startDmy;
+      const s = parseDmy(startDmy);
+      const e = parseDmy(endDmy);
+      if (!s || !e || s > e) return [getMonthKeyFromDmy(startDmy) || getMonthKeyFromDmy(todayDmy())];
+      const out = [];
+      const cur = new Date(s.getFullYear(), s.getMonth(), 1);
+      const endM = new Date(e.getFullYear(), e.getMonth(), 1);
+      let guard = 0;
+      while (cur <= endM && guard < 120) {
+        out.push(`${cur.getFullYear()}-${pad2(cur.getMonth() + 1)}`);
+        cur.setMonth(cur.getMonth() + 1);
+        guard++;
+      }
+      return out;
+    }
+
+    function computeSCurveData(project, repsInput = null, granularity = "monthly") {
+      const reps = (repsInput || getReportsForProject(project.id))
+        .slice()
+        .sort((a, b) => dmyToCompact(a.date).localeCompare(dmyToCompact(b.date)));
+      const contractValue = Number(project.contractValue || 0);
+      const startDmy = project.startDate || reps[0]?.date || todayDmy();
+      const origEndDmy = project.endDate || startDmy;
+      const effEndDmy = getProjectEffectiveEndDmy(project) || origEndDmy;
+      const sCurvePlan = (project.sCurvePlan && typeof project.sCurvePlan === "object") ? project.sCurvePlan : {};
+      const sCurveActualOv = (project.sCurveActualOverride && typeof project.sCurveActualOverride === "object") ? project.sCurveActualOverride : {};
+      const moOverrides = (project.monthlyOverrides && typeof project.monthlyOverrides === "object") ? project.monthlyOverrides : {};
+
+      const hasBaseline = Object.keys(sCurvePlan).some(k => /^\d{4}-\d{2}$/.test(k) && toFiniteNumOrNull(sCurvePlan[k]) !== null);
+
+      const mSet = new Set(getProjectMonthsForPicker(project, reps));
+      Object.keys(sCurvePlan).forEach(mk => { if (/^\d{4}-\d{2}$/.test(mk) && toFiniteNumOrNull(sCurvePlan[mk]) !== null) mSet.add(mk); });
+      Object.keys(sCurveActualOv).forEach(mk => { if (/^\d{4}-\d{2}$/.test(mk) && toFiniteNumOrNull(sCurveActualOv[mk]) !== null) mSet.add(mk); });
+      Object.keys(moOverrides).forEach(mk => { if (/^\d{4}-\d{2}$/.test(mk)) mSet.add(mk); });
+      const months = Array.from(mSet).sort();
+
+      // ดึงค่ารายวันล่าสุดไม่เกินวันที่ targetCompact
+      const getLatestFieldUpTo = (targetCompact, field) => {
+        let best = null;
+        for (let i = 0; i < reps.length; i++) {
+          const rk = dmyToCompact(reps[i].date);
+          if (rk > targetCompact) break;
+          const v = toFiniteNumOrNull(reps[i][field]);
+          if (v !== null && (v > 0 || best === null)) best = v;
+        }
+        return best;
+      };
+
+      let latestActualMonth = "";
+      let latestActualCompact = "";
+      reps.forEach(r => {
+        const rk = dmyToCompact(r.date);
+        if (rk > latestActualCompact) latestActualCompact = rk;
+        const mk = getMonthKeyFromDmy(r.date);
+        if (mk && mk > latestActualMonth) latestActualMonth = mk;
+      });
+      Object.keys(moOverrides).forEach(mk => {
+        if (toFiniteNumOrNull(moOverrides[mk]?.actualTotal?.[2]) !== null && mk > latestActualMonth) {
+          latestActualMonth = mk;
+        }
+      });
+      Object.keys(sCurveActualOv).forEach(mk => {
+        if (toFiniteNumOrNull(sCurveActualOv[mk]) !== null && mk > latestActualMonth) {
+          latestActualMonth = mk;
+        }
+      });
+
+      const origEndMk = getMonthKeyFromDmy(origEndDmy);
+      const effEndMk = getMonthKeyFromDmy(effEndDmy);
+      const todayMk = getMonthKeyFromDmy(todayDmy());
+      const todayCompact = dmyToCompact(todayDmy());
+
+      // คำนวณตารางรายเดือน (ใช้ทั้งในตารางเปรียบเทียบ, CSV และเป็นฐานคำนวณรายวัน)
+      const monthlyRows = [];
+      let prevPlan = 0;
+      let prevActual = 0;
+
+      months.forEach(mk => {
+        const endCompact = dmyToCompact(getLastDayOfMonthDmy(mk));
+        let planCum = null;
+        let planSource = "";
+
+        const baseVal = toFiniteNumOrNull(sCurvePlan[mk]);
+        const ovPlanVal = toFiniteNumOrNull(moOverrides[mk]?.planTotal?.[2]);
+
+        if (baseVal !== null) {
+          planCum = baseVal;
+          planSource = "Baseline";
+        } else if (ovPlanVal !== null) {
+          planCum = ovPlanVal;
+          planSource = "บันทึกเดือน";
+        } else if (!hasBaseline && latestActualMonth && mk <= latestActualMonth) {
+          const dailyP = getLatestFieldUpTo(endCompact, "progressPlan");
+          if (dailyP !== null) {
+            planCum = dailyP;
+            planSource = "รายวัน";
+          }
+        } else if (hasBaseline && prevPlan >= 99.99 && mk > origEndMk) {
+          planCum = 100;
+          planSource = "ต่อเนื่อง";
+        }
+
+        let actualCum = null;
+        let actualSource = "";
+        const manualActVal = toFiniteNumOrNull(sCurveActualOv[mk]);
+        const ovActVal = toFiniteNumOrNull(moOverrides[mk]?.actualTotal?.[2]);
+
+        if (manualActVal !== null) {
+          actualCum = manualActVal;
+          actualSource = "กำหนดเอง";
+        } else if (ovActVal !== null) {
+          actualCum = ovActVal;
+          actualSource = "บันทึกเดือน";
+        } else if (latestActualMonth && mk <= latestActualMonth) {
+          const dailyA = getLatestFieldUpTo(endCompact, "progressActual");
+          actualCum = dailyA !== null ? dailyA : prevActual;
+          actualSource = "รายวัน";
+        }
+
+        const planMonth = planCum !== null ? (Math.abs(planCum - prevPlan) < 0.0001 ? 0 : (planCum - prevPlan)) : null;
+        const actualMonth = actualCum !== null ? (Math.abs(actualCum - prevActual) < 0.0001 ? 0 : (actualCum - prevActual)) : null;
+        const variance = (planCum !== null && actualCum !== null) ? (actualCum - planCum) : null;
+
+        if (planCum !== null) prevPlan = planCum;
+        if (actualCum !== null) prevActual = actualCum;
+
+        const isEotMonth = mk > origEndMk && mk <= effEndMk;
+
+        monthlyRows.push({
+          key: mk,
+          monthKey: mk,
+          labelShort: `${THAI_MONTHS_SHORT[Number(mk.slice(5, 7)) - 1]} ${String(Number(mk.slice(0, 4)) + 543).slice(-2)}`,
+          planCum,
+          planMonth,
+          planSource,
+          actualCum,
+          actualMonth,
+          actualSource,
+          variance,
+          planCumAmt: planCum !== null ? contractValue * (planCum / 100) : null,
+          planMonthAmt: planMonth !== null ? contractValue * (planMonth / 100) : null,
+          actualCumAmt: actualCum !== null ? contractValue * (actualCum / 100) : null,
+          actualMonthAmt: actualMonth !== null ? contractValue * (actualMonth / 100) : null,
+          varianceAmt: variance !== null ? contractValue * (variance / 100) : null,
+          isEotMonth
+        });
+      });
+
+      // สร้างจุดกราฟ (points) — รวมจุดเริ่มต้น 0% ที่ index 0
+      let points = [];
+      let origEndIdx = -1;
+      let effEndIdx = -1;
+      let todayIdx = -1;
+
+      if (granularity === "daily") {
+        const allDates = getDateListDmy(startDmy, effEndDmy);
+        const origCompact = dmyToCompact(origEndDmy);
+        const effCompact = dmyToCompact(effEndDmy);
+        const sampled = [];
+        if (allDates.length <= 240) {
+          allDates.forEach(d => sampled.push(d));
+        } else {
+          const keepSet = new Set([startDmy, origEndDmy, effEndDmy]);
+          reps.forEach(r => keepSet.add(r.date));
+          const step = Math.ceil(allDates.length / 180);
+          allDates.forEach((d, idx) => {
+            if (idx % step === 0 || keepSet.has(d)) sampled.push(d);
+          });
+        }
+
+        // เตรียม lookup plan รายเดือนสำหรับการ interpolate รายวัน
+        const monthPlanMap = {};
+        let lastKnownPlanBefore = 0;
+        monthlyRows.forEach((mr, i) => {
+          monthPlanMap[mr.monthKey] = {
+            startPlan: i === 0 ? 0 : lastKnownPlanBefore,
+            endPlan: mr.planCum
+          };
+          if (mr.planCum !== null) lastKnownPlanBefore = mr.planCum;
+        });
+
+        let lastActDaily = 0;
+        points.push({
+          key: "START",
+          labelShort: "เริ่ม",
+          fullLabel: `เริ่มสัญญา (${startDmy})`,
+          planCum: 0,
+          planMonth: 0,
+          actualCum: 0,
+          actualMonth: 0,
+          variance: 0,
+          planCumAmt: 0,
+          actualCumAmt: 0,
+          varianceAmt: 0,
+          planSource: "เริ่มต้น",
+          actualSource: "เริ่มต้น"
+        });
+
+        sampled.forEach(dmy => {
+          const cmp = dmyToCompact(dmy);
+          const mk = getMonthKeyFromDmy(dmy);
+          const dt = parseDmy(dmy);
+          const daysInMo = dt ? new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate() : 30;
+          const dayFrac = dt ? dt.getDate() / daysInMo : 1;
+
+          let pCum = null;
+          let pSrc = "";
+          if (hasBaseline && monthPlanMap[mk] && monthPlanMap[mk].endPlan !== null) {
+            const mp = monthPlanMap[mk];
+            pCum = Math.round((mp.startPlan + (mp.endPlan - mp.startPlan) * dayFrac) * 100) / 100;
+            pSrc = "Baseline (เฉลี่ยรายวัน)";
+          } else if (cmp <= latestActualCompact) {
+            const dp = getLatestFieldUpTo(cmp, "progressPlan");
+            if (dp !== null) { pCum = dp; pSrc = "รายวัน"; }
+          }
+
+          let aCum = null;
+          let aSrc = "";
+          if (latestActualCompact && cmp <= latestActualCompact) {
+            const da = getLatestFieldUpTo(cmp, "progressActual");
+            aCum = da !== null ? da : lastActDaily;
+            lastActDaily = aCum;
+            aSrc = "รายวัน";
+          }
+
+          const idxNow = points.length;
+          if (cmp <= origCompact) origEndIdx = idxNow;
+          if (cmp <= effCompact) effEndIdx = idxNow;
+          if (cmp <= todayCompact && cmp >= dmyToCompact(startDmy)) todayIdx = idxNow;
+
+          const variance = (pCum !== null && aCum !== null) ? (aCum - pCum) : null;
+          const dd = dmy.slice(0, 2);
+          const mmShort = THAI_MONTHS_SHORT[Number(dmy.slice(3, 5)) - 1];
+          points.push({
+            key: dmy,
+            labelShort: `${Number(dd)} ${mmShort}`,
+            fullLabel: dmy,
+            planCum: pCum,
+            planMonth: null,
+            actualCum: aCum,
+            actualMonth: null,
+            variance,
+            planCumAmt: pCum !== null ? contractValue * (pCum / 100) : null,
+            actualCumAmt: aCum !== null ? contractValue * (aCum / 100) : null,
+            varianceAmt: variance !== null ? contractValue * (variance / 100) : null,
+            planSource: pSrc,
+            actualSource: aSrc
+          });
+        });
+      } else {
+        // Monthly points
+        points.push({
+          key: "START",
+          labelShort: "เริ่ม",
+          fullLabel: `เริ่มสัญญา (${startDmy})`,
+          planCum: 0,
+          planMonth: 0,
+          actualCum: 0,
+          actualMonth: 0,
+          variance: 0,
+          planCumAmt: 0,
+          actualCumAmt: 0,
+          varianceAmt: 0,
+          planSource: "เริ่มต้น",
+          actualSource: "เริ่มต้น"
+        });
+        monthlyRows.forEach(mr => {
+          const idxNow = points.length;
+          if (mr.monthKey === origEndMk) origEndIdx = idxNow;
+          if (mr.monthKey === effEndMk) effEndIdx = idxNow;
+          if (mr.monthKey === todayMk) todayIdx = idxNow;
+          points.push({
+            key: mr.monthKey,
+            labelShort: mr.labelShort,
+            fullLabel: formatMonthLabel(mr.monthKey, true, false),
+            planCum: mr.planCum,
+            planMonth: mr.planMonth,
+            actualCum: mr.actualCum,
+            actualMonth: mr.actualMonth,
+            variance: mr.variance,
+            planCumAmt: mr.planCumAmt,
+            actualCumAmt: mr.actualCumAmt,
+            varianceAmt: mr.varianceAmt,
+            planSource: mr.planSource,
+            actualSource: mr.actualSource
+          });
+        });
+      }
+
+      // สรุป KPI ล่าสุด (เทียบจุดที่มีผลงานจริงล่าสุด)
+      let latestPt = null;
+      for (let i = points.length - 1; i >= 1; i--) {
+        if (points[i].actualCum !== null) {
+          latestPt = points[i];
+          break;
+        }
+      }
+      const latestActual = latestPt ? latestPt.actualCum : 0;
+      const latestPlan = (latestPt && latestPt.planCum !== null)
+        ? latestPt.planCum
+        : (monthlyRows.find(mr => mr.monthKey === latestActualMonth)?.planCum ?? 0);
+      const variance = latestActual - latestPlan;
+      const spi = latestPlan > 0.01 ? (latestActual / latestPlan) : (latestActual > 0 ? 1 : 0);
+
+      let statusText = "ยังไม่มีข้อมูล";
+      let statusClass = "badge-slate";
+      if (latestPt) {
+        if (variance >= 0.5) { statusText = "เร็วกว่าแผน"; statusClass = "badge-emerald"; }
+        else if (variance >= -0.5) { statusText = "ตามแผน"; statusClass = "badge-blue"; }
+        else if (variance >= -5) { statusText = "ช้ากว่าแผนเล็กน้อย"; statusClass = "badge-amber"; }
+        else { statusText = "ช้ากว่าแผน (ควรเร่งรัด)"; statusClass = "badge-rose"; }
+      }
+
+      return {
+        points,
+        monthlyRows,
+        hasBaseline,
+        latestActual,
+        latestPlan,
+        variance,
+        spi,
+        statusText,
+        statusClass,
+        latestLabel: latestPt ? latestPt.fullLabel : "-",
+        latestMonth: latestActualMonth,
+        origEndIdx,
+        effEndIdx,
+        todayIdx,
+        contractValue,
+        granularity,
+        startDmy,
+        origEndDmy,
+        effEndDmy
+      };
+    }
+
+    function formatSCurvePointLabel(pt, useBE, useThai, granularity) {
+      if (pt.key === "START") return "เริ่ม";
+      if (granularity === "daily") {
+        const dt = parseDmy(pt.key);
+        if (!dt) return fmtNum(pt.labelShort, useThai);
+        const s = `${dt.getDate()} ${THAI_MONTHS_SHORT[dt.getMonth()]}`;
+        return useThai ? toThaiDigits(s) : s;
+      }
+      const m = /^(\d{4})-(\d{2})$/.exec(pt.key);
+      if (!m) return fmtNum(pt.labelShort, useThai);
+      const y = useBE ? Number(m[1]) + 543 : Number(m[1]);
+      const s = `${THAI_MONTHS_SHORT[Number(m[2]) - 1]} ${String(y).slice(-2)}`;
+      return useThai ? toThaiDigits(s) : s;
+    }
+
+    // สร้างกราฟเวกเตอร์ Inline SVG (คมชัด 100% ทั้งจอ Dark UI และกระดาษพิมพ์ A4 ขาวดำ/สี)
+    function buildSCurveSvg(sc, opts = {}) {
+      const unitRequested = opts.unit || state.sCurveUnit || "pct";
+      const unit = (unitRequested === "thb" && sc.contractValue > 0) ? "thb" : "pct";
+      const showHistogram = opts.showHistogram !== undefined ? opts.showHistogram : state.sCurveShowHistogram;
+      const theme = opts.theme || "dark"; // dark | print
+      const W = opts.width || (theme === "print" ? 1040 : 920);
+      const H = opts.height || (theme === "print" ? 305 : 330);
+      const interactive = Boolean(opts.interactive);
+      const useBE = opts.useBE !== undefined ? opts.useBE : true;
+      const useThai = opts.useThai !== undefined ? opts.useThai : false;
+
+      const isPrint = theme === "print";
+      const padL = unit === "thb" ? 72 : 52;
+      const padR = 30;
+      const padT = 26;
+      const padB = 46;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const pts = sc.points || [];
+      const n = pts.length;
+      const getVal = (p, field) => {
+        const pct = p[field];
+        if (pct === null || pct === undefined || isNaN(Number(pct))) return null;
+        return unit === "thb" ? sc.contractValue * (Number(pct) / 100) : Number(pct);
+      };
+
+      let maxPct = 100;
+      pts.forEach(p => {
+        if (p.planCum !== null && p.planCum > maxPct) maxPct = Math.ceil(p.planCum / 10) * 10;
+        if (p.actualCum !== null && p.actualCum > maxPct) maxPct = Math.ceil(p.actualCum / 10) * 10;
+      });
+      const yMax = unit === "thb" ? sc.contractValue * (maxPct / 100) : maxPct;
+
+      const xAt = idx => padL + (n <= 1 ? 0 : (idx / (n - 1)) * plotW);
+      const yAt = val => padT + plotH - (Math.max(0, Math.min(val, yMax * 1.02)) / (yMax || 1)) * plotH;
+
+      // สีแยกตามโหมดจอ Dark vs กระดาษพิมพ์ (รองรับเครื่องพิมพ์ขาวดำด้วยรูปแบบเส้นและรูปทรงจุด)
+      const cGrid = isPrint ? "#cbd5e1" : "#1e293b";
+      const cAxis = isPrint ? "#000000" : "#64748b";
+      const cText = isPrint ? "#000000" : "#94a3b8";
+      const cPlan = isPrint ? "#1e3a8a" : "#60a5fa";
+      const cAct = isPrint ? "#047857" : "#10b981";
+      const cActFill = isPrint ? "rgba(4,120,87,0.08)" : "rgba(16,185,129,0.16)";
+      const cBarPlan = isPrint ? "rgba(30,58,138,0.20)" : "rgba(96,165,250,0.24)";
+      const cBarAct = isPrint ? "rgba(4,120,87,0.34)" : "rgba(16,185,129,0.34)";
+      const cOrigEnd = isPrint ? "#b45309" : "#f59e0b";
+      const cEotEnd = isPrint ? "#b91c1c" : "#ef4444";
+      const cToday = isPrint ? "#475569" : "#cbd5e1";
+
+      let gridSvg = "";
+      const tickSteps = 5;
+      for (let i = 0; i <= tickSteps; i++) {
+        const frac = i / tickSteps;
+        const val = yMax * frac;
+        const yy = yAt(val);
+        const lbl = unit === "thb" ? fmtCompactMoney(val, useThai) : `${fmtNum(Math.round(val), useThai)}%`;
+        gridSvg += `<line x1="${padL}" y1="${yy.toFixed(1)}" x2="${W - padR}" y2="${yy.toFixed(1)}" stroke="${cGrid}" stroke-width="${i === 0 ? 1.2 : 0.8}" ${i > 0 ? 'stroke-dasharray="3 3"' : ''} />`;
+        gridSvg += `<text x="${padL - 7}" y="${(yy + 4).toFixed(1)}" text-anchor="end" font-size="11.5" fill="${cText}">${escapeHtml(lbl)}</text>`;
+      }
+
+      // แท่งงวดงานรายเดือน (Histogram overlay — สูงสุดไม่เกิน 36% ของกราฟ เพื่อไม่ทับเส้น S-Curve)
+      let barSvg = "";
+      if (showHistogram && sc.granularity === "monthly" && n > 1) {
+        let maxInc = 0.01;
+        for (let i = 1; i < n; i++) {
+          const pm = Number(pts[i].planMonth || 0);
+          const am = Number(pts[i].actualMonth || 0);
+          if (pm > maxInc) maxInc = pm;
+          if (am > maxInc) maxInc = am;
+        }
+        const slotW = plotW / Math.max(1, n - 1);
+        const bw = Math.max(4, Math.min(18, slotW * 0.24));
+        const maxBarH = plotH * 0.36;
+        for (let i = 1; i < n; i++) {
+          const cx = xAt(i);
+          if (pts[i].planMonth !== null && pts[i].planMonth > 0) {
+            const bh = (pts[i].planMonth / maxInc) * maxBarH;
+            barSvg += `<rect x="${(cx - bw - 1).toFixed(1)}" y="${(padT + plotH - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" fill="${cBarPlan}" rx="1.5" />`;
+          }
+          if (pts[i].actualMonth !== null && pts[i].actualMonth > 0) {
+            const bh = (pts[i].actualMonth / maxInc) * maxBarH;
+            barSvg += `<rect x="${(cx + 1).toFixed(1)}" y="${(padT + plotH - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" fill="${cBarAct}" rx="1.5" />`;
+          }
+        }
+      }
+
+      // เส้นแนวตั้ง: เดือนปัจจุบัน / สิ้นสุดสัญญาเดิม / สิ้นสุดสุทธิ (+EOT)
+      let markerLinesSvg = "";
+      const drawVertMarker = (idx, color, label, dyOffset) => {
+        if (idx < 1 || idx >= n) return;
+        const xx = xAt(idx);
+        markerLinesSvg += `<line x1="${xx.toFixed(1)}" y1="${padT}" x2="${xx.toFixed(1)}" y2="${padT + plotH}" stroke="${color}" stroke-width="1.2" stroke-dasharray="4 3" />`;
+        const anchor = idx > n - 2 ? "end" : "middle";
+        const tx = idx > n - 2 ? xx - 3 : xx;
+        markerLinesSvg += `<text x="${tx.toFixed(1)}" y="${(padT - 6 - dyOffset).toFixed(1)}" text-anchor="${anchor}" font-size="10.5" font-weight="700" fill="${color}">${escapeHtml(label)}</text>`;
+      };
+      if (sc.origEndIdx >= 1) {
+        drawVertMarker(sc.origEndIdx, cOrigEnd, sc.effEndIdx > sc.origEndIdx ? "สิ้นสุดเดิม" : "สิ้นสุดสัญญา", 0);
+      }
+      if (sc.effEndIdx > sc.origEndIdx) {
+        drawVertMarker(sc.effEndIdx, cEotEnd, "สิ้นสุด (+EOT)", 0);
+      }
+      if (sc.todayIdx >= 1 && sc.todayIdx !== sc.origEndIdx && sc.todayIdx !== sc.effEndIdx) {
+        drawVertMarker(sc.todayIdx, cToday, "ปัจจุบัน", 0);
+      }
+
+      // สร้าง Path เส้นแผนและผลงานจริง
+      const buildLinePaths = (field) => {
+        const segments = [];
+        let cur = [];
+        for (let i = 0; i < n; i++) {
+          const val = getVal(pts[i], field);
+          if (val !== null) {
+            cur.push({ idx: i, x: xAt(i), y: yAt(val), val, pt: pts[i] });
+          } else if (cur.length > 0) {
+            segments.push(cur);
+            cur = [];
+          }
+        }
+        if (cur.length > 0) segments.push(cur);
+        return segments;
+      };
+
+      const planSegs = buildLinePaths("planCum");
+      const actSegs = buildLinePaths("actualCum");
+
+      let areaSvg = "";
+      actSegs.forEach(seg => {
+        if (seg.length < 2) return;
+        const dLine = seg.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+        const dArea = `${dLine} L${seg[seg.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)} L${seg[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
+        areaSvg += `<path d="${dArea}" fill="${cActFill}" />`;
+      });
+
+      let planLineSvg = "";
+      planSegs.forEach(seg => {
+        if (seg.length >= 2) {
+          const d = seg.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+          planLineSvg += `<path d="${d}" fill="none" stroke="${cPlan}" stroke-width="${isPrint ? 2.2 : 2.5}" stroke-dasharray="7 4" stroke-linecap="round" stroke-linejoin="round" />`;
+        }
+      });
+
+      let actLineSvg = "";
+      actSegs.forEach(seg => {
+        if (seg.length >= 2) {
+          const d = seg.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+          actLineSvg += `<path d="${d}" fill="none" stroke="${cAct}" stroke-width="${isPrint ? 2.8 : 3}" stroke-linecap="round" stroke-linejoin="round" />`;
+        }
+      });
+
+      // จุด Marker และ Data Labels (ไม่ซ้อนกันเมื่อจำนวนจุดเยอะ)
+      let markersSvg = "";
+      const showNodeMarkers = n <= 36;
+      const showPointLabels = n <= 16;
+
+      planSegs.forEach(seg => {
+        seg.forEach((p, si) => {
+          if (showNodeMarkers || si === seg.length - 1) {
+            const sz = isPrint ? 6 : 6.5;
+            markersSvg += `<rect x="${(p.x - sz / 2).toFixed(1)}" y="${(p.y - sz / 2).toFixed(1)}" width="${sz}" height="${sz}" fill="${isPrint ? "#ffffff" : "#0b1222"}" stroke="${cPlan}" stroke-width="1.8" />`;
+          }
+          if (showPointLabels && p.idx >= 1) {
+            const txt = unit === "thb" ? fmtCompactMoney(p.val, useThai) : `${fmtNum(p.val.toFixed(p.val % 1 === 0 ? 0 : 1), useThai)}%`;
+            const both = p.pt.actualCum !== null;
+            const yOff = both && p.pt.actualCum >= p.pt.planCum ? 15 : -8;
+            markersSvg += `<text x="${p.x.toFixed(1)}" y="${Math.max(padT + 10, Math.min(padT + plotH - 4, p.y + yOff)).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="${cPlan}">${escapeHtml(txt)}</text>`;
+          }
+        });
+      });
+
+      actSegs.forEach(seg => {
+        seg.forEach((p, si) => {
+          const isLast = si === seg.length - 1 && p.idx >= 1;
+          if (showNodeMarkers || isLast) {
+            markersSvg += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isLast ? 5 : 3.8}" fill="${cAct}" stroke="${isPrint ? "#ffffff" : "#0b1222"}" stroke-width="1.5" />`;
+          }
+          if ((showPointLabels && p.idx >= 1) || isLast) {
+            const txt = unit === "thb" ? fmtCompactMoney(p.val, useThai) : `${fmtNum(p.val.toFixed(p.val % 1 === 0 ? 0 : 1), useThai)}%`;
+            const yOff = p.pt.planCum !== null && p.pt.actualCum < p.pt.planCum ? 16 : -9;
+            markersSvg += `<text x="${p.x.toFixed(1)}" y="${Math.max(padT + 11, Math.min(padT + plotH - 4, p.y + yOff)).toFixed(1)}" text-anchor="${p.idx === n - 1 ? "end" : "middle"}" font-size="${isLast ? 11 : 10}" font-weight="700" fill="${cAct}">${escapeHtml(txt)}</text>`;
+          }
+        });
+      });
+
+      // ป้ายแกน X (ลดจำนวนอัตโนมัติไม่ให้ชนกัน)
+      let xAxisSvg = `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="${cAxis}" stroke-width="1.2" />`;
+      xAxisSvg += `<line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="${cAxis}" stroke-width="1.2" />`;
+      const maxXLabels = Math.max(4, Math.floor(plotW / 68));
+      const xStep = Math.max(1, Math.ceil(n / maxXLabels));
+      for (let i = 0; i < n; i++) {
+        if (i === 0 || i === n - 1 || i % xStep === 0 || i === sc.origEndIdx || i === sc.effEndIdx) {
+          const xx = xAt(i);
+          const lbl = formatSCurvePointLabel(pts[i], useBE, useThai, sc.granularity);
+          xAxisSvg += `<line x1="${xx.toFixed(1)}" y1="${padT + plotH}" x2="${xx.toFixed(1)}" y2="${padT + plotH + 4}" stroke="${cAxis}" stroke-width="1" />`;
+          xAxisSvg += `<text x="${xx.toFixed(1)}" y="${padT + plotH + 18}" text-anchor="middle" font-size="10.8" fill="${cText}">${escapeHtml(lbl)}</text>`;
+        }
+      }
+      xAxisSvg += `<text x="${padL + plotW / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="${cText}">${sc.granularity === "daily" ? "ช่วงเวลา (รายวัน)" : "ช่วงเวลา (รายเดือน)"}${unit === "thb" ? " • หน่วย: บาท" : " • หน่วย: เปอร์เซ็นต์สะสม (%)"}</text>`;
+
+      // พื้นที่ Hover Tooltip บน Dark UI
+      let hoverSvg = "";
+      if (interactive && n > 1) {
+        const slotW = plotW / Math.max(1, n - 1);
+        for (let i = 0; i < n; i++) {
+          const rx = Math.max(padL, xAt(i) - slotW / 2);
+          const rw = i === 0 || i === n - 1 ? slotW / 2 : slotW;
+          hoverSvg += `<rect class="scurve-hover-col" x="${rx.toFixed(1)}" y="${padT}" width="${rw.toFixed(1)}" height="${plotH}" onmouseenter="showSCurveTip(event, ${i})" onmousemove="moveSCurveTip(event)" onmouseleave="hideSCurveTip()" />`;
+        }
+      }
+
+      return `
+        <svg class="${isPrint ? "scurve-print-svg" : "scurve-svg"}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="กราฟ S-Curve สะสมผลงาน">
+          <rect x="0" y="0" width="${W}" height="${H}" fill="${isPrint ? "#ffffff" : "#0b1222"}" />
+          ${gridSvg}
+          ${barSvg}
+          ${markerLinesSvg}
+          ${areaSvg}
+          ${planLineSvg}
+          ${actLineSvg}
+          ${xAxisSvg}
+          ${markersSvg}
+          ${hoverSvg}
+        </svg>
+      `;
+    }
+
+    function buildSCurveLegendHtml(isPrint, showHistogram, sc) {
+      const cPlan = isPrint ? "#1e3a8a" : "#60a5fa";
+      const cAct = isPrint ? "#047857" : "#10b981";
+      const cBarPlan = isPrint ? "rgba(30,58,138,0.28)" : "rgba(96,165,250,0.45)";
+      const cBarAct = isPrint ? "rgba(4,120,87,0.42)" : "rgba(16,185,129,0.45)";
+      return `
+        <div class="${isPrint ? "scurve-print-legend" : "scurve-legend"}">
+          <span class="scurve-legend-item"><span class="scurve-swatch-line dashed" style="border-top-color:${cPlan};"></span> แผนงานสะสม (${sc.hasBaseline ? "Baseline" : "จากรายวัน"})</span>
+          <span class="scurve-legend-item"><span class="scurve-swatch-line" style="border-top-color:${cAct};"></span> ผลงานจริงสะสม</span>
+          ${showHistogram && sc.granularity === "monthly" ? `
+            <span class="scurve-legend-item"><span class="scurve-swatch-box" style="background:${cBarPlan};"></span> แผนงวดนี้</span>
+            <span class="scurve-legend-item"><span class="scurve-swatch-box" style="background:${cBarAct};"></span> จริงงวดนี้</span>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    function showSCurveTip(evt, idx) {
+      const tip = document.getElementById("scurve-tooltip");
+      const pt = sCurveTipPoints[idx];
+      if (!tip || !pt) return;
+      const p = getActiveProject();
+      const cv = Number(p?.contractValue || 0);
+      const vSign = pt.variance !== null ? (pt.variance > 0 ? "+" : "") : "";
+      const vColor = pt.variance === null ? "#cbd5e1" : (pt.variance >= 0 ? "#6ee7b7" : "#fca5a5");
+
+      tip.innerHTML = `
+        <div class="scurve-tip-title">${escapeHtml(pt.fullLabel)}</div>
+        <div class="scurve-tip-row"><span>แผนสะสม:</span><strong style="color:#93c5fd;">${pt.planCum !== null ? `${pt.planCum.toFixed(2)}%` : "-"}</strong></div>
+        <div class="scurve-tip-row"><span>จริงสะสม:</span><strong style="color:#6ee7b7;">${pt.actualCum !== null ? `${pt.actualCum.toFixed(2)}%` : "-"}</strong></div>
+        <div class="scurve-tip-row"><span>ผลต่าง (+/-):</span><strong style="color:${vColor};">${pt.variance !== null ? `${vSign}${pt.variance.toFixed(2)}%` : "-"}</strong></div>
+        ${cv > 0 ? `
+          <div style="border-top:1px solid #334155;margin:4px 0;"></div>
+          <div class="scurve-tip-row"><span>มูลค่าแผน:</span><span>${pt.planCumAmt !== null ? `${fmtMemoCurrency(pt.planCumAmt, false, 0)} บ.` : "-"}</span></div>
+          <div class="scurve-tip-row"><span>มูลค่าจริง:</span><span>${pt.actualCumAmt !== null ? `${fmtMemoCurrency(pt.actualCumAmt, false, 0)} บ.` : "-"}</span></div>
+        ` : ""}
+        ${pt.planSource ? `<div style="margin-top:3px;font-size:10.5px;color:#94a3b8;">แหล่งข้อมูล: แผน(${escapeHtml(pt.planSource)}) ${pt.actualSource ? `• จริง(${escapeHtml(pt.actualSource)})` : ""}</div>` : ""}
+      `;
+      tip.style.display = "block";
+      moveSCurveTip(evt);
+    }
+
+    function moveSCurveTip(evt) {
+      const tip = document.getElementById("scurve-tooltip");
+      if (!tip || tip.style.display !== "block") return;
+      const w = tip.offsetWidth || 230;
+      const h = tip.offsetHeight || 130;
+      let left = evt.clientX + 14;
+      let top = evt.clientY - 12;
+      if (left + w > window.innerWidth - 12) left = evt.clientX - w - 14;
+      if (top + h > window.innerHeight - 12) top = window.innerHeight - h - 12;
+      if (top < 12) top = 12;
+      tip.style.left = `${left}px`;
+      tip.style.top = `${top}px`;
+    }
+
+    function hideSCurveTip() {
+      const tip = document.getElementById("scurve-tooltip");
+      if (tip) tip.style.display = "none";
+    }
+
+    // การ์ด S-Curve บนแท็บ 1 (Dashboard)
+    function buildDashboardSCurveCardHtml(p, reps) {
+      const sc = computeSCurveData(p, reps, state.sCurveGranularity);
+      sCurveTipPoints = sc.points;
+      const activeUnit = (state.sCurveUnit === "thb" && sc.contractValue > 0) ? "thb" : "pct";
+      const diffSign = sc.variance > 0 ? "+" : "";
+      const diffColor = sc.variance >= 0 ? "#6ee7b7" : "#fca5a5";
+      const hasThb = sc.contractValue > 0;
+
+      const compRows = sc.monthlyRows.map(mr => {
+        const vTxt = mr.variance !== null ? `${mr.variance > 0 ? "+" : ""}${mr.variance.toFixed(2)}%` : "-";
+        const vCol = mr.variance === null ? "var(--text-dim)" : (mr.variance >= 0 ? "#6ee7b7" : "#fca5a5");
+        return `
+          <tr style="${mr.isEotMonth ? "background:rgba(245,158,11,0.08);" : ""}">
+            <td class="font-bold" style="white-space:nowrap;">${escapeHtml(formatMonthLabel(mr.monthKey, true, false))}${mr.isEotMonth ? ` <span class="badge badge-amber">EOT</span>` : ""}</td>
+            <td class="text-right">${mr.planMonth !== null ? `${mr.planMonth.toFixed(2)}%` : "-"}</td>
+            <td class="text-right" style="color:#93c5fd;font-weight:700;">${mr.planCum !== null ? `${mr.planCum.toFixed(2)}%` : "-"}</td>
+            <td class="text-right">${mr.actualMonth !== null ? `${mr.actualMonth.toFixed(2)}%` : "-"}</td>
+            <td class="text-right" style="color:#6ee7b7;font-weight:700;">${mr.actualCum !== null ? `${mr.actualCum.toFixed(2)}%` : "-"}</td>
+            <td class="text-right font-bold" style="color:${vCol};">${vTxt}</td>
+            ${hasThb ? `
+              <td class="text-right text-xs">${mr.planCumAmt !== null ? fmtMemoCurrency(mr.planCumAmt, false, 0) : "-"}</td>
+              <td class="text-right text-xs">${mr.actualCumAmt !== null ? fmtMemoCurrency(mr.actualCumAmt, false, 0) : "-"}</td>
+            ` : ""}
+          </tr>
+        `;
+      }).join("");
+
+      return `
+        <div class="card scurve-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">📈 กราฟ S-Curve สะสมผลงาน (แผนงาน vs ผลงานจริง)</h2>
+              <div class="card-sub">
+                ${sc.hasBaseline
+                  ? `<span class="badge badge-emerald">✓ ใช้แผนแม่บท (Baseline)</span>`
+                  : `<span class="badge badge-amber">กำลังดึงแผนจากรายงานรายวัน (กดตั้งค่าเพื่อสร้าง Baseline ล่วงหน้าทั้งสัญญา)</span>`}
+                <span style="margin-left:6px;">ข้อมูลล่าสุด: <strong>${escapeHtml(sc.latestLabel)}</strong></span>
+              </div>
+            </div>
+            <div class="flex-row">
+              <div class="segmented-ctrl">
+                <button type="button" class="segmented-btn ${activeUnit === "pct" ? "active" : ""}" onclick="state.sCurveUnit='pct'; renderDashboard()">% สะสม</button>
+                <button type="button" class="segmented-btn ${activeUnit === "thb" ? "active" : ""}" onclick="if(${hasThb}){state.sCurveUnit='thb'; renderDashboard();}else{showToast('กรุณาระบุค่างานตามสัญญาในแท็บ 6 เพื่อดูมูลค่าเงิน (บาท)','warning');}">มูลค่า (บาท)</button>
+              </div>
+              <div class="segmented-ctrl">
+                <button type="button" class="segmented-btn ${state.sCurveGranularity === "monthly" ? "active" : ""}" onclick="state.sCurveGranularity='monthly'; renderDashboard()">รายเดือน</button>
+                <button type="button" class="segmented-btn ${state.sCurveGranularity === "daily" ? "active" : ""}" onclick="state.sCurveGranularity='daily'; renderDashboard()">รายวัน</button>
+              </div>
+              <button type="button" class="btn btn-sm" onclick="openSCurveBaselineModal(null)">⚙️ ตั้งค่าแผน Baseline</button>
+              <button type="button" class="btn btn-sm btn-success" onclick="exportSCurveCsv(null)">⬇ CSV</button>
+              <button type="button" class="btn btn-sm btn-primary" onclick="state.printFormat='scurve'; switchTab('print')">🖨️ พิมพ์ A4</button>
+            </div>
+          </div>
+
+          <div class="scurve-kpi-strip">
+            <div class="scurve-mini-kpi">
+              <div class="scurve-mini-label">แผนสะสมล่าสุด</div>
+              <div class="scurve-mini-val" style="color:#93c5fd;">${activeUnit === "thb" ? fmtCompactMoney(sc.contractValue * (sc.latestPlan / 100), false) : `${sc.latestPlan.toFixed(2)}%`}</div>
+            </div>
+            <div class="scurve-mini-kpi">
+              <div class="scurve-mini-label">ผลงานจริงสะสม</div>
+              <div class="scurve-mini-val" style="color:#6ee7b7;">${activeUnit === "thb" ? fmtCompactMoney(sc.contractValue * (sc.latestActual / 100), false) : `${sc.latestActual.toFixed(2)}%`}</div>
+            </div>
+            <div class="scurve-mini-kpi">
+              <div class="scurve-mini-label">ผลต่าง (+/- เร็ว/ช้า)</div>
+              <div class="scurve-mini-val" style="color:${diffColor};">${activeUnit === "thb" ? `${sc.variance > 0 ? "+" : ""}${fmtCompactMoney(sc.contractValue * (sc.variance / 100), false)}` : `${diffSign}${sc.variance.toFixed(2)}%`}</div>
+            </div>
+            <div class="scurve-mini-kpi">
+              <div class="scurve-mini-label">ดัชนี SPI (จริง ÷ แผน)</div>
+              <div class="scurve-mini-val" style="color:#fff;">${sc.spi > 0 ? sc.spi.toFixed(2) : "-"}</div>
+            </div>
+            <div class="scurve-mini-kpi">
+              <div class="scurve-mini-label">สถานะความก้าวหน้า</div>
+              <div class="mt-1"><span class="badge ${sc.statusClass}">${escapeHtml(sc.statusText)}</span></div>
+            </div>
+          </div>
+
+          <div class="scurve-svg-wrap">
+            ${buildSCurveSvg(sc, { unit: activeUnit, showHistogram: state.sCurveShowHistogram, theme: "dark", width: 920, height: 325, interactive: true, useBE: true, useThai: false })}
+            ${buildSCurveLegendHtml(false, state.sCurveShowHistogram, sc)}
+          </div>
+
+          <div class="flex-between mt-2 mb-2 text-xs text-muted">
+            <label class="flex-row" style="cursor:pointer;">
+              <input type="checkbox" ${state.sCurveShowHistogram ? "checked" : ""} onchange="state.sCurveShowHistogram=this.checked; renderDashboard()">
+              แสดงแท่งงวดงานรายเดือนซ้อนหลังกราฟ (สเกลสัมพัทธ์)
+            </label>
+            <span>ชี้เมาส์บนกราฟเพื่อดูตัวเลขละเอียดทุกช่วงเวลา</span>
+          </div>
+
+          <details>
+            <summary class="btn btn-xs" style="display:inline-flex;margin-bottom:8px;">📋 แสดง/ซ่อน ตารางเปรียบเทียบ S-Curve รายเดือน (${sc.monthlyRows.length} เดือน)</summary>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>เดือน</th>
+                    <th class="text-right">แผนงวด %</th>
+                    <th class="text-right">แผนสะสม %</th>
+                    <th class="text-right">จริงงวด %</th>
+                    <th class="text-right">จริงสะสม %</th>
+                    <th class="text-right">ผลต่าง %</th>
+                    ${hasThb ? `<th class="text-right">แผนสะสม (บาท)</th><th class="text-right">จริงสะสม (บาท)</th>` : ""}
+                  </tr>
+                </thead>
+                <tbody>${compRows}</tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+      `;
+    }
+
+    // --- Modal ตั้งค่าแผนแม่บท (Baseline S-Curve) ---
+    function openSCurveBaselineModal(projectId = null) {
+      const targetId = projectId || state.activeProjectId;
+      const p = state.data.projects.find(x => x.id === targetId);
+      if (!p) return showToast("ไม่พบข้อมูลโครงการ", "warning");
+      ensureProjectDefaults(p);
+      const reps = getReportsForProject(p.id);
+      const sc = computeSCurveData(p, reps, "monthly");
+      const origMonths = getContractOriginalMonths(p);
+
+      let prevP = 0;
+      const rows = sc.monthlyRows.map(mr => {
+        const storedPlan = toFiniteNumOrNull(p.sCurvePlan?.[mr.monthKey]);
+        const planCumVal = storedPlan !== null ? storedPlan : (mr.planCum !== null ? mr.planCum : null);
+        const planMoVal = planCumVal !== null ? Math.round((planCumVal - prevP) * 100) / 100 : null;
+        if (planCumVal !== null) prevP = planCumVal;
+        const actOv = toFiniteNumOrNull(p.sCurveActualOverride?.[mr.monthKey]);
+        return {
+          mk: mr.monthKey,
+          isOrigContract: origMonths.includes(mr.monthKey),
+          isEot: mr.isEotMonth,
+          planMonth: planMoVal !== null ? String(planMoVal) : "",
+          planCum: planCumVal !== null ? String(Math.round(planCumVal * 100) / 100) : "",
+          autoActual: mr.actualCum !== null ? mr.actualCum.toFixed(2) : "",
+          actualOv: actOv !== null ? String(actOv) : ""
+        };
+      });
+
+      sCurveDraft = {
+        projectId: p.id,
+        projectName: p.name,
+        contractValue: Number(p.contractValue || 0),
+        pasteText: "",
+        rows
+      };
+      renderSCurveBaselineModal();
+    }
+
+    function renderSCurveBaselineModal() {
+      const d = sCurveDraft;
+      if (!d) return;
+      const lastFilledCum = (() => {
+        for (let i = d.rows.length - 1; i >= 0; i--) {
+          const n = toFiniteNumOrNull(d.rows[i].planCum);
+          if (n !== null) return n;
+        }
+        return 0;
+      })();
+      const totalBadgeCls = Math.abs(lastFilledCum - 100) < 0.05
+        ? "badge-emerald"
+        : (lastFilledCum > 100.05 ? "badge-rose" : "badge-amber");
+
+      openModal(
+        `ตั้งค่าแผนแม่บท S-Curve (Baseline) — ${d.projectName}`,
+        `<div class="flex-between mb-2">
+          <div class="text-xs text-muted">สร้างแผนสะสมอัตโนมัติ หรือกรอกแก้ทีละเดือน (แก้แผนงวด % จะรวมสะสมให้อัตโนมัติ)</div>
+          <span class="badge ${totalBadgeCls}">ผลรวมแผนสะสมสุดท้าย: ${lastFilledCum.toFixed(2)}%</span>
+        </div>
+        <div class="flex-row mb-3">
+          <button type="button" class="btn btn-xs btn-primary" onclick="applySCurvePreset('s_curve')">S-Curve มาตรฐาน</button>
+          <button type="button" class="btn btn-xs" onclick="applySCurvePreset('linear')">เส้นตรงเท่ากัน</button>
+          <button type="button" class="btn btn-xs" onclick="applySCurvePreset('front')">เร่งงานต้นสัญญา</button>
+          <button type="button" class="btn btn-xs" onclick="applySCurvePreset('back')">เน้นปลายสัญญา</button>
+          <button type="button" class="btn btn-xs" onclick="applySCurvePreset('installments')">ตามยอดเงินงวด</button>
+          <button type="button" class="btn btn-xs btn-warning" onclick="applySCurvePreset('normalize100')">ปรับจบที่ 100%</button>
+          <button type="button" class="btn btn-xs btn-danger" onclick="applySCurvePreset('clear')">ล้างแผน Baseline</button>
+        </div>
+
+        <div class="table-wrap" style="max-height:310px;overflow-y:auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>เดือน</th>
+                <th style="width:120px;">แผนงวดนี้ (%)</th>
+                <th style="width:120px;">แผนสะสม (%)</th>
+                <th style="width:100px;" class="text-right">จริงจากรายงาน</th>
+                <th style="width:125px;">กำหนดจริงทับ (%)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${d.rows.map((r, i) => `
+                <tr style="${r.isEot ? "background:rgba(245,158,11,0.08);" : ""}">
+                  <td class="font-bold">${escapeHtml(formatMonthLabel(r.mk, true, false))}${r.isEot ? ` <span class="badge badge-amber">EOT</span>` : ""}</td>
+                  <td><input type="number" step="0.01" class="input" style="padding:4px 6px;" value="${escapeHtml(r.planMonth)}" onchange="onSCurveMonthInput(${i}, this.value)" placeholder="0.00"></td>
+                  <td><input type="number" step="0.01" class="input" style="padding:4px 6px;" value="${escapeHtml(r.planCum)}" onchange="onSCurveCumInput(${i}, this.value)" placeholder="0.00"></td>
+                  <td class="text-right text-xs text-muted">${r.autoActual ? `${r.autoActual}%` : "-"}</td>
+                  <td><input type="number" step="0.01" class="input" style="padding:4px 6px;" value="${escapeHtml(r.actualOv)}" oninput="sCurveDraft.rows[${i}].actualOv=this.value" placeholder="เว้นว่างใช้อัตโนมัติ"></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="scurve-paste-box">
+          <div class="text-xs font-bold mb-1" style="color:#93c5fd;">วางชุดตัวเลขจาก Excel / ตาราง (คั่นด้วยจุลภาค, ช่องว่าง หรือขึ้นบรรทัดใหม่)</div>
+          <div class="flex-row" style="align-items:stretch;">
+            <input class="input" style="flex:1;" value="${escapeHtml(d.pasteText)}" oninput="sCurveDraft.pasteText=this.value" placeholder="เช่น 5, 15, 35, 65, 90, 100">
+            <button type="button" class="btn btn-xs" onclick="applySCurvePaste('monthly')">วางเป็นแผนงวดนี้</button>
+            <button type="button" class="btn btn-xs btn-primary" onclick="applySCurvePaste('cumulative')">วางเป็นแผนสะสม</button>
+          </div>
+        </div>`,
+        `<button class="btn btn-success btn-sm" onclick="exportSCurveCsv(sCurveDraft.projectId)">⬇ Export CSV</button>
+         <button class="btn" onclick="closeModal()">ยกเลิก</button>
+         <button class="btn btn-primary" onclick="saveSCurveBaseline()">💾 บันทึกแผน S-Curve</button>`,
+        "840px"
+      );
+    }
+
+    function onSCurveMonthInput(idx, val) {
+      if (!sCurveDraft) return;
+      sCurveDraft.rows[idx].planMonth = val;
+      let run = 0;
+      let any = false;
+      sCurveDraft.rows.forEach(r => {
+        const m = toFiniteNumOrNull(r.planMonth);
+        if (m !== null) {
+          any = true;
+          run += m;
+          r.planCum = String(Math.round(run * 100) / 100);
+        } else if (any && toFiniteNumOrNull(r.planCum) !== null) {
+          r.planCum = String(Math.round(run * 100) / 100);
+        }
+      });
+      renderSCurveBaselineModal();
+    }
+
+    function onSCurveCumInput(idx, val) {
+      if (!sCurveDraft) return;
+      sCurveDraft.rows[idx].planCum = val;
+      let prev = 0;
+      sCurveDraft.rows.forEach(r => {
+        const c = toFiniteNumOrNull(r.planCum);
+        if (c !== null) {
+          r.planMonth = String(Math.round((c - prev) * 100) / 100);
+          prev = c;
+        } else {
+          r.planMonth = "";
+        }
+      });
+      renderSCurveBaselineModal();
+    }
+
+    function applySCurvePreset(type) {
+      if (!sCurveDraft) return;
+      if (type === "clear") {
+        sCurveDraft.rows.forEach(r => { r.planMonth = ""; r.planCum = ""; });
+        renderSCurveBaselineModal();
+        return;
+      }
+      if (type === "normalize100") {
+        const filled = sCurveDraft.rows.filter(r => toFiniteNumOrNull(r.planMonth) !== null && Number(r.planMonth) >= 0);
+        const total = filled.reduce((s, r) => s + Number(r.planMonth), 0);
+        if (total <= 0) return showToast("ยังไม่มีค่าแผนงวดให้ปรับสมดุล", "warning");
+        let run = 0;
+        filled.forEach((r, i) => {
+          const adj = i === filled.length - 1
+            ? Math.round((100 - run) * 100) / 100
+            : Math.round(((Number(r.planMonth) / total) * 100) * 100) / 100;
+          run += adj;
+          r.planMonth = String(adj);
+          r.planCum = String(Math.round(run * 100) / 100);
+        });
+        renderSCurveBaselineModal();
+        return;
+      }
+      if (type === "installments") {
+        const p = state.data.projects.find(x => x.id === sCurveDraft.projectId);
+        const vals = (p?.installments || []).map(it => toFiniteNumOrNull(it.value)).filter(n => n !== null && n > 0);
+        if (!vals.length) {
+          return showToast("ยังไม่มียอดเงินตัวเลขในช่องงวดงานเบิกจ่าย (แท็บ 6 > แก้ไขโครงการ)", "warning", 4000);
+        }
+        const totalAmt = vals.reduce((s, v) => s + v, 0);
+        const origRows = sCurveDraft.rows.filter(r => r.isOrigContract);
+        const target = origRows.length ? origRows : sCurveDraft.rows;
+        const perCount = target.length / vals.length;
+        let run = 0;
+        target.forEach((r, i) => {
+          const instIdx = Math.min(vals.length - 1, Math.floor(i / perCount));
+          const monthsInThis = target.filter((_, j) => Math.min(vals.length - 1, Math.floor(j / perCount)) === instIdx).length;
+          const pct = ((vals[instIdx] / totalAmt) * 100) / Math.max(1, monthsInThis);
+          const mo = i === target.length - 1 ? Math.round((100 - run) * 100) / 100 : Math.round(pct * 100) / 100;
+          run += mo;
+          r.planMonth = String(mo);
+          r.planCum = String(Math.round(run * 100) / 100);
+        });
+        sCurveDraft.rows.forEach(r => { if (!target.includes(r)) { r.planMonth = "0"; r.planCum = "100"; } });
+        renderSCurveBaselineModal();
+        return;
+      }
+      // s_curve | linear | front | back
+      const origRows = sCurveDraft.rows.filter(r => r.isOrigContract);
+      const target = origRows.length ? origRows : sCurveDraft.rows;
+      const curve = generateSCurveCurveValues(target.length, type);
+      let prev = 0;
+      target.forEach((r, i) => {
+        r.planCum = String(curve[i]);
+        r.planMonth = String(Math.round((curve[i] - prev) * 100) / 100);
+        prev = curve[i];
+      });
+      sCurveDraft.rows.forEach(r => {
+        if (!target.includes(r)) {
+          r.planMonth = "0";
+          r.planCum = "100";
+        }
+      });
+      renderSCurveBaselineModal();
+    }
+
+    function applySCurvePaste(mode) {
+      if (!sCurveDraft) return;
+      const nums = String(sCurveDraft.pasteText || "")
+        .split(/[\s,;\t\r\n]+/)
+        .map(s => toFiniteNumOrNull(s))
+        .filter(n => n !== null);
+      if (!nums.length) return showToast("กรุณาวางตัวเลขอย่างน้อย 1 ค่า", "warning");
+      let run = 0;
+      sCurveDraft.rows.forEach((r, i) => {
+        if (i >= nums.length) return;
+        if (mode === "cumulative") {
+          r.planCum = String(Math.round(nums[i] * 100) / 100);
+          r.planMonth = String(Math.round((nums[i] - run) * 100) / 100);
+          run = nums[i];
+        } else {
+          r.planMonth = String(Math.round(nums[i] * 100) / 100);
+          run += nums[i];
+          r.planCum = String(Math.round(run * 100) / 100);
+        }
+      });
+      sCurveDraft.pasteText = "";
+      renderSCurveBaselineModal();
+      showToast(`วางข้อมูล ${Math.min(nums.length, sCurveDraft.rows.length)} เดือนแล้ว`, "success");
+    }
+
+    async function saveSCurveBaseline() {
+      if (!sCurveDraft) return;
+      const p = state.data.projects.find(x => x.id === sCurveDraft.projectId);
+      if (!p) return;
+      const nextPlan = {};
+      const nextActOv = {};
+      sCurveDraft.rows.forEach(r => {
+        const pc = toFiniteNumOrNull(r.planCum);
+        if (pc !== null) nextPlan[r.mk] = Math.round(pc * 100) / 100;
+        const ao = toFiniteNumOrNull(r.actualOv);
+        if (ao !== null) nextActOv[r.mk] = Math.round(ao * 100) / 100;
+      });
+      p.sCurvePlan = nextPlan;
+      p.sCurveActualOverride = nextActOv;
+      p.updatedAt = nowTimestampDmy();
+      saveLocalData();
+      closeModal();
+      renderActiveTab();
+      showToast("บันทึกแผนแม่บท S-Curve เรียบร้อยแล้ว", "success");
+      await tryAutoSync("saveProject", { project: p });
+    }
+
+    function exportSCurveCsv(projectId = null) {
+      const p = projectId ? state.data.projects.find(x => x.id === projectId) : getActiveProject();
+      if (!p) return;
+      const sc = computeSCurveData(p, getReportsForProject(p.id), "monthly");
+      const header = ["เดือน","แผนงวด_%","แผนสะสม_%","จริงงวด_%","จริงสะสม_%","ผลต่าง_%","แผนสะสม_บาท","จริงสะสม_บาท","ผลต่าง_บาท","แหล่งข้อมูลแผน","แหล่งข้อมูลจริง"];
+      const lines = [header.join(",")];
+      sc.monthlyRows.forEach(mr => {
+        const vals = [
+          formatMonthLabel(mr.monthKey, true, false),
+          mr.planMonth !== null ? mr.planMonth.toFixed(2) : "",
+          mr.planCum !== null ? mr.planCum.toFixed(2) : "",
+          mr.actualMonth !== null ? mr.actualMonth.toFixed(2) : "",
+          mr.actualCum !== null ? mr.actualCum.toFixed(2) : "",
+          mr.variance !== null ? mr.variance.toFixed(2) : "",
+          mr.planCumAmt !== null ? mr.planCumAmt.toFixed(2) : "",
+          mr.actualCumAmt !== null ? mr.actualCumAmt.toFixed(2) : "",
+          mr.varianceAmt !== null ? mr.varianceAmt.toFixed(2) : "",
+          mr.planSource || "",
+          mr.actualSource || ""
+        ];
+        lines.push(vals.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
+      });
+      downloadFile("\uFEFF" + lines.join("\n"), `scurve_${p.id}.csv`, "text/csv;charset=utf-8;");
+      showToast("ส่งออกตาราง S-Curve เป็นไฟล์ CSV (Excel Windows) แล้ว", "success");
     }
 
     // =========================================================================
@@ -3745,8 +5056,7 @@
           showToast("ไม่มีหน้าเอกสารให้พิมพ์ กรุณาตรวจสอบช่วงวันที่หรือตัวกรอง", "warning", 3500);
           return;
         }
-      }
-      const isLandscape = state.printFormat === "matrix" || state.printFormat === "portfolio";
+      const isLandscape = state.printFormat === "matrix" || state.printFormat === "portfolio" || state.printFormat === "scurve";
       printReport(isLandscape ? "landscape" : "portrait", "0");
     }
 
@@ -3766,7 +5076,7 @@
         state.printDailyMode = "single";
       }
 
-      const isLandscape = state.printFormat === "matrix" || state.printFormat === "portfolio";
+      const isLandscape = state.printFormat === "matrix" || state.printFormat === "portfolio" || state.printFormat === "scurve";
       const dailyInfo = state.printFormat === "daily" ? getDailyPrintInfo(p, reps) : null;
       const printPageCount = dailyInfo ? dailyInfo.dates.length : 0;
       const printBtnLabel = state.printFormat === "daily"
@@ -3779,7 +5089,8 @@
         { k: "monthly", t: "3. สรุปประจำเดือน", s: "ฟอร์มบันทึกข้อความ" },
         { k: "contract", t: "4. สรุปตลอดสัญญา", s: "รวม EOT" },
         { k: "matrix", t: "5. ตารางคุม Matrix", s: "A4 แนวนอน" },
-        { k: "portfolio", t: "6. รวมทุกโครงการ", s: "A4 แนวนอน" }
+        { k: "portfolio", t: "6. รวมทุกโครงการ", s: "A4 แนวนอน" },
+        { k: "scurve", t: "7. กราฟ S-Curve", s: "A4 แนวนอน" }
       ];
 
       const showMonthPicker = state.printFormat === "monthly" || state.printFormat === "matrix";
@@ -3891,46 +5202,53 @@
             <div class="field">
               <label>ฟอนต์เอกสาร</label>
               <select class="select" onchange="state.printFont=this.value; renderPrintAreaHtml()">
-                <option value="thsarabun" ${state.printFont === "thsarabun" ? "selected" : ""}>TH Sarabun New (มาตรฐานราชการ)</option>
-                <option value="sarabun" ${state.printFont === "sarabun" ? "selected" : ""}>Sarabun (Google Fonts สำรอง)</option>
-              </select>
-            </div>
-            <div class="field">
-              <label>ตัวเลข / ปี พ.ศ.-ค.ศ.</label>
-              <div class="flex-row" style="flex-wrap:nowrap;">
-                <select class="select" onchange="state.printThaiDigits=(this.value==='th'); renderPrintAreaHtml()">
-                  <option value="th" ${state.printThaiDigits ? "selected" : ""}>เลขไทย (๐-๙)</option>
-                  <option value="ar" ${!state.printThaiDigits ? "selected" : ""}>อารบิก (0-9)</option>
-                </select>
-                <select class="select" onchange="state.printBuddhistYear=(this.value==='be'); renderPrintAreaHtml()">
-                  <option value="be" ${state.printBuddhistYear ? "selected" : ""}>พ.ศ.</option>
-                  <option value="ce" ${!state.printBuddhistYear ? "selected" : ""}>ค.ศ.</option>
-                </select>
+          <div class="print-format-grid mb-3">
+            ${formats.map(f => `
+              <button class="btn ${state.printFormat === f.k ? "btn-primary" : ""}" style="flex-direction:column;height:auto;padding:8px 6px;" onclick="state.printFormat='${f.k}'; if(state.printFormat!=='daily' && state.printDailyMode==='batch'){state.printDailyMode='single';} renderPrintCenter()">
+                <span class="text-sm">${f.t}</span>
+                <span class="text-xs" style="font-weight:400;opacity:0.85;">${f.s}</span>
+              </button>
+            `).join("")}
+          </div>
+
+          ${dailyControlsHtml}
+
+          ${state.printFormat === "scurve" ? `
+            <div class="print-range-panel">
+              <div class="flex-between">
+                <div class="flex-row">
+                  <span class="text-xs font-bold text-muted">ตั้งค่ากราฟ S-Curve:</span>
+                  <div class="segmented-ctrl">
+                    <button type="button" class="segmented-btn ${state.sCurveUnit === "pct" ? "active" : ""}" onclick="state.sCurveUnit='pct'; renderPrintCenter()">% สะสม</button>
+                    <button type="button" class="segmented-btn ${state.sCurveUnit === "thb" ? "active" : ""}" onclick="state.sCurveUnit='thb'; renderPrintCenter()">มูลค่า (บาท)</button>
+                  </div>
+                  <div class="segmented-ctrl">
+                    <button type="button" class="segmented-btn ${state.sCurveGranularity === "monthly" ? "active" : ""}" onclick="state.sCurveGranularity='monthly'; renderPrintCenter()">รายเดือน</button>
+                    <button type="button" class="segmented-btn ${state.sCurveGranularity === "daily" ? "active" : ""}" onclick="state.sCurveGranularity='daily'; renderPrintCenter()">รายวัน</button>
+                  </div>
+                  <label class="flex-row text-xs" style="cursor:pointer;">
+                    <input type="checkbox" ${state.sCurveShowHistogram ? "checked" : ""} onchange="state.sCurveShowHistogram=this.checked; renderPrintAreaHtml()"> แสดงแท่งงวดงาน
+                  </label>
+                </div>
+                <div class="flex-row">
+                  <button type="button" class="btn btn-xs" onclick="openSCurveBaselineModal(null)">⚙️ ตั้งค่าแผน Baseline</button>
+                  <button type="button" class="btn btn-xs btn-success" onclick="exportSCurveCsv(null)">⬇ CSV</button>
+                </div>
               </div>
             </div>
-            <div class="field">
-              <label>ซูมตัวอย่าง: ${Math.round(state.printZoom * 100)}%</label>
-              <input type="range" min="0.45" max="1.15" step="0.05" value="${state.printZoom}" oninput="state.printZoom=parseFloat(this.value); document.getElementById('print-zoom-wrap').style.transform='scale('+this.value+')'; this.previousElementSibling.textContent='ซูมตัวอย่าง: '+Math.round(this.value*100)+'%'">
-            </div>
-            ${showMonthPicker ? `
-              <div class="field">
-                <label>เลือกเดือน</label>
-                <select class="select" onchange="state.printMonth=this.value; renderPrintAreaHtml()">
-                  ${months.map(mk => `<option value="${mk}" ${mk === state.printMonth ? "selected" : ""}>${formatMonthLabel(mk, true, false)}</option>`).join("")}
-                </select>
-              </div>
-            ` : showTableSizeSlider ? `
-              <div class="field">
-                <label>ขนาดฟอนต์ตาราง: ${state.printTableSize}pt</label>
-                <input type="range" min="9" max="12.5" step="0.5" value="${state.printTableSize}" oninput="state.printTableSize=parseFloat(this.value); document.documentElement.style.setProperty('--print-table-size', this.value+'pt'); this.previousElementSibling.textContent='ขนาดฟอนต์ตาราง: '+this.value+'pt'">
-              </div>
-            ` : ""}
+          ` : ""}
           </div>
 
           <div class="flex-between mb-2">
             <div class="flex-row text-xs">
               ${state.printFormat === "daily" ? `<label class="flex-row" style="cursor:pointer;"><input type="checkbox" ${state.printDailyShowDisbursement ? "checked" : ""} onchange="state.printDailyShowDisbursement=this.checked; renderPrintAreaHtml()"> แสดงตารางผลการเบิกจ่าย (งวดที่ 1–3) ในรายวันด้วย</label>` : ""}
-              ${state.printFormat === "monthly" ? `<label class="flex-row" style="cursor:pointer;"><input type="checkbox" ${state.printMonthlyIncludeDailyLog ? "checked" : ""} onchange="state.printMonthlyIncludeDailyLog=this.checked; renderPrintAreaHtml()"> แนบตารางบันทึกรายวันประจำเดือนในหน้าถัดไป</label>` : ""}
+              ${state.printFormat === "monthly" ? `
+                <label class="flex-row" style="cursor:pointer;"><input type="checkbox" ${state.printMonthlyIncludeDailyLog ? "checked" : ""} onchange="state.printMonthlyIncludeDailyLog=this.checked; renderPrintAreaHtml()"> แนบตารางบันทึกรายวันประจำเดือนในหน้าถัดไป</label>
+                <label class="flex-row" style="cursor:pointer;"><input type="checkbox" ${state.printMonthlyIncludeSCurve ? "checked" : ""} onchange="state.printMonthlyIncludeSCurve=this.checked; renderPrintAreaHtml()"> แนบกราฟ S-Curve สะสมผลงานในหน้าถัดไป</label>
+              ` : ""}
+              ${state.printFormat === "contract" ? `
+                <label class="flex-row" style="cursor:pointer;"><input type="checkbox" ${state.printContractIncludeSCurve ? "checked" : ""} onchange="state.printContractIncludeSCurve=this.checked; renderPrintAreaHtml()"> แนบกราฟ S-Curve และตารางเปรียบเทียบในหน้าถัดไป</label>
+              ` : ""}
             </div>
             <div class="text-xs text-muted">Chrome/Edge Windows: <strong>Save as PDF | A4 | Margins: None | Scale: 100% | ✓ Background graphics | ✕ Headers &amp; footers</strong></div>
           </div>
@@ -3975,6 +5293,8 @@
         area.innerHTML = buildMatrixHtml(p, state.printMonth, useBE, useThai);
       } else if (state.printFormat === "portfolio") {
         area.innerHTML = buildPortfolioHtml(useBE, useThai);
+      } else if (state.printFormat === "scurve") {
+        area.innerHTML = buildSCurveLandscapeSheetHtml(p, useBE, useThai);
       }
     }
 
@@ -4252,8 +5572,8 @@
                 }).join("") : `<tr><td colspan="6" style="text-align:center;">ยังไม่มีรายการบันทึกในเดือนนี้</td></tr>`}
               </tbody>
             </table>
-          </div>
-        `;
+      if (state.printMonthlyIncludeSCurve) {
+        appendix += buildSCurveAttachmentSheetHtml(p, useBE, useThai, `ประจำเดือน${formatMonthLabel(monthKey, useBE, useThai)}`);
       }
       return mainSheet + appendix;
     }
@@ -4480,53 +5800,133 @@
             </div>
           </div>
         </div>
+        ${state.printContractIncludeSCurve ? buildSCurveAttachmentSheetHtml(p, useBE, useThai, "ตลอดอายุสัญญา") : ""}
       `;
     }
 
-    function buildMatrixHtml(p, monthKey, useBE, useThai) {
-      const reps = getReportsForProject(p.id);
+    // --- หน้าพิมพ์รายงานกราฟ S-Curve A4 แนวนอน (รูปแบบที่ 7) ---
+    function buildSCurvePrintTableHtml(sc, hasThb, useBE, useThai) {
+      return `
+        <table class="scurve-print-table">
+          <colgroup>
+            ${hasThb
+              ? `<col style="width:15%;"><col style="width:9%;"><col style="width:9%;"><col style="width:9%;"><col style="width:9%;"><col style="width:9%;"><col style="width:13.5%;"><col style="width:13.5%;"><col style="width:13%;">`
+              : `<col style="width:22%;"><col style="width:14%;"><col style="width:16%;"><col style="width:14%;"><col style="width:16%;"><col style="width:18%;">`}
+          </colgroup>
+          <thead>
+            <tr>
+              <th>เดือน</th>
+              <th>แผนงวด %</th>
+              <th>แผนสะสม %</th>
+              <th>จริงงวด %</th>
+              <th>จริงสะสม %</th>
+              <th>ผลต่าง (+/- %)</th>
+              ${hasThb ? `<th>แผนสะสม (บาท)</th><th>จริงสะสม (บาท)</th><th>ผลต่าง (บาท)</th>` : ""}
+            </tr>
+          </thead>
+          <tbody>
+            ${sc.monthlyRows.map(mr => {
+              const mLbl = formatMonthLabel(mr.monthKey, useBE, useThai);
+              const vTxt = mr.variance !== null ? (Math.abs(mr.variance) < 0.005 ? fmtMemoPct(0, useThai) : fmtMemoSignedPct(mr.variance, useThai)) : "-";
+              const vAmt = mr.varianceAmt !== null ? `${mr.varianceAmt > 0 ? "+" : ""}${fmtMemoCurrency(mr.varianceAmt, useThai, 0)}` : "-";
+              return `<tr class="${mr.isEotMonth ? "cell-holiday" : ""}">
+                <td style="font-weight:700;">${escapeHtml(mLbl)}${mr.isEotMonth ? " (EOT)" : ""}</td>
+                <td style="text-align:right;">${mr.planMonth !== null ? fmtMemoPct(mr.planMonth, useThai) : "-"}</td>
+                <td style="text-align:right;font-weight:700;">${mr.planCum !== null ? fmtMemoPct(mr.planCum, useThai) : "-"}</td>
+                <td style="text-align:right;">${mr.actualMonth !== null ? fmtMemoPct(mr.actualMonth, useThai) : "-"}</td>
+                <td style="text-align:right;font-weight:700;">${mr.actualCum !== null ? fmtMemoPct(mr.actualCum, useThai) : "-"}</td>
+                <td style="text-align:right;font-weight:700;">${vTxt}</td>
+                ${hasThb ? `
+                  <td style="text-align:right;">${mr.planCumAmt !== null ? fmtMemoCurrency(mr.planCumAmt, useThai, 0) : "-"}</td>
+                  <td style="text-align:right;">${mr.actualCumAmt !== null ? fmtMemoCurrency(mr.actualCumAmt, useThai, 0) : "-"}</td>
+                  <td style="text-align:right;">${vAmt}</td>
+                ` : ""}
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function buildSCurveLandscapeSheetHtml(p, useBE, useThai) {
+      const sc = computeSCurveData(p, getReportsForProject(p.id), state.sCurveGranularity);
+      const unit = (state.sCurveUnit === "thb" && sc.contractValue > 0) ? "thb" : "pct";
+      const hasThb = sc.contractValue > 0;
       const effEnd = getProjectEffectiveEndDmy(p);
-      const months = getProjectMonthsForPicker(p, reps);
-      const sKey = dmyToCompact(p.startDate);
-      const eKey = dmyToCompact(effEnd);
-      const mapByDate = {};
-      reps.forEach(r => { mapByDate[r.date] = r; });
-      const dayColW = (87 / 31).toFixed(2) + "%";
+      const latestDateLabel = sc.latestLabel && sc.latestLabel !== "-" ? sc.latestLabel : formatDatePrint(todayDmy(), useBE, useThai, true);
+      const diffTxt = Math.abs(sc.variance) < 0.005 ? fmtMemoPct(0, useThai) : fmtMemoSignedPct(sc.variance, useThai);
+      const sgs = (p.supervisors && p.supervisors.length) ? p.supervisors : ((p.signers && p.signers.length) ? p.signers : []);
+
       return `
         <div class="a4-sheet landscape compact-report">
-          <div style="text-align:center;margin-bottom:4mm;">
-            <div style="font-size:1.35em;font-weight:700;">ตารางคุมการปฏิบัติงานรายวัน (Matrix ๑–๓๑)</div>
-            <div>${escapeHtml(p.name)} • สัญญาเลขที่ ${escapeHtml(fmtNum(p.contractNo || "-", useThai))}</div>
+          <div style="text-align:center;margin-bottom:2.5mm;">
+            <div style="font-size:1.38em;font-weight:700;">แผนภูมิความก้าวหน้าสะสม (S-Curve) เปรียบเทียบแผนงานกับผลงานจริง</div>
+            <div style="font-weight:700;">${escapeHtml(p.name)}</div>
+            <div style="font-size:0.92em;">${escapeHtml(p.owner || "-")} • สัญญาเลขที่ ${escapeHtml(fmtNum(p.contractNo || "-", useThai))} • ระยะเวลา ${formatDatePrint(p.startDate, useBE, useThai, true)} – ${formatDatePrint(effEnd, useBE, useThai, true)}${Number(p.eotDays || 0) > 0 ? ` (รวม EOT ${fmtNum(p.eotDays, useThai)} วัน)` : ""}${hasThb ? ` • ค่างาน ${fmtMemoCurrency(p.contractValue, useThai, 2)} บาท` : ""}</div>
           </div>
-          <table>
-            <colgroup><col style="width:13%;">${Array.from({ length: 31 }, () => `<col style="width:${dayColW};">`).join("")}</colgroup>
-            <thead>
-              <tr><th>เดือน</th>${Array.from({ length: 31 }, (_, i) => `<th style="padding:2pt 1pt;">${fmtNum(i + 1, useThai)}</th>`).join("")}</tr>
-            </thead>
-            <tbody>
-              ${months.map(mk => {
-                const [y, m] = mk.split("-").map(Number);
-                const dim = new Date(y, m, 0).getDate();
-                const shortLbl = `${THAI_MONTHS_SHORT[m - 1]} ${String((useBE ? y + 543 : y)).slice(-2)}`;
-                return `<tr>
-                  <td style="font-weight:700;white-space:nowrap;">${escapeHtml(fmtNum(shortLbl, useThai))}</td>
-                  ${Array.from({ length: 31 }, (_, i) => {
-                    const day = i + 1;
-                    if (day > dim) return `<td class="cell-muted"></td>`;
-                    const dmy = `${pad2(day)}/${pad2(m)}/${y}`;
-                    const k = dmyToCompact(dmy);
-                    if (k < sKey || k > eKey) return `<td class="cell-muted"></td>`;
-                    const r = mapByDate[dmy];
-                    if (!r) return `<td style="text-align:center;">-</td>`;
-                    const cls = r.dayType === "วันทำงาน" ? "cell-work" : (r.dayType.includes("ฝน") || r.dayType.includes("สั่ง") ? "cell-rain" : "cell-holiday");
-                    const sym = r.dayType === "วันทำงาน" ? "ท" : (r.dayType.includes("ฝน") ? "ฝ" : (r.dayType.includes("สั่ง") ? "ส" : "ห"));
-                    return `<td class="${cls}" style="text-align:center;font-weight:700;padding:2pt 1pt;">${sym}</td>`;
-                  }).join("")}
-                </tr>`;
-              }).join("")}
-            </tbody>
-          </table>
-          <div style="margin-top:3mm;font-size:0.95em;">สัญลักษณ์: <strong>ท</strong> = วันทำงาน, <strong>ห</strong> = วันหยุด, <strong>ฝ</strong> = หยุดฝนตก, <strong>ส</strong> = หยุดสั่งการ, <strong>-</strong> = ยังไม่บันทึก, สีเทา = นอกระยะสัญญา</div>
+
+          <div class="scurve-print-kpi-grid">
+            <div class="scurve-print-kpi"><div class="scurve-print-kpi-lbl">แผนสะสมล่าสุด</div><div class="scurve-print-kpi-val">${fmtMemoPct(sc.latestPlan, useThai)}</div></div>
+            <div class="scurve-print-kpi"><div class="scurve-print-kpi-lbl">ผลงานจริงสะสม</div><div class="scurve-print-kpi-val">${fmtMemoPct(sc.latestActual, useThai)}</div></div>
+            <div class="scurve-print-kpi"><div class="scurve-print-kpi-lbl">ผลต่าง (+/- เร็ว/ช้า)</div><div class="scurve-print-kpi-val">${diffTxt}</div></div>
+            <div class="scurve-print-kpi"><div class="scurve-print-kpi-lbl">ดัชนี SPI</div><div class="scurve-print-kpi-val">${sc.spi > 0 ? fmtNum(sc.spi.toFixed(2), useThai) : "-"}</div></div>
+            <div class="scurve-print-kpi"><div class="scurve-print-kpi-lbl">สถานะ ณ ${escapeHtml(fmtNum(latestDateLabel, useThai))}</div><div class="scurve-print-kpi-val">${escapeHtml(sc.statusText)}</div></div>
+          </div>
+
+          <div class="scurve-print-chart-box">
+            ${buildSCurveSvg(sc, { unit, showHistogram: state.sCurveShowHistogram, theme: "print", width: 1040, height: 270, interactive: false, useBE, useThai })}
+            ${buildSCurveLegendHtml(true, state.sCurveShowHistogram, sc)}
+          </div>
+
+          ${buildSCurvePrintTableHtml(sc, hasThb, useBE, useThai)}
+
+          ${sgs.length ? `
+            <div class="signature-block" style="margin-top:6mm;">
+              <div class="sig-grid">
+                ${sgs.slice(0, 3).map(s => `
+                  <div>
+                    <div class="sig-line" style="margin-top:16pt;">ลงชื่อ.....................................</div>
+                    <div>${escapeHtml(s.name || "")}</div>
+                    <div>${escapeHtml(s.position || s.role || "ผู้ควบคุมงาน")}</div>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    // --- เอกสารแนบกราฟ S-Curve แนวตั้ง (ใช้แนบท้ายรายงานประจำเดือน / สรุปตลอดสัญญา) ---
+    function buildSCurveAttachmentSheetHtml(p, useBE, useThai, subtitleText) {
+      const sc = computeSCurveData(p, getReportsForProject(p.id), "monthly");
+      const unit = (state.sCurveUnit === "thb" && sc.contractValue > 0) ? "thb" : "pct";
+      const hasThb = sc.contractValue > 0;
+      const diffTxt = Math.abs(sc.variance) < 0.005 ? fmtMemoPct(0, useThai) : fmtMemoSignedPct(sc.variance, useThai);
+      const effEnd = getProjectEffectiveEndDmy(p);
+
+      return `
+        <div class="a4-sheet compact-report page-break">
+          <div style="text-align:center;margin-bottom:4mm;">
+            <div style="font-size:1.35em;font-weight:700;">เอกสารแนบ: แผนภูมิความก้าวหน้าสะสม (S-Curve)</div>
+            <div style="font-weight:700;">${escapeHtml(subtitleText || "")} • ${escapeHtml(p.name)}</div>
+            <div style="font-size:0.92em;">สัญญาเลขที่ ${escapeHtml(fmtNum(p.contractNo || "-", useThai))} • ${formatDatePrint(p.startDate, useBE, useThai, true)} – ${formatDatePrint(effEnd, useBE, useThai, true)}</div>
+          </div>
+
+          <div class="scurve-print-kpi-grid">
+            <div class="scurve-print-kpi"><div class="scurve-print-kpi-lbl">แผนสะสม</div><div class="scurve-print-kpi-val">${fmtMemoPct(sc.latestPlan, useThai)}</div></div>
+            <div class="scurve-print-kpi"><div class="scurve-print-kpi-lbl">จริงสะสม</div><div class="scurve-print-kpi-val">${fmtMemoPct(sc.latestActual, useThai)}</div></div>
+            <div class="scurve-print-kpi"><div class="scurve-print-kpi-lbl">ผลต่าง</div><div class="scurve-print-kpi-val">${diffTxt}</div></div>
+            <div class="scurve-print-kpi"><div class="scurve-print-kpi-lbl">SPI</div><div class="scurve-print-kpi-val">${sc.spi > 0 ? fmtNum(sc.spi.toFixed(2), useThai) : "-"}</div></div>
+            <div class="scurve-print-kpi"><div class="scurve-print-kpi-lbl">สถานะ</div><div class="scurve-print-kpi-val">${escapeHtml(sc.statusText)}</div></div>
+          </div>
+
+          <div class="scurve-print-chart-box">
+            ${buildSCurveSvg(sc, { unit, showHistogram: state.sCurveShowHistogram, theme: "print", width: 760, height: 280, interactive: false, useBE, useThai })}
+            ${buildSCurveLegendHtml(true, state.sCurveShowHistogram, sc)}
+          </div>
+
+          ${buildSCurvePrintTableHtml(sc, hasThb, useBE, useThai)}
         </div>
       `;
     }
@@ -5015,6 +6415,7 @@
                     <td class="text-sm">${escapeHtml(p.contractor || "-")}</td>
                     <td class="text-sm">${escapeHtml(p.startDate)} – ${escapeHtml(getProjectEffectiveEndDmy(p))} ${Number(p.eotDays || 0) > 0 ? `<span class="badge badge-amber">EOT +${p.eotDays}</span>` : ""}</td>
                     <td class="text-center" style="white-space:nowrap;">
+                      <button class="btn btn-xs" data-pid="${escapeHtml(p.id)}" onclick="openSCurveBaselineModal(this.dataset.pid)">📈 S-Curve</button>
                       <button class="btn btn-xs" data-pid="${escapeHtml(p.id)}" onclick="openProjectModal(this.dataset.pid)">แก้ไข</button>
                       <button class="btn btn-xs btn-danger" data-pid="${escapeHtml(p.id)}" onclick="confirmDeleteProject(this.dataset.pid)">ลบ</button>
                     </td>
@@ -5108,6 +6509,8 @@
             { label: "งวดที่ 3", value: "", note: "" }
           ],
           monthlyOverrides: {},
+          sCurvePlan: {},
+          sCurveActualOverride: {},
           settings: { thaiDigits: true, buddhistYearPrint: true }
         };
       }
@@ -5454,6 +6857,12 @@
     // N. INITIALIZATION
     // =========================================================================
     window.addEventListener("DOMContentLoaded", () => {
+      if (!document.getElementById("scurve-tooltip")) {
+        const tip = document.createElement("div");
+        tip.id = "scurve-tooltip";
+        tip.className = "no-print";
+        document.body.appendChild(tip);
+      }
       loadLocal();
       renderHeader();
       switchTab("dashboard");
