@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Smart Daily Report — ระบบรายงานประจำวันงานโครงการ (Multi-Project + Google Sheets DB v2.0)</title>
+  <title>Smart Daily Report — ระบบรายงานประจำวันงานโครงการ (Multi-Project + BOQ Gantt + S-Curve v2.1)</title>
 
-  <!-- Google Fonts: Sarabun (เฉพาะน้ำหนัก 400 และ 700 regular + italic เพื่อป้องกัน faux bold) และ Noto Sans Thai สำหรับ Dark UI -->
+  <!-- Google Fonts: Sarabun (เฉพาะน้ำหนัก 400 และ 700 regular + italic กัน faux bold) และ Noto Sans Thai สำหรับ Dark UI -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&family=Sarabun:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
@@ -16,6 +16,12 @@
   </style>
 
   <style>
+    /* =====================================================================
+       0. NAMED @page (รองรับพิมพ์ผสมหน้า 1 แนวตั้ง + หน้า 2-3 แนวนอนใน PDF เดียว)
+       ===================================================================== */
+    @page portrait-page { size: A4 portrait; margin: 0; }
+    @page landscape-page { size: A4 landscape; margin: 0; }
+
     /* =====================================================================
        1. DARK UI DESIGN TOKENS & RESET (แยกขาดจากกระดาษพิมพ์ A4 สีขาว)
        ===================================================================== */
@@ -335,7 +341,7 @@
       color: #93c5fd;
     }
 
-    /* แผงควบคุมช่วงวันที่พิมพ์รายงานประจำวัน และ S-Curve */
+    /* แผงควบคุมช่วงวันที่พิมพ์รายงานประจำวัน, S-Curve และ BOQ Gantt */
     .print-range-panel {
       background: var(--surface-3);
       border: 1px solid var(--border);
@@ -528,7 +534,7 @@
       border-radius: 14px;
       width: 100%;
       max-width: 720px;
-      max-height: 90vh;
+      max-height: 92vh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -563,7 +569,7 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      max-width: 400px;
+      max-width: 420px;
       pointer-events: none;
     }
     .toast {
@@ -584,16 +590,6 @@
     .toast.info { background: #1e3a8a; border-color: #3b82f6; }
     @keyframes slideIn { from { transform: translateY(12px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
-    .print-tip-box {
-      background: var(--surface-3);
-      border: 1px dashed var(--border);
-      border-radius: var(--radius-sm);
-      padding: 8px 12px;
-      font-size: 12px;
-      color: #cbd5e1;
-      line-height: 1.5;
-    }
-
     .print-empty-state {
       max-width: 160mm;
       margin: 40px auto;
@@ -608,17 +604,14 @@
     }
 
     /* =====================================================================
-       3.5 S-CURVE SYSTEM (DARK UI + INTERACTIVE TOOLTIP + PRINT GRID)
+       3.5 S-CURVE SYSTEM & 8-FORMAT PRINT GRID
        ===================================================================== */
     .print-format-grid {
       display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 8px;
     }
-    @media (max-width: 1120px) {
-      .print-format-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    }
-    @media (max-width: 640px) {
+    @media (max-width: 900px) {
       .print-format-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
@@ -731,6 +724,29 @@
       margin-top: 10px;
     }
 
+    /* BOQ Editor table compact inputs */
+    .boq-edit-table td { padding: 4px 5px; }
+    .boq-edit-table .input { padding: 4px 6px; font-size: 12px; }
+    .boq-size-meter {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .boq-size-bar {
+      width: 90px;
+      height: 7px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .boq-size-fill { height: 100%; border-radius: 999px; }
+
     /* =====================================================================
        4. PURE WHITE A4 PRINT AREA (TH SARABUN NEW + WINDOWS DESKTOP RULES)
        ===================================================================== */
@@ -778,10 +794,12 @@
       position: relative;
       color: #000;
     }
+    .a4-sheet.portrait-sheet { page: portrait-page; }
     .a4-sheet.landscape {
       width: 297mm;
       min-height: 210mm;
-      padding: 10mm 12mm;
+      padding: 8mm 10mm;
+      page: landscape-page;
     }
     .a4-sheet.compact-report {
       padding: 12mm;
@@ -789,11 +807,13 @@
       line-height: 1.24;
     }
     .a4-sheet.landscape.compact-report {
+      padding: 8mm 10mm;
       font-size: var(--print-table-size, 10pt);
       line-height: 1.2;
     }
     .a4-sheet.cover-sheet {
       padding: 14mm;
+      page: portrait-page;
     }
     .cover-frame {
       border: 3pt double #000;
@@ -867,6 +887,7 @@
       line-height: 1.18;
       color: #000;
       background: #fff;
+      page: portrait-page;
     }
     .print-area.font-sarabun .a4-sheet.memo-sheet {
       font-size: 12.2pt;
@@ -940,7 +961,6 @@
       font-weight: 700;
       white-space: nowrap;
     }
-    /* ช่องว่างสำหรับเขียน/เติมเลขหนังสือเองระหว่างคำนำหน้าเดิม กับ /ปี */
     .memo-doc-blank {
       display: inline-block;
       width: 15mm;
@@ -953,7 +973,7 @@
       margin: 1mm 0 1mm 0;
     }
 
-    /* Unified 6-column table matching exact form proportions: 14% | 7% | 19% | 20% | 20% | 20% */
+    /* Unified 6-column table: 14% | 7% | 19% | 20% | 20% | 20% */
     .print-area table.memo-table {
       width: 100%;
       border-collapse: collapse;
@@ -1064,7 +1084,7 @@
     }
     .memo-sup-line { margin-bottom: 1pt; letter-spacing: -0.2pt; }
 
-    /* Official S-Curve Print Styling (TH Sarabun New + Greyscale/B&W Laser Safe) */
+    /* Official S-Curve Print Styling */
     .scurve-print-chart-box {
       border: 0.75pt solid #000;
       padding: 2.5mm 3mm 2mm 3mm;
@@ -1112,6 +1132,410 @@
     .print-area table.scurve-print-table td {
       padding: 1.8pt 3pt;
       vertical-align: middle;
+    }
+
+    /* =====================================================================
+       4.5 BOQ GANTT + S-CURVE FULL-PROJECT SHEET (LIKE PDF PAGES 2-3)
+       ===================================================================== */
+    .print-area .a4-sheet.boq-sheet {
+      width: 297mm;
+      min-height: 210mm;
+      padding: 6.5mm 8mm 6mm 8mm;
+      background: #fff;
+      font-size: 8.6pt;
+      line-height: 1.12;
+      color: #000;
+      page: landscape-page;
+    }
+    .print-area.font-sarabun .a4-sheet.boq-sheet {
+      font-size: 7.4pt;
+      line-height: 1.16;
+    }
+    .boq-header-box {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8pt;
+      margin-bottom: 2mm;
+      border-bottom: 1pt solid #000;
+      padding-bottom: 1.2mm;
+      font-size: 1.02em;
+      line-height: 1.2;
+    }
+    .boq-header-left { flex: 1; min-width: 0; }
+    .boq-header-right { text-align: right; white-space: nowrap; flex-shrink: 0; }
+
+    .boq-frame {
+      border: 1pt solid #000;
+      width: 100%;
+      background: #fff;
+    }
+    /* Header band: 3% | 26% | 8.5% | 5% | 5% | 52.5% */
+    .boq-grid-cols {
+      display: grid;
+      grid-template-columns: 3.2% 26.3% 8.5% 4.8% 4.7% 52.5%;
+      width: 100%;
+    }
+    .boq-head-top {
+      background: #e2e8f0 !important;
+      border-bottom: 0.75pt solid #000;
+      font-weight: 700;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .boq-cell {
+      border-right: 0.5pt solid #475569;
+      padding: 0 2.5pt;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      min-width: 0;
+    }
+    .boq-cell:last-child { border-right: none; }
+    .boq-cell.c { justify-content: center; text-align: center; }
+    .boq-cell.r { justify-content: flex-end; text-align: right; }
+    .boq-cell.title-cell {
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      display: block;
+      line-height: inherit;
+      padding-top: 0.5pt;
+    }
+    .boq-timeline-hdr-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      padding: 0 !important;
+    }
+    .boq-band-strip {
+      position: relative;
+      width: 100%;
+      height: 4.3mm;
+      border-bottom: 0.5pt solid #000;
+      background: #dbeafe !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .boq-band-item {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-right: 0.6pt solid #1e3a8a;
+      font-size: 0.85em;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      padding: 0 2pt;
+      background: #eff6ff !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .boq-band-item:nth-child(even) {
+      background: #dbeafe !important;
+    }
+    .boq-month-strip {
+      display: grid;
+      width: 100%;
+      height: 4.8mm;
+    }
+    .boq-month-hdr {
+      border-right: 0.5pt solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.86em;
+      font-weight: 700;
+      white-space: nowrap;
+      background: #eef2f6 !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .boq-month-hdr:last-child { border-right: none; }
+
+    /* Body container: left columns + right timeline with overlaid S-Curve */
+    .boq-body-wrap {
+      display: grid;
+      grid-template-columns: 47.5% 52.5%;
+      width: 100%;
+      position: relative;
+    }
+    .boq-left-rows {
+      border-right: 0.75pt solid #000;
+      width: 100%;
+    }
+    .boq-left-row {
+      display: grid;
+      grid-template-columns: 6.737% 55.368% 17.895% 10.105% 9.895%;
+      border-bottom: 0.4pt solid #cbd5e1;
+      font-size: 0.92em;
+      background: #fff;
+    }
+    .boq-left-row:nth-child(even) {
+      background: #f8fafc !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .boq-left-row.is-milestone {
+      background: #f1f5f9 !important;
+      font-weight: 700;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .boq-left-row:last-child { border-bottom: none; }
+
+    .boq-right-timeline {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      background: #fff;
+    }
+    .boq-grid-bg {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .boq-grid-month-col {
+      border-right: 0.5pt solid #94a3b8;
+      position: relative;
+      background: linear-gradient(
+        to right,
+        transparent 0%,
+        transparent 24.5%,
+        rgba(203,213,225,0.45) 25%,
+        transparent 25.5%,
+        transparent 49.5%,
+        rgba(203,213,225,0.45) 50%,
+        transparent 50.5%,
+        transparent 74.5%,
+        rgba(203,213,225,0.45) 75%,
+        transparent 75.5%
+      );
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .boq-grid-month-col:last-child { border-right: none; }
+
+    .boq-h-grid {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .boq-h-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-bottom: 0.4pt solid rgba(148, 163, 184, 0.35);
+    }
+    .boq-h-line.pct-guide {
+      border-bottom: 0.5pt dashed rgba(30, 58, 138, 0.25);
+    }
+    .boq-bars-layer {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+    }
+    .boq-bar-row {
+      position: relative;
+      width: 100%;
+      border-bottom: 0.4pt solid rgba(203, 213, 225, 0.7);
+    }
+    .boq-bar-row:last-child { border-bottom: none; }
+    .boq-bar-plan {
+      position: absolute;
+      top: 16%;
+      height: 30%;
+      background: #2563eb !important;
+      border: 0.3pt solid #1e3a8a;
+      border-radius: 0.6pt;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .boq-bar-actual {
+      position: absolute;
+      bottom: 14%;
+      height: 30%;
+      background: #16a34a !important;
+      border: 0.3pt solid #14532d;
+      border-radius: 0.6pt;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .boq-milestone-bar {
+      position: absolute;
+      top: 28%;
+      height: 44%;
+      background: #0f172a !important;
+      border-radius: 0.6pt;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .boq-milestone-actual {
+      position: absolute;
+      top: 36%;
+      height: 28%;
+      background: #16a34a !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .boq-cutoff-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 0;
+      border-left: 1.2pt dashed #dc2626;
+      z-index: 6;
+      pointer-events: none;
+    }
+    .boq-cutoff-tag {
+      position: absolute;
+      top: 1pt;
+      background: #fee2e2 !important;
+      border: 0.5pt solid #dc2626;
+      color: #991b1b !important;
+      font-size: 0.72em;
+      font-weight: 700;
+      padding: 0 2pt;
+      white-space: nowrap;
+      z-index: 8;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .boq-scurve-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .boq-yaxis-ticks {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 1.5pt;
+      z-index: 7;
+      pointer-events: none;
+    }
+    .boq-ytick {
+      position: absolute;
+      right: 0;
+      transform: translateY(-50%);
+      font-size: 0.7em;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.85) !important;
+      padding: 0 1.5pt;
+      line-height: 1;
+      color: #1e3a8a !important;
+    }
+    .boq-end-pill {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      font-size: 0.72em;
+      font-weight: 700;
+      padding: 0.5pt 2.5pt;
+      border-radius: 1.5pt;
+      border: 0.5pt solid #000;
+      white-space: nowrap;
+      z-index: 9;
+      background: #fff !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .boq-end-pill.plan { border-color: #1e3a8a; color: #1e3a8a !important; background: #eff6ff !important; }
+    .boq-end-pill.actual { border-color: #14532d; color: #14532d !important; background: #dcfce7 !important; }
+
+    /* Sum & Monthly Cumulative Strip on Final Page */
+    .boq-sum-row {
+      display: grid;
+      grid-template-columns: 3.2% 26.3% 8.5% 4.8% 4.7% 52.5%;
+      border-top: 1pt solid #000;
+      background: #eef2f6 !important;
+      font-weight: 700;
+      font-size: 0.92em;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .boq-cum-row {
+      display: grid;
+      grid-template-columns: 47.5% 52.5%;
+      border-top: 0.5pt solid #334155;
+      font-size: 0.8em;
+      background: #fff;
+    }
+    .boq-cum-row .boq-cum-lbl {
+      padding: 1pt 4pt;
+      border-right: 0.75pt solid #000;
+      text-align: right;
+      font-weight: 700;
+      background: #f8fafc !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .boq-cum-months {
+      display: grid;
+      width: 100%;
+    }
+    .boq-cum-cell {
+      border-right: 0.5pt solid #94a3b8;
+      text-align: center;
+      padding: 1pt 0.5pt;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .boq-cum-cell:last-child { border-right: none; }
+
+    /* Bottom Summary & Legend Box (matching PDF Page 3) */
+    .boq-footer-grid {
+      display: grid;
+      grid-template-columns: 52% 24% 24%;
+      gap: 4mm;
+      margin-top: 2mm;
+      align-items: start;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .boq-summary-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88em;
+      line-height: 1.15;
+    }
+    .print-area table.boq-summary-tbl th,
+    .print-area table.boq-summary-tbl td {
+      border: 0.6pt solid #000;
+      padding: 1.2pt 3.5pt;
+      vertical-align: middle;
+    }
+    .boq-legend-box {
+      border: 0.6pt solid #000;
+      padding: 2pt 4pt;
+      font-size: 0.86em;
+      line-height: 1.38;
+      background: #f8fafc !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .boq-leg-item { display: flex; align-items: center; gap: 4pt; }
+    .boq-leg-bar { display: inline-block; width: 12pt; height: 4.5pt; border-radius: 0.5pt; flex-shrink: 0; }
+    .boq-leg-line { display: inline-block; width: 14pt; height: 0; border-top: 1.6pt dashed #dc2626; flex-shrink: 0; }
+    .boq-sig-mini {
+      text-align: center;
+      font-size: 0.88em;
+      line-height: 1.25;
+      padding-top: 4pt;
+    }
+    .boq-sig-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 3pt 6pt;
     }
 
     /* =====================================================================
@@ -1171,6 +1595,12 @@
         font-size: 0.85em !important;
         line-height: 1.15 !important;
       }
+      .print-area table.boq-summary-tbl th,
+      .print-area table.boq-summary-tbl td {
+        border: 0.6pt solid #000 !important;
+        padding: 1.2pt 3.5pt !important;
+        vertical-align: middle !important;
+      }
       .print-area th, .print-area strong, .print-area b { font-weight: 700 !important; }
       .print-area thead { display: table-header-group; }
       .print-area tfoot { display: table-row-group; }
@@ -1186,6 +1616,15 @@
         padding: 10mm 13mm 10mm 13mm !important;
         min-height: auto !important;
         width: 100% !important;
+        page: portrait-page !important;
+      }
+      .print-area .a4-sheet.boq-sheet {
+        padding: 6mm 8mm 5.5mm 8mm !important;
+        min-height: auto !important;
+        width: 100% !important;
+        page: landscape-page !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
       }
       .memo-doc-blank {
         display: inline-block !important;
@@ -1230,7 +1669,14 @@
       }
       .scurve-print-chart-box,
       .scurve-print-kpi,
-      .scurve-print-svg {
+      .scurve-print-svg,
+      .boq-frame,
+      .boq-bar-plan,
+      .boq-bar-actual,
+      .boq-milestone-bar,
+      .boq-band-item,
+      .boq-scurve-svg,
+      .boq-footer-grid {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
         break-inside: avoid !important;
@@ -1260,7 +1706,7 @@
         </div>
         <div>
           <div class="brand-title">Smart Daily Report</div>
-          <div class="brand-sub">ระบบรายงานประจำวันงานโครงการ (Multi-Project + Google Sheets DB v2.0)</div>
+          <div class="brand-sub">Multi-Project • Google Sheets DB v2.0 • BOQ Gantt &amp; S-Curve v2.1</div>
         </div>
       </div>
 
@@ -1327,6 +1773,7 @@
     const STORAGE_CONFIG_KEY = "sdr_cloud_config_v1";
     const STORAGE_QUEUE_KEY = "sdr_cloud_queue_v1";
     const MAX_IMAGE_CHARS = 40000;
+    const MAX_CELL_CHARS = 40000;
     const MAX_DAILY_RANGE_DAYS = 366;
 
     const THAI_MONTHS = ["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
@@ -1413,6 +1860,9 @@
     function toThaiDigits(str) {
       return String(str ?? "").replace(/\d/g, d => THAI_DIGITS[d]);
     }
+    function fromThaiDigits(str) {
+      return String(str ?? "").replace(/[๐-๙]/g, ch => String(THAI_DIGITS.indexOf(ch)));
+    }
     function fmtNum(val, useThai = false) {
       const s = String(val ?? "");
       return useThai ? toThaiDigits(s) : s;
@@ -1441,14 +1891,13 @@
     }
     function pad2(n) { return String(n).padStart(2, "0"); }
 
-    // ทำความสะอาดคำนำหน้าเลขหนังสือ: ตัดเฉพาะ "ที่ " และจุดไข่ปลาท้าย (".." / "...") หรือ "/" เก่า โดยคงจุด "." เดี่ยว (เช่น "ทนธ.พิเศษ.") ไว้ครบ
+    // ทำความสะอาดคำนำหน้าเลขหนังสือ: ตัดเฉพาะ "ที่ " และจุดไข่ปลาท้าย (".." / "...") หรือ "/" เก่า โดยคงจุด "." เดี่ยวไว้
     function cleanDocPrefix(raw) {
       let s = String(raw ?? "").trim();
       s = s.replace(/^ที่\s*/, "").replace(/\s*\.{2,}\s*\/?\s*$/, "").replace(/\s*\/\s*$/, "").trim();
       return s || DEFAULT_DOC_PREFIX;
     }
 
-    // ดึงเฉพาะส่วน "เลข" มาแสดงในช่องกรอก กรณีข้อมูลเดิมบันทึกไว้แบบเต็ม (เช่น ทนธ.พิเศษ.017.4/2569 -> 017.4)
     function extractDocNoNumberPart(p, storedDocNo) {
       const raw = String(storedDocNo ?? "").trim();
       if (!raw) return "";
@@ -1456,15 +1905,12 @@
       let s = raw.replace(/^ที่\s*/, "").trim();
       if (s.startsWith(prefix)) {
         s = s.slice(prefix.length).replace(/\/[\d๐-๙]{4}\s*$/, "").trim();
-        if (prefix.endsWith(".") && s.startsWith(".")) {
-          s = s.slice(1);
-        }
+        if (prefix.endsWith(".") && s.startsWith(".")) s = s.slice(1);
         return s;
       }
       return raw;
     }
 
-    // คำนวณส่วนประกอบเลขที่หนังสือ (ใช้ร่วมกันทั้งกระดาษพิมพ์ A4 และตัวอย่างสดในหน้าต่างแก้ไข)
     function resolveMemoDocNoParts(p, explicitDocNo, yearAD, useBE, useThai) {
       const prefix = cleanDocPrefix(p?.memoDocPrefix);
       const yrNum = Number(yearAD) || new Date().getFullYear();
@@ -1483,16 +1929,12 @@
         return { mode: "blank", prefix: fmtNum(prefix, useThai), sep: "", num: "", year: fmtNum(displayYear, useThai), full: "" };
       }
 
-      // กรณีข้อมูลเดิมหรือผู้ใช้พิมพ์เลขเต็มที่มี "/" หรือขึ้นต้นด้วยคำนำหน้าเดิมครบชุด ให้แสดงตามที่กรอก
       if (cleaned.includes("/") || (prefixNoSpace && cleanedNoSpace.startsWith(prefixNoSpace))) {
         return { mode: "full", prefix: "", sep: "", num: "", year: "", full: fmtNum(cleaned, useThai) };
       }
 
-      // กรณีใส่เฉพาะเลข: คงคำนำหน้าเดิม + เลข + /ปี ไว้เสมอ (ไม่ลบคำนำหน้าเดิมทิ้ง)
       let numPart = cleaned;
-      if (prefix.endsWith(".") && numPart.startsWith(".")) {
-        numPart = numPart.slice(1);
-      }
+      if (prefix.endsWith(".") && numPart.startsWith(".")) numPart = numPart.slice(1);
       const sep = (/[.\s\-]$/.test(prefix) || /^[.\s\-]/.test(numPart)) ? "" : " ";
       return {
         mode: "number",
@@ -1504,27 +1946,19 @@
       };
     }
 
-    // สร้าง HTML เลขที่หนังสือ: หากเว้นว่างจะคงคำนำหน้าเดิม + ช่องว่าง 15 มม. ให้ใส่เลขเอง + /ปี
     function buildMemoDocNoHtml(p, explicitDocNo, yearAD, useBE, useThai) {
       const parts = resolveMemoDocNoParts(p, explicitDocNo, yearAD, useBE, useThai);
       if (parts.mode === "blank") {
         return `${escapeHtml(parts.prefix)}<span class="memo-doc-blank" aria-label="เว้นว่างสำหรับกรอกเลขที่หนังสือ"></span>/${escapeHtml(parts.year)}`;
       }
-      if (parts.mode === "full") {
-        return escapeHtml(parts.full);
-      }
+      if (parts.mode === "full") return escapeHtml(parts.full);
       return `${escapeHtml(parts.prefix)}${escapeHtml(parts.sep)}${escapeHtml(parts.num)}/${escapeHtml(parts.year)}`;
     }
 
-    // ข้อความตัวอย่างเลขที่หนังสือสำหรับแสดงใน Modal แบบเรียลไทม์
     function formatMemoDocNoPreviewText(p, explicitDocNo, yearAD, useBE, useThai) {
       const parts = resolveMemoDocNoParts(p, explicitDocNo, yearAD, useBE, useThai);
-      if (parts.mode === "blank") {
-        return `ตัวอย่างบนเอกสาร: ที่  ${parts.prefix} [เว้นว่างสำหรับใส่เลข] /${parts.year}`;
-      }
-      if (parts.mode === "full") {
-        return `ตัวอย่างบนเอกสาร: ที่  ${parts.full}`;
-      }
+      if (parts.mode === "blank") return `ตัวอย่างบนเอกสาร: ที่  ${parts.prefix} [เว้นว่างสำหรับใส่เลข] /${parts.year}`;
+      if (parts.mode === "full") return `ตัวอย่างบนเอกสาร: ที่  ${parts.full}`;
       return `ตัวอย่างบนเอกสาร: ที่  ${parts.prefix}${parts.sep}${parts.num}/${parts.year}`;
     }
 
@@ -1547,11 +1981,10 @@
     function updateProjectDocPrefixPreview() {
       const el = document.getElementById("prj-doc-prefix-preview");
       if (!el || !prjDraft) return;
-      const yrAD = new Date().getFullYear();
       el.textContent = formatMemoDocNoPreviewText(
         { memoDocPrefix: prjDraft.memoDocPrefix },
         "",
-        yrAD,
+        new Date().getFullYear(),
         state.printBuddhistYear,
         state.printThaiDigits
       );
@@ -1559,14 +1992,14 @@
 
     function ymdToDmy(ymd) {
       if (!ymd) return "";
-      const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(ymd).trim());
+      const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(fromThaiDigits(String(ymd).trim()));
       if (!m) return normalizeDmyFlexible(ymd);
       let yr = Number(m[1]);
       if (yr >= 2400) yr -= 543;
       return `${pad2(m[3])}/${pad2(m[2])}/${yr}`;
     }
     function normalizeDmyFlexible(val) {
-      const s = String(val || "").trim();
+      const s = fromThaiDigits(String(val || "").trim());
       if (!s) return "";
       let m = /^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/.exec(s);
       if (m) {
@@ -1578,6 +2011,13 @@
       if (m) {
         let yr = Number(m[3]);
         if (yr >= 2400) yr -= 543;
+        return `${pad2(m[1])}/${pad2(m[2])}/${yr}`;
+      }
+      // รองรับปี 2 หลัก เช่น 08/08/69 หรือ 08/08/26
+      m = /^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2})$/.exec(s);
+      if (m) {
+        const y2 = Number(m[3]);
+        const yr = y2 >= 50 ? (2500 + y2 - 543) : (2000 + y2);
         return `${pad2(m[1])}/${pad2(m[2])}/${yr}`;
       }
       return s;
@@ -1738,7 +2178,6 @@
       return [raw, ""];
     }
 
-    // ตรวจสอบการติดตั้งฟอนต์ TH Sarabun New บนเครื่อง Windows
     function isFontInstalled(fontName) {
       try {
         const canvas = document.createElement("canvas");
@@ -1754,7 +2193,6 @@
       }
     }
 
-    // สลับ @page และรอฟอนต์แบบมี Timeout 1.2 วินาที ป้องกันหน้าพิมพ์ค้างกรณีออฟไลน์
     async function printReport(orientation = "portrait", marginMm = "0") {
       let pageStyle = document.getElementById("dynamic-print-page");
       if (!pageStyle) {
@@ -1777,7 +2215,6 @@
       setTimeout(() => { window.print(); }, 150);
     }
 
-    // บีบอัดโลโก้/ตราครุฑ ให้เล็กกว่า 40,000 ตัวอักษร และเติมพื้นสีขาวก่อนแปลงเป็น JPEG (กัน PNG พื้นใสดำ)
     function compressImageForSheets(file, maxSizePx, callback) {
       if (!file) return;
       const reader = new FileReader();
@@ -1800,10 +2237,8 @@
             return canvas.toDataURL(mime, quality);
           };
 
-          // ลอง PNG ก่อนเพื่อรักษาพื้นใส
           let dataUrl = tryRender(maxSizePx, "image/png", 0.92);
           if (dataUrl.length > MAX_IMAGE_CHARS) {
-            // ลดขนาดเป็น JPEG พื้นขาว
             const attempts = [
               [maxSizePx, 0.85],
               [Math.min(maxSizePx, 190), 0.78],
@@ -1877,7 +2312,7 @@
     }
 
     // =========================================================================
-    // C. DEFAULT SEED DATA (2 COMPLETE PROJECTS MATCHING Code.gs v2.0.0)
+    // C. DEFAULT SEED DATA (2 COMPLETE PROJECTS + BOQ GANTT SCHEDULE + S-CURVE)
     // =========================================================================
     function buildSeedData() {
       const now = nowTimestampDmy();
@@ -1928,14 +2363,44 @@
           ],
           monthlyOverrides: {},
           sCurvePlan: {
-            "2026-12": 10.0,
-            "2027-01": 28.0,
-            "2027-02": 52.0,
-            "2027-03": 76.0,
-            "2027-04": 92.0,
+            "2026-12": 12.0,
+            "2027-01": 32.0,
+            "2027-02": 56.0,
+            "2027-03": 78.0,
+            "2027-04": 94.0,
             "2027-05": 100.0
           },
           sCurveActualOverride: {},
+          boqSchedule: [
+            { code: "", title: "Sign contract (ลงนามสัญญา)", amount: 0, weight: 0, planStart: "01/12/2026", planEnd: "02/12/2026", actualStart: "01/12/2026", actualEnd: "01/12/2026", actualPct: 100, inst: "1", isMilestone: true },
+            { code: "", title: "Kick Off Meeting (ประชุมเปิดงาน)", amount: 0, weight: 0, planStart: "02/12/2026", planEnd: "04/12/2026", actualStart: "02/12/2026", actualEnd: "02/12/2026", actualPct: 100, inst: "1", isMilestone: true },
+            { code: "", title: "Site Survey (สำรวจพื้นที่หน้างาน)", amount: 0, weight: 0, planStart: "03/12/2026", planEnd: "07/12/2026", actualStart: "03/12/2026", actualEnd: "06/12/2026", actualPct: 100, inst: "1", isMilestone: true },
+            { code: "", title: "Delivery area (ส่งมอบพื้นที่)", amount: 0, weight: 0, planStart: "05/12/2026", planEnd: "08/12/2026", actualStart: "05/12/2026", actualEnd: "05/12/2026", actualPct: 100, inst: "1", isMilestone: true },
+            { code: "", title: "Material / Shop Drawing Approve", amount: 0, weight: 0, planStart: "06/12/2026", planEnd: "20/12/2026", actualStart: "06/12/2026", actualEnd: "", actualPct: 60, inst: "1", isMilestone: true },
+            { code: "", title: "Purchasing Material (จัดซื้ออุปกรณ์)", amount: 0, weight: 0, planStart: "15/12/2026", planEnd: "20/01/2027", actualStart: "", actualEnd: "", actualPct: 0, inst: "1", isMilestone: true },
+            { code: "1", title: "งานรื้อถอนโคมไฟและสายไฟเดิม", amount: 280000, weight: 5.77, planStart: "01/12/2026", planEnd: "22/12/2026", actualStart: "01/12/2026", actualEnd: "", actualPct: 65, inst: "1" },
+            { code: "2", title: "งานติดตั้งราง Cable Tray 200x100 มม.", amount: 540000, weight: 11.13, planStart: "10/12/2026", planEnd: "20/01/2027", actualStart: "02/12/2026", actualEnd: "", actualPct: 20, inst: "1" },
+            { code: "3", title: "งานเดินท่อเหล็ก EMT/IMC พร้อมซัพพอร์ต", amount: 620000, weight: 12.78, planStart: "15/12/2026", planEnd: "05/02/2027", actualStart: "02/12/2026", actualEnd: "", actualPct: 12, inst: "2" },
+            { code: "4", title: "งานเจาะช่องผ่านผนังและปิดกันไฟ (Firestop)", amount: 160000, weight: 3.30, planStart: "10/01/2027", planEnd: "15/02/2027", actualStart: "", actualEnd: "", actualPct: 0, inst: "2" },
+            { code: "5", title: "งานลากสายป้อนเมน (Feeder) และ Tagging", amount: 980000, weight: 20.21, planStart: "18/01/2027", planEnd: "10/03/2027", actualStart: "03/12/2026", actualEnd: "", actualPct: 5, inst: "2" },
+            { code: "6", title: "งานติดตั้งตู้ควบคุม MDB/DB และเข้าหัวสาย", amount: 720000, weight: 14.85, planStart: "05/02/2027", planEnd: "28/03/2027", actualStart: "", actualEnd: "", actualPct: 0, inst: "2" },
+            { code: "7", title: "งานติดตั้งระบบสายดิน (Grounding)", amount: 210000, weight: 4.33, planStart: "20/02/2027", planEnd: "31/03/2027", actualStart: "", actualEnd: "", actualPct: 0, inst: "2" },
+            { code: "8", title: "งานติดตั้งโคมไฟ LED Highbay", amount: 820000, weight: 16.91, planStart: "01/03/2027", planEnd: "20/04/2027", actualStart: "07/12/2026", actualEnd: "", actualPct: 8, inst: "3" },
+            { code: "9", title: "งานติดตั้งไฟฉุกเฉินและป้ายทางออก", amount: 240000, weight: 4.95, planStart: "20/03/2027", planEnd: "05/05/2027", actualStart: "", actualEnd: "", actualPct: 0, inst: "3" },
+            { code: "10", title: "งานทดสอบระบบ (Megger Test & Commissioning)", amount: 180000, weight: 3.71, planStart: "25/04/2027", planEnd: "20/05/2027", actualStart: "", actualEnd: "", actualPct: 0, inst: "3" },
+            { code: "11", title: "งานเก็บรายละเอียดและส่งมอบเอกสาร (As-Built)", amount: 100000, weight: 2.06, planStart: "10/05/2027", planEnd: "29/05/2027", actualStart: "", actualEnd: "", actualPct: 0, inst: "3" }
+          ],
+          scheduleMeta: {
+            rowsPerPage: 36,
+            autoWeight: true,
+            showSCurveOverlay: true,
+            showInstallmentBands: true,
+            installmentBands: [
+              { label: "งวดที่ 1 (20%)", startDate: "01/12/2026", endDate: "31/01/2027" },
+              { label: "งวดที่ 2 (60%)", startDate: "01/02/2027", endDate: "15/04/2027" },
+              { label: "งวดที่ 3 (20%)", startDate: "16/04/2027", endDate: "29/05/2027" }
+            ]
+          },
           settings: { thaiDigits: true, buddhistYearPrint: true },
           updatedAt: now
         },
@@ -1986,6 +2451,29 @@
             "2027-04": 100.0
           },
           sCurveActualOverride: {},
+          boqSchedule: [
+            { code: "", title: "ลงนามสัญญา / ประชุม / วางผังแนวเขตทาง", amount: 0, weight: 0, planStart: "10/12/2026", planEnd: "14/12/2026", actualStart: "10/12/2026", actualEnd: "11/12/2026", actualPct: 100, inst: "1", isMilestone: true },
+            { code: "1", title: "ขุดดินเปิดหน้างานและขนย้าย", amount: 650000, weight: 9.03, planStart: "11/12/2026", planEnd: "05/01/2027", actualStart: "12/12/2026", actualEnd: "", actualPct: 25, inst: "1" },
+            { code: "2", title: "งานวางท่อ ค.ส.ล. Ø 0.60 ม. พร้อมยาแนว", amount: 1450000, weight: 20.14, planStart: "14/12/2026", planEnd: "25/01/2027", actualStart: "14/12/2026", actualEnd: "", actualPct: 15, inst: "1" },
+            { code: "3", title: "งานก่อสร้างบ่อพักน้ำ ค.ส.ล.", amount: 580000, weight: 8.06, planStart: "05/01/2027", planEnd: "10/02/2027", actualStart: "", actualEnd: "", actualPct: 0, inst: "1" },
+            { code: "4", title: "งานลงหินคลุกและบดอัดชั้นรองพื้นทาง", amount: 920000, weight: 12.78, planStart: "20/01/2027", planEnd: "20/02/2027", actualStart: "", actualEnd: "", actualPct: 0, inst: "2" },
+            { code: "5", title: "งานผูกเหล็กเสริมผิวทาง (Wire Mesh/DB)", amount: 780000, weight: 10.83, planStart: "10/02/2027", planEnd: "10/03/2027", actualStart: "", actualEnd: "", actualPct: 0, inst: "2" },
+            { code: "6", title: "งานเทคอนกรีตผิวทางหนา 0.15 ม.", amount: 2340000, weight: 32.50, planStart: "18/02/2027", planEnd: "28/03/2027", actualStart: "", actualEnd: "", actualPct: 0, inst: "2" },
+            { code: "7", title: "งานตัดรอยต่อและหยอดยางมะตอย", amount: 180000, weight: 2.50, planStart: "15/03/2027", planEnd: "05/04/2027", actualStart: "", actualEnd: "", actualPct: 0, inst: "3" },
+            { code: "8", title: "งานตีเส้นจราจรและติดตั้งป้ายเตือน", amount: 160000, weight: 2.22, planStart: "25/03/2027", planEnd: "12/04/2027", actualStart: "", actualEnd: "", actualPct: 0, inst: "3" },
+            { code: "9", title: "งานเก็บความเรียบร้อยและส่งมอบ", amount: 140000, weight: 1.94, planStart: "10/04/2027", planEnd: "23/04/2027", actualStart: "", actualEnd: "", actualPct: 0, inst: "3" }
+          ],
+          scheduleMeta: {
+            rowsPerPage: 36,
+            autoWeight: true,
+            showSCurveOverlay: true,
+            showInstallmentBands: true,
+            installmentBands: [
+              { label: "งวดที่ 1 (30%)", startDate: "10/12/2026", endDate: "25/01/2027" },
+              { label: "งวดที่ 2 (50%)", startDate: "26/01/2027", endDate: "25/03/2027" },
+              { label: "งวดที่ 3 (20%)", startDate: "26/03/2027", endDate: "23/04/2027" }
+            ]
+          },
           settings: { thaiDigits: true, buddhistYearPrint: true },
           updatedAt: now
         }
@@ -2181,7 +2669,7 @@
       recordsDayType: "ALL",
       selectedReportIds: new Set(),
       // Print tab state
-      printFormat: "daily", // cover | daily | monthly | contract | matrix | portfolio | scurve
+      printFormat: "daily", // cover | daily | monthly | contract | matrix | portfolio | scurve | boq_gantt
       printDailyMode: "single", // single | range | batch
       printDateDmy: "",
       printRangeStartDmy: "",
@@ -2197,7 +2685,9 @@
       printDailyShowDisbursement: false,
       printMonthlyIncludeDailyLog: false,
       printMonthlyIncludeSCurve: false,
+      printMonthlyIncludeBoqGantt: true,
       printContractIncludeSCurve: true,
+      printBoqDataDateDmy: "",
       printZoom: 0.78,
       // S-Curve state
       sCurveUnit: "pct", // pct | thb
@@ -2214,10 +2704,10 @@
     let dailyMemoDraft = null;
     let catDraft = null;
     let sCurveDraft = null;
+    let boqDraft = null;
     let sCurveTipPoints = [];
     let pendingImportData = null;
 
-    // ตรวจสอบโครงสร้างโครงการและคงคำนำหน้าเลขหนังสือเดิมไว้ (แปลงเฉพาะรูปแบบเก่า "ที่ .../ " -> "ทนธ.พิเศษ")
     function ensureProjectDefaults(p) {
       if (!p) return p;
       p.memoDocPrefix = cleanDocPrefix(p.memoDocPrefix);
@@ -2235,6 +2725,22 @@
       if (!p.monthlyOverrides || typeof p.monthlyOverrides !== "object") p.monthlyOverrides = {};
       if (!p.sCurvePlan || typeof p.sCurvePlan !== "object") p.sCurvePlan = {};
       if (!p.sCurveActualOverride || typeof p.sCurveActualOverride !== "object") p.sCurveActualOverride = {};
+      if (!Array.isArray(p.boqSchedule)) p.boqSchedule = [];
+      if (!p.scheduleMeta || typeof p.scheduleMeta !== "object") {
+        p.scheduleMeta = {
+          rowsPerPage: 36,
+          autoWeight: true,
+          showSCurveOverlay: true,
+          showInstallmentBands: true,
+          installmentBands: []
+        };
+      } else {
+        if (!p.scheduleMeta.rowsPerPage) p.scheduleMeta.rowsPerPage = 36;
+        if (p.scheduleMeta.autoWeight === undefined) p.scheduleMeta.autoWeight = true;
+        if (p.scheduleMeta.showSCurveOverlay === undefined) p.scheduleMeta.showSCurveOverlay = true;
+        if (p.scheduleMeta.showInstallmentBands === undefined) p.scheduleMeta.showInstallmentBands = true;
+        if (!Array.isArray(p.scheduleMeta.installmentBands)) p.scheduleMeta.installmentBands = [];
+      }
       if (!p.settings || typeof p.settings !== "object") p.settings = { thaiDigits: true, buddhistYearPrint: true };
       return p;
     }
@@ -2315,7 +2821,6 @@
     function getActiveTemplates() {
       return state.data.templates.filter(t => t.projectId === "ALL" || t.projectId === "GLOBAL" || t.projectId === state.activeProjectId);
     }
-    // หาความก้าวหน้าล่าสุดโดยข้ามวันหยุดที่มีค่า 0%
     function getLatestProgressReport(reports) {
       if (!reports || reports.length === 0) return null;
       for (let i = reports.length - 1; i >= 0; i--) {
@@ -2324,7 +2829,6 @@
       }
       return reports[reports.length - 1];
     }
-    // ยกยอด % จากวันก่อนหน้าวันที่ dmy
     function getPrevProgressBefore(projectId, targetDmy) {
       const key = dmyToCompact(targetDmy);
       const reps = getReportsForProject(projectId).filter(r => dmyToCompact(r.date) < key);
@@ -2346,12 +2850,14 @@
         state.printMonth = getMonthKeyFromDmy(lastDate);
         state.printRangeEndDmy = lastDate;
         state.printRangeStartDmy = diffDaysInclusiveDmy(firstDate, lastDate) <= 31 ? firstDate : addDaysDmy(lastDate, -6);
+        state.printBoqDataDateDmy = lastDate;
       } else if (p) {
         state.entryDateDmy = p.startDate || todayDmy();
         state.printDateDmy = state.entryDateDmy;
         state.printMonth = getMonthKeyFromDmy(state.entryDateDmy) || getMonthKeyFromDmy(todayDmy());
         state.printRangeStartDmy = state.entryDateDmy;
         state.printRangeEndDmy = addDaysDmy(state.entryDateDmy, 6);
+        state.printBoqDataDateDmy = todayDmy();
       }
       if (p && p.settings) {
         state.printThaiDigits = p.settings.thaiDigits !== false;
@@ -2487,7 +2993,6 @@
         user: state.config.currentUser || "ผู้ควบคุมงาน",
         payload
       });
-      // ใช้ text/plain;charset=utf-8 เพื่อหลีกเลี่ยง CORS Preflight บน GitHub Pages
       const res = await fetch(url, {
         method: "POST",
         redirect: "follow",
@@ -2505,6 +3010,9 @@
     function enqueueOperation(action, payload) {
       if (action === "saveReport" && payload?.report?.id) {
         state.pendingQueue = state.pendingQueue.filter(it => !(it.action === "saveReport" && it.payload?.report?.id === payload.report.id));
+      }
+      if (action === "saveProject" && payload?.project?.id) {
+        state.pendingQueue = state.pendingQueue.filter(it => !(it.action === "saveProject" && it.payload?.project?.id === payload.project.id));
       }
       state.pendingQueue.push({
         id: generateId("Q"),
@@ -2756,15 +3264,9 @@
     }
 
     function handleSyncPillClick() {
-      if (!getGasUrl()) {
-        switchTab("settings");
-        return;
-      }
-      if (state.pendingQueue.length > 0) {
-        openQueueModal();
-      } else {
-        cloudPing(true);
-      }
+      if (!getGasUrl()) { switchTab("settings"); return; }
+      if (state.pendingQueue.length > 0) openQueueModal();
+      else cloudPing(true);
     }
 
     function openQueueModal() {
@@ -2856,11 +3358,8 @@
         document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === `tab-${tab}`));
         renderActiveTab();
       };
-      if (tab !== state.activeTab) {
-        guardUnsavedEntry(go);
-      } else {
-        go();
-      }
+      if (tab !== state.activeTab) guardUnsavedEntry(go);
+      else go();
     }
 
     function renderActiveTab() {
@@ -2873,7 +3372,7 @@
     }
 
     // =========================================================================
-    // H. TAB 1: DASHBOARD (นับวันคงเหลือตามปฏิทิน + % ล่าสุดที่ไม่ตกเป็น 0)
+    // H. TAB 1: DASHBOARD
     // =========================================================================
     function renderDashboard() {
       const p = getActiveProject();
@@ -2957,7 +3456,7 @@
             <div class="flex-row">
               <button class="btn btn-warning" onclick="switchTab('entry')">✍️ บันทึกวันนี้</button>
               <button class="btn btn-primary" onclick="state.printFormat='daily'; switchTab('print')">🖨️ พิมพ์บันทึกข้อความ</button>
-              <button class="btn" onclick="state.printFormat='scurve'; switchTab('print')">📈 พิมพ์กราฟ S-Curve</button>
+              <button class="btn btn-success" onclick="state.printFormat='boq_gantt'; switchTab('print')">📊 แผนงาน BOQ Gantt</button>
               <button class="btn" onclick="state.printFormat='monthly'; switchTab('print')">📄 สรุปประจำเดือน</button>
             </div>
           </div>
@@ -3042,38 +3541,23 @@
       return useThai ? toThaiDigits(s) : s;
     }
 
-    function fmtSCurveVal(pctVal, contractValue, unit, useThai = false, decimals = 2) {
-      if (pctVal === null || pctVal === undefined || isNaN(Number(pctVal))) return "-";
-      const p = Number(pctVal);
-      if (unit === "thb" && Number(contractValue || 0) > 0) {
-        return fmtMemoCurrency(Number(contractValue) * (p / 100), useThai, 2);
-      }
-      const s = `${p.toFixed(decimals)}%`;
-      return useThai ? toThaiDigits(s) : s;
-    }
-
     function toFiniteNumOrNull(val) {
       if (val === "" || val === null || val === undefined) return null;
-      const cleaned = String(val).replace(/,/g, "").replace(/%/g, "").trim();
+      const cleaned = fromThaiDigits(String(val)).replace(/,/g, "").replace(/%/g, "").trim();
       if (!cleaned) return null;
       const n = Number(cleaned);
       return Number.isFinite(n) ? n : null;
     }
 
-    // สร้างชุดเปอร์เซ็นต์แผนสะสม S-Curve ตามรูปแบบมาตรฐานงานก่อสร้าง
     function generateSCurveCurveValues(count, type) {
       const n = Math.max(1, Number(count || 1));
       const out = [];
       for (let i = 0; i < n; i++) {
         const t = (i + 1) / n;
         let v = t * 100;
-        if (type === "s_curve") {
-          v = (3 * t * t - 2 * t * t * t) * 100;
-        } else if (type === "front") {
-          v = (1 - Math.pow(1 - t, 1.7)) * 100;
-        } else if (type === "back") {
-          v = Math.pow(t, 1.7) * 100;
-        }
+        if (type === "s_curve") v = (3 * t * t - 2 * t * t * t) * 100;
+        else if (type === "front") v = (1 - Math.pow(1 - t, 1.7)) * 100;
+        else if (type === "back") v = Math.pow(t, 1.7) * 100;
         out.push(i === n - 1 ? 100 : Math.round(v * 100) / 100);
       }
       return out;
@@ -3117,7 +3601,6 @@
       Object.keys(moOverrides).forEach(mk => { if (/^\d{4}-\d{2}$/.test(mk)) mSet.add(mk); });
       const months = Array.from(mSet).sort();
 
-      // ดึงค่ารายวันล่าสุดไม่เกินวันที่ targetCompact
       const getLatestFieldUpTo = (targetCompact, field) => {
         let best = null;
         for (let i = 0; i < reps.length; i++) {
@@ -3138,14 +3621,10 @@
         if (mk && mk > latestActualMonth) latestActualMonth = mk;
       });
       Object.keys(moOverrides).forEach(mk => {
-        if (toFiniteNumOrNull(moOverrides[mk]?.actualTotal?.[2]) !== null && mk > latestActualMonth) {
-          latestActualMonth = mk;
-        }
+        if (toFiniteNumOrNull(moOverrides[mk]?.actualTotal?.[2]) !== null && mk > latestActualMonth) latestActualMonth = mk;
       });
       Object.keys(sCurveActualOv).forEach(mk => {
-        if (toFiniteNumOrNull(sCurveActualOv[mk]) !== null && mk > latestActualMonth) {
-          latestActualMonth = mk;
-        }
+        if (toFiniteNumOrNull(sCurveActualOv[mk]) !== null && mk > latestActualMonth) latestActualMonth = mk;
       });
 
       const origEndMk = getMonthKeyFromDmy(origEndDmy);
@@ -3153,7 +3632,6 @@
       const todayMk = getMonthKeyFromDmy(todayDmy());
       const todayCompact = dmyToCompact(todayDmy());
 
-      // คำนวณตารางรายเดือน (ใช้ทั้งในตารางเปรียบเทียบ, CSV และเป็นฐานคำนวณรายวัน)
       const monthlyRows = [];
       let prevPlan = 0;
       let prevActual = 0;
@@ -3174,10 +3652,7 @@
           planSource = "บันทึกเดือน";
         } else if (!hasBaseline && latestActualMonth && mk <= latestActualMonth) {
           const dailyP = getLatestFieldUpTo(endCompact, "progressPlan");
-          if (dailyP !== null) {
-            planCum = dailyP;
-            planSource = "รายวัน";
-          }
+          if (dailyP !== null) { planCum = dailyP; planSource = "รายวัน"; }
         } else if (hasBaseline && prevPlan >= 99.99 && mk > origEndMk) {
           planCum = 100;
           planSource = "ต่อเนื่อง";
@@ -3229,7 +3704,6 @@
         });
       });
 
-      // สร้างจุดกราฟ (points) — รวมจุดเริ่มต้น 0% ที่ index 0
       let points = [];
       let origEndIdx = -1;
       let effEndIdx = -1;
@@ -3263,19 +3737,9 @@
 
         let lastActDaily = 0;
         points.push({
-          key: "START",
-          labelShort: "เริ่ม",
-          fullLabel: `เริ่มสัญญา (${startDmy})`,
-          planCum: 0,
-          planMonth: 0,
-          actualCum: 0,
-          actualMonth: 0,
-          variance: 0,
-          planCumAmt: 0,
-          actualCumAmt: 0,
-          varianceAmt: 0,
-          planSource: "เริ่มต้น",
-          actualSource: "เริ่มต้น"
+          key: "START", labelShort: "เริ่ม", fullLabel: `เริ่มสัญญา (${startDmy})`,
+          planCum: 0, planMonth: 0, actualCum: 0, actualMonth: 0, variance: 0,
+          planCumAmt: 0, actualCumAmt: 0, varianceAmt: 0, planSource: "เริ่มต้น", actualSource: "เริ่มต้น"
         });
 
         sampled.forEach(dmy => {
@@ -3285,8 +3749,7 @@
           const daysInMo = dt ? new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate() : 30;
           const dayFrac = dt ? dt.getDate() / daysInMo : 1;
 
-          let pCum = null;
-          let pSrc = "";
+          let pCum = null, pSrc = "";
           if (hasBaseline && monthPlanMap[mk] && monthPlanMap[mk].endPlan !== null) {
             const mp = monthPlanMap[mk];
             pCum = Math.round((mp.startPlan + (mp.endPlan - mp.startPlan) * dayFrac) * 100) / 100;
@@ -3296,8 +3759,7 @@
             if (dp !== null) { pCum = dp; pSrc = "รายวัน"; }
           }
 
-          let aCum = null;
-          let aSrc = "";
+          let aCum = null, aSrc = "";
           if (latestActualCompact && cmp <= latestActualCompact) {
             const da = getLatestFieldUpTo(cmp, "progressActual");
             aCum = da !== null ? da : lastActDaily;
@@ -3311,39 +3773,22 @@
           if (cmp <= todayCompact && cmp >= dmyToCompact(startDmy)) todayIdx = idxNow;
 
           const variance = (pCum !== null && aCum !== null) ? (aCum - pCum) : null;
-          const dd = dmy.slice(0, 2);
-          const mmShort = THAI_MONTHS_SHORT[Number(dmy.slice(3, 5)) - 1];
           points.push({
             key: dmy,
-            labelShort: `${Number(dd)} ${mmShort}`,
+            labelShort: `${Number(dmy.slice(0, 2))} ${THAI_MONTHS_SHORT[Number(dmy.slice(3, 5)) - 1]}`,
             fullLabel: dmy,
-            planCum: pCum,
-            planMonth: null,
-            actualCum: aCum,
-            actualMonth: null,
-            variance,
+            planCum: pCum, planMonth: null, actualCum: aCum, actualMonth: null, variance,
             planCumAmt: pCum !== null ? contractValue * (pCum / 100) : null,
             actualCumAmt: aCum !== null ? contractValue * (aCum / 100) : null,
             varianceAmt: variance !== null ? contractValue * (variance / 100) : null,
-            planSource: pSrc,
-            actualSource: aSrc
+            planSource: pSrc, actualSource: aSrc
           });
         });
       } else {
         points.push({
-          key: "START",
-          labelShort: "เริ่ม",
-          fullLabel: `เริ่มสัญญา (${startDmy})`,
-          planCum: 0,
-          planMonth: 0,
-          actualCum: 0,
-          actualMonth: 0,
-          variance: 0,
-          planCumAmt: 0,
-          actualCumAmt: 0,
-          varianceAmt: 0,
-          planSource: "เริ่มต้น",
-          actualSource: "เริ่มต้น"
+          key: "START", labelShort: "เริ่ม", fullLabel: `เริ่มสัญญา (${startDmy})`,
+          planCum: 0, planMonth: 0, actualCum: 0, actualMonth: 0, variance: 0,
+          planCumAmt: 0, actualCumAmt: 0, varianceAmt: 0, planSource: "เริ่มต้น", actualSource: "เริ่มต้น"
         });
         monthlyRows.forEach(mr => {
           const idxNow = points.length;
@@ -3351,30 +3796,17 @@
           if (mr.monthKey === effEndMk) effEndIdx = idxNow;
           if (mr.monthKey === todayMk) todayIdx = idxNow;
           points.push({
-            key: mr.monthKey,
-            labelShort: mr.labelShort,
-            fullLabel: formatMonthLabel(mr.monthKey, true, false),
-            planCum: mr.planCum,
-            planMonth: mr.planMonth,
-            actualCum: mr.actualCum,
-            actualMonth: mr.actualMonth,
-            variance: mr.variance,
-            planCumAmt: mr.planCumAmt,
-            actualCumAmt: mr.actualCumAmt,
-            varianceAmt: mr.varianceAmt,
-            planSource: mr.planSource,
-            actualSource: mr.actualSource
+            key: mr.monthKey, labelShort: mr.labelShort, fullLabel: formatMonthLabel(mr.monthKey, true, false),
+            planCum: mr.planCum, planMonth: mr.planMonth, actualCum: mr.actualCum, actualMonth: mr.actualMonth, variance: mr.variance,
+            planCumAmt: mr.planCumAmt, actualCumAmt: mr.actualCumAmt, varianceAmt: mr.varianceAmt,
+            planSource: mr.planSource, actualSource: mr.actualSource
           });
         });
       }
 
-      // สรุป KPI ล่าสุด (เทียบจุดที่มีผลงานจริงล่าสุด)
       let latestPt = null;
       for (let i = points.length - 1; i >= 1; i--) {
-        if (points[i].actualCum !== null) {
-          latestPt = points[i];
-          break;
-        }
+        if (points[i].actualCum !== null) { latestPt = points[i]; break; }
       }
       const latestActual = latestPt ? latestPt.actualCum : 0;
       const latestPlan = (latestPt && latestPt.planCum !== null)
@@ -3383,8 +3815,7 @@
       const variance = latestActual - latestPlan;
       const spi = latestPlan > 0.01 ? (latestActual / latestPlan) : (latestActual > 0 ? 1 : 0);
 
-      let statusText = "ยังไม่มีข้อมูล";
-      let statusClass = "badge-slate";
+      let statusText = "ยังไม่มีข้อมูล", statusClass = "badge-slate";
       if (latestPt) {
         if (variance >= 0.5) { statusText = "เร็วกว่าแผน"; statusClass = "badge-emerald"; }
         else if (variance >= -0.5) { statusText = "ตามแผน"; statusClass = "badge-blue"; }
@@ -3393,25 +3824,9 @@
       }
 
       return {
-        points,
-        monthlyRows,
-        hasBaseline,
-        latestActual,
-        latestPlan,
-        variance,
-        spi,
-        statusText,
-        statusClass,
-        latestLabel: latestPt ? latestPt.fullLabel : "-",
-        latestMonth: latestActualMonth,
-        origEndIdx,
-        effEndIdx,
-        todayIdx,
-        contractValue,
-        granularity,
-        startDmy,
-        origEndDmy,
-        effEndDmy
+        points, monthlyRows, hasBaseline, latestActual, latestPlan, variance, spi, statusText, statusClass,
+        latestLabel: latestPt ? latestPt.fullLabel : "-", latestMonth: latestActualMonth,
+        origEndIdx, effEndIdx, todayIdx, contractValue, granularity, startDmy, origEndDmy, effEndDmy
       };
     }
 
@@ -3430,12 +3845,11 @@
       return useThai ? toThaiDigits(s) : s;
     }
 
-    // สร้างกราฟเวกเตอร์ Inline SVG (คมชัด 100% ทั้งจอ Dark UI และกระดาษพิมพ์ A4 ขาวดำ/สี)
     function buildSCurveSvg(sc, opts = {}) {
       const unitRequested = opts.unit || state.sCurveUnit || "pct";
       const unit = (unitRequested === "thb" && sc.contractValue > 0) ? "thb" : "pct";
       const showHistogram = opts.showHistogram !== undefined ? opts.showHistogram : state.sCurveShowHistogram;
-      const theme = opts.theme || "dark"; // dark | print
+      const theme = opts.theme || "dark";
       const W = opts.width || (theme === "print" ? 1040 : 920);
       const H = opts.height || (theme === "print" ? 305 : 330);
       const interactive = Boolean(opts.interactive);
@@ -3468,7 +3882,6 @@
       const xAt = idx => padL + (n <= 1 ? 0 : (idx / (n - 1)) * plotW);
       const yAt = val => padT + plotH - (Math.max(0, Math.min(val, yMax * 1.02)) / (yMax || 1)) * plotH;
 
-      // สีแยกตามโหมดจอ Dark vs กระดาษพิมพ์ (รองรับเครื่องพิมพ์ขาวดำด้วยรูปแบบเส้นและรูปทรงจุด)
       const cGrid = isPrint ? "#cbd5e1" : "#1e293b";
       const cAxis = isPrint ? "#000000" : "#64748b";
       const cText = isPrint ? "#000000" : "#94a3b8";
@@ -3482,17 +3895,14 @@
       const cToday = isPrint ? "#475569" : "#cbd5e1";
 
       let gridSvg = "";
-      const tickSteps = 5;
-      for (let i = 0; i <= tickSteps; i++) {
-        const frac = i / tickSteps;
-        const val = yMax * frac;
+      for (let i = 0; i <= 5; i++) {
+        const val = yMax * (i / 5);
         const yy = yAt(val);
         const lbl = unit === "thb" ? fmtCompactMoney(val, useThai) : `${fmtNum(Math.round(val), useThai)}%`;
         gridSvg += `<line x1="${padL}" y1="${yy.toFixed(1)}" x2="${W - padR}" y2="${yy.toFixed(1)}" stroke="${cGrid}" stroke-width="${i === 0 ? 1.2 : 0.8}" ${i > 0 ? 'stroke-dasharray="3 3"' : ''} />`;
         gridSvg += `<text x="${padL - 7}" y="${(yy + 4).toFixed(1)}" text-anchor="end" font-size="11.5" fill="${cText}">${escapeHtml(lbl)}</text>`;
       }
 
-      // แท่งงวดงานรายเดือน (Histogram overlay — สูงสุดไม่เกิน 36% ของกราฟ เพื่อไม่ทับเส้น S-Curve)
       let barSvg = "";
       if (showHistogram && sc.granularity === "monthly" && n > 1) {
         let maxInc = 0.01;
@@ -3518,38 +3928,25 @@
         }
       }
 
-      // เส้นแนวตั้ง: เดือนปัจจุบัน / สิ้นสุดสัญญาเดิม / สิ้นสุดสุทธิ (+EOT)
       let markerLinesSvg = "";
-      const drawVertMarker = (idx, color, label, dyOffset) => {
+      const drawVertMarker = (idx, color, label) => {
         if (idx < 1 || idx >= n) return;
         const xx = xAt(idx);
         markerLinesSvg += `<line x1="${xx.toFixed(1)}" y1="${padT}" x2="${xx.toFixed(1)}" y2="${padT + plotH}" stroke="${color}" stroke-width="1.2" stroke-dasharray="4 3" />`;
         const anchor = idx > n - 2 ? "end" : "middle";
-        const tx = idx > n - 2 ? xx - 3 : xx;
-        markerLinesSvg += `<text x="${tx.toFixed(1)}" y="${(padT - 6 - dyOffset).toFixed(1)}" text-anchor="${anchor}" font-size="10.5" font-weight="700" fill="${color}">${escapeHtml(label)}</text>`;
+        markerLinesSvg += `<text x="${(idx > n - 2 ? xx - 3 : xx).toFixed(1)}" y="${(padT - 6).toFixed(1)}" text-anchor="${anchor}" font-size="10.5" font-weight="700" fill="${color}">${escapeHtml(label)}</text>`;
       };
-      if (sc.origEndIdx >= 1) {
-        drawVertMarker(sc.origEndIdx, cOrigEnd, sc.effEndIdx > sc.origEndIdx ? "สิ้นสุดเดิม" : "สิ้นสุดสัญญา", 0);
-      }
-      if (sc.effEndIdx > sc.origEndIdx) {
-        drawVertMarker(sc.effEndIdx, cEotEnd, "สิ้นสุด (+EOT)", 0);
-      }
-      if (sc.todayIdx >= 1 && sc.todayIdx !== sc.origEndIdx && sc.todayIdx !== sc.effEndIdx) {
-        drawVertMarker(sc.todayIdx, cToday, "ปัจจุบัน", 0);
-      }
+      if (sc.origEndIdx >= 1) drawVertMarker(sc.origEndIdx, cOrigEnd, sc.effEndIdx > sc.origEndIdx ? "สิ้นสุดเดิม" : "สิ้นสุดสัญญา");
+      if (sc.effEndIdx > sc.origEndIdx) drawVertMarker(sc.effEndIdx, cEotEnd, "สิ้นสุด (+EOT)");
+      if (sc.todayIdx >= 1 && sc.todayIdx !== sc.origEndIdx && sc.todayIdx !== sc.effEndIdx) drawVertMarker(sc.todayIdx, cToday, "ปัจจุบัน");
 
-      // สร้าง Path เส้นแผนและผลงานจริง
       const buildLinePaths = (field) => {
         const segments = [];
         let cur = [];
         for (let i = 0; i < n; i++) {
           const val = getVal(pts[i], field);
-          if (val !== null) {
-            cur.push({ idx: i, x: xAt(i), y: yAt(val), val, pt: pts[i] });
-          } else if (cur.length > 0) {
-            segments.push(cur);
-            cur = [];
-          }
+          if (val !== null) cur.push({ idx: i, x: xAt(i), y: yAt(val), val, pt: pts[i] });
+          else if (cur.length > 0) { segments.push(cur); cur = []; }
         }
         if (cur.length > 0) segments.push(cur);
         return segments;
@@ -3562,8 +3959,7 @@
       actSegs.forEach(seg => {
         if (seg.length < 2) return;
         const dLine = seg.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
-        const dArea = `${dLine} L${seg[seg.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)} L${seg[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
-        areaSvg += `<path d="${dArea}" fill="${cActFill}" />`;
+        areaSvg += `<path d="${dLine} L${seg[seg.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)} L${seg[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} Z" fill="${cActFill}" />`;
       });
 
       let planLineSvg = "";
@@ -3582,7 +3978,6 @@
         }
       });
 
-      // จุด Marker และ Data Labels (ไม่ซ้อนกันเมื่อจำนวนจุดเยอะ)
       let markersSvg = "";
       const showNodeMarkers = n <= 36;
       const showPointLabels = n <= 16;
@@ -3616,11 +4011,9 @@
         });
       });
 
-      // ป้ายแกน X (ลดจำนวนอัตโนมัติไม่ให้ชนกัน)
       let xAxisSvg = `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="${cAxis}" stroke-width="1.2" />`;
       xAxisSvg += `<line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="${cAxis}" stroke-width="1.2" />`;
-      const maxXLabels = Math.max(4, Math.floor(plotW / 68));
-      const xStep = Math.max(1, Math.ceil(n / maxXLabels));
+      const xStep = Math.max(1, Math.ceil(n / Math.max(4, Math.floor(plotW / 68))));
       for (let i = 0; i < n; i++) {
         if (i === 0 || i === n - 1 || i % xStep === 0 || i === sc.origEndIdx || i === sc.effEndIdx) {
           const xx = xAt(i);
@@ -3631,7 +4024,6 @@
       }
       xAxisSvg += `<text x="${padL + plotW / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="${cText}">${sc.granularity === "daily" ? "ช่วงเวลา (รายวัน)" : "ช่วงเวลา (รายเดือน)"}${unit === "thb" ? " • หน่วย: บาท" : " • หน่วย: เปอร์เซ็นต์สะสม (%)"}</text>`;
 
-      // พื้นที่ Hover Tooltip บน Dark UI
       let hoverSvg = "";
       if (interactive && n > 1) {
         const slotW = plotW / Math.max(1, n - 1);
@@ -3645,15 +4037,7 @@
       return `
         <svg class="${isPrint ? "scurve-print-svg" : "scurve-svg"}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="กราฟ S-Curve สะสมผลงาน">
           <rect x="0" y="0" width="${W}" height="${H}" fill="${isPrint ? "#ffffff" : "#0b1222"}" />
-          ${gridSvg}
-          ${barSvg}
-          ${markerLinesSvg}
-          ${areaSvg}
-          ${planLineSvg}
-          ${actLineSvg}
-          ${xAxisSvg}
-          ${markersSvg}
-          ${hoverSvg}
+          ${gridSvg}${barSvg}${markerLinesSvg}${areaSvg}${planLineSvg}${actLineSvg}${xAxisSvg}${markersSvg}${hoverSvg}
         </svg>
       `;
     }
@@ -3719,7 +4103,6 @@
       if (tip) tip.style.display = "none";
     }
 
-    // การ์ด S-Curve บนแท็บ 1 (Dashboard)
     function buildDashboardSCurveCardHtml(p, reps) {
       const sc = computeSCurveData(p, reps, state.sCurveGranularity);
       sCurveTipPoints = sc.points;
@@ -3727,6 +4110,7 @@
       const diffSign = sc.variance > 0 ? "+" : "";
       const diffColor = sc.variance >= 0 ? "#6ee7b7" : "#fca5a5";
       const hasThb = sc.contractValue > 0;
+      const boqCount = Array.isArray(p.boqSchedule) ? p.boqSchedule.length : 0;
 
       const compRows = sc.monthlyRows.map(mr => {
         const vTxt = mr.variance !== null ? `${mr.variance > 0 ? "+" : ""}${mr.variance.toFixed(2)}%` : "-";
@@ -3751,11 +4135,12 @@
         <div class="card scurve-card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">📈 กราฟ S-Curve สะสมผลงาน (แผนงาน vs ผลงานจริง)</h2>
+              <h2 class="card-title">📈 กราฟ S-Curve สะสมผลงาน &amp; แผนงาน BOQ Gantt</h2>
               <div class="card-sub">
                 ${sc.hasBaseline
                   ? `<span class="badge badge-emerald">✓ ใช้แผนแม่บท (Baseline)</span>`
-                  : `<span class="badge badge-amber">กำลังดึงแผนจากรายงานรายวัน (กดตั้งค่าเพื่อสร้าง Baseline ล่วงหน้าทั้งสัญญา)</span>`}
+                  : `<span class="badge badge-amber">ดึงแผนจากรายงานรายวัน</span>`}
+                <span class="badge badge-blue" style="margin-left:4px;">รายการ BOQ Gantt: ${boqCount} แถว</span>
                 <span style="margin-left:6px;">ข้อมูลล่าสุด: <strong>${escapeHtml(sc.latestLabel)}</strong></span>
               </div>
             </div>
@@ -3768,9 +4153,10 @@
                 <button type="button" class="segmented-btn ${state.sCurveGranularity === "monthly" ? "active" : ""}" onclick="state.sCurveGranularity='monthly'; renderDashboard()">รายเดือน</button>
                 <button type="button" class="segmented-btn ${state.sCurveGranularity === "daily" ? "active" : ""}" onclick="state.sCurveGranularity='daily'; renderDashboard()">รายวัน</button>
               </div>
-              <button type="button" class="btn btn-sm" onclick="openSCurveBaselineModal(null)">⚙️ ตั้งค่าแผน Baseline</button>
+              <button type="button" class="btn btn-sm btn-warning" onclick="openBoqScheduleModal(null)">📊 จัดการแผน BOQ Gantt</button>
+              <button type="button" class="btn btn-sm" onclick="openSCurveBaselineModal(null)">⚙️ แผน Baseline</button>
               <button type="button" class="btn btn-sm btn-success" onclick="exportSCurveCsv(null)">⬇ CSV</button>
-              <button type="button" class="btn btn-sm btn-primary" onclick="state.printFormat='scurve'; switchTab('print')">🖨️ พิมพ์ A4</button>
+              <button type="button" class="btn btn-sm btn-primary" onclick="state.printFormat='scurve'; switchTab('print')">🖨️ พิมพ์ S-Curve</button>
             </div>
           </div>
 
@@ -3833,7 +4219,6 @@
       `;
     }
 
-    // --- Modal ตั้งค่าแผนแม่บท (Baseline S-Curve) ---
     function openSCurveBaselineModal(projectId = null) {
       const targetId = projectId || state.activeProjectId;
       const p = state.data.projects.find(x => x.id === targetId);
@@ -3862,11 +4247,7 @@
       });
 
       sCurveDraft = {
-        projectId: p.id,
-        projectName: p.name,
-        contractValue: Number(p.contractValue || 0),
-        pasteText: "",
-        rows
+        projectId: p.id, projectName: p.name, contractValue: Number(p.contractValue || 0), pasteText: "", rows
       };
       renderSCurveBaselineModal();
     }
@@ -3941,21 +4322,17 @@
       );
     }
 
+    // แก้บั๊ก: เมื่อลบค่าแผนงวดเป็นช่องว่าง ให้ล้างช่องแผนสะสมของแถวนั้นเสมอ
     function onSCurveMonthInput(idx, val) {
       if (!sCurveDraft) return;
       sCurveDraft.rows[idx].planMonth = val;
-      if (String(val).trim() === "") {
-        sCurveDraft.rows[idx].planCum = "";
-      }
       let run = 0;
-      let any = false;
       sCurveDraft.rows.forEach(r => {
         const m = toFiniteNumOrNull(r.planMonth);
         if (m !== null) {
-          any = true;
           run += m;
           r.planCum = String(Math.round(run * 100) / 100);
-        } else if (any && String(r.planMonth).trim() === "") {
+        } else {
           r.planCum = "";
         }
       });
@@ -4025,7 +4402,6 @@
         renderSCurveBaselineModal();
         return;
       }
-      // s_curve | linear | front | back
       const origRows = sCurveDraft.rows.filter(r => r.isOrigContract);
       const target = origRows.length ? origRows : sCurveDraft.rows;
       const curve = generateSCurveCurveValues(target.length, type);
@@ -4036,10 +4412,7 @@
         prev = curve[i];
       });
       sCurveDraft.rows.forEach(r => {
-        if (!target.includes(r)) {
-          r.planMonth = "0";
-          r.planCum = "100";
-        }
+        if (!target.includes(r)) { r.planMonth = "0"; r.planCum = "100"; }
       });
       renderSCurveBaselineModal();
     }
@@ -4118,7 +4491,917 @@
     }
 
     // =========================================================================
-    // I. TAB 2: ZERO-TYPING DAILY ENTRY (ปลอดภัยจากเครื่องหมาย ' และมี Dirty Check)
+    // H3. BOQ GANTT + S-CURVE FULL-PROJECT ENGINE (MATCHING PDF PAGES 2–3)
+    // =========================================================================
+    function getBoqExtraSizeChars(projectObj) {
+      const payload = {
+        contractorLine1: projectObj.contractorLine1 || "",
+        contractorLine2: projectObj.contractorLine2 || "",
+        sCurvePlan: projectObj.sCurvePlan || {},
+        sCurveActualOverride: projectObj.sCurveActualOverride || {},
+        boqSchedule: projectObj.boqSchedule || [],
+        scheduleMeta: projectObj.scheduleMeta || {}
+      };
+      return JSON.stringify(payload).length;
+    }
+
+    function getBoqTimelineMeta(p) {
+      const startDmy = p.startDate || todayDmy();
+      const effEndDmy = getProjectEffectiveEndDmy(p) || startDmy;
+      const startDt = parseDmy(startDmy) || new Date();
+      const endDt = parseDmy(effEndDmy) || startDt;
+
+      // ขยายขอบเดือนให้ครอบคลุมทั้งเดือนเริ่ม–เดือนจบ (เช่น 08/08/2026–03/07/2027 => 12 ช่องเดือน ส.ค.69..ก.ค.70)
+      const firstMonth = new Date(startDt.getFullYear(), startDt.getMonth(), 1);
+      const lastMonth = new Date(endDt.getFullYear(), endDt.getMonth(), 1);
+      const months = [];
+      const cur = new Date(firstMonth.getTime());
+      let guard = 0;
+      while (cur <= lastMonth && guard < 120) {
+        months.push(`${cur.getFullYear()}-${pad2(cur.getMonth() + 1)}`);
+        cur.setMonth(cur.getMonth() + 1);
+        guard++;
+      }
+      if (!months.length) months.push(getMonthKeyFromDmy(startDmy) || getMonthKeyFromDmy(todayDmy()));
+
+      const tlStart = new Date(firstMonth.getTime());
+      const lastMk = months[months.length - 1];
+      const tlEnd = new Date(Number(lastMk.slice(0, 4)), Number(lastMk.slice(5, 7)), 0);
+      const totalTlDays = Math.max(1, Math.round((tlEnd - tlStart) / 86400000) + 1);
+
+      return {
+        months,
+        tlStart,
+        tlEnd,
+        tlStartDmy: dateToDmy(tlStart),
+        tlEndDmy: dateToDmy(tlEnd),
+        totalTlDays,
+        contractStartDt: startDt,
+        contractEndDt: endDt,
+        contractStartDmy: startDmy,
+        contractEndDmy: effEndDmy,
+        contractTotalDays: Math.max(1, diffDaysInclusiveDmy(startDmy, effEndDmy))
+      };
+    }
+
+    function dateToTimelinePct(dmy, tl) {
+      const dt = parseDmy(dmy);
+      if (!dt) return null;
+      const offsetDays = Math.round((dt - tl.tlStart) / 86400000);
+      const pct = (offsetDays / tl.totalTlDays) * 100;
+      return Math.max(0, Math.min(100, pct));
+    }
+
+    function barSpanPct(startDmy, endDmy, tl) {
+      const s = parseDmy(startDmy);
+      const e = parseDmy(endDmy);
+      if (!s || !e) return null;
+      const sd = Math.round((s - tl.tlStart) / 86400000);
+      const ed = Math.round((e - tl.tlStart) / 86400000) + 1;
+      const left = Math.max(0, (sd / tl.totalTlDays) * 100);
+      const right = Math.min(100, (ed / tl.totalTlDays) * 100);
+      if (right <= left) return { left: Math.min(99.2, left), width: 0.8 };
+      return { left, width: Math.max(0.7, right - left) };
+    }
+
+    function computeBoqAnalytics(p, dataDateDmy) {
+      ensureProjectDefaults(p);
+      const tl = getBoqTimelineMeta(p);
+      const items = Array.isArray(p.boqSchedule) ? p.boqSchedule : [];
+      const cutDmy = normalizeDmyFlexible(dataDateDmy) || todayDmy();
+      const cutDt = parseDmy(cutDmy) || new Date();
+
+      const totalAmount = items.reduce((s, it) => s + (toFiniteNumOrNull(it.amount) || 0), 0);
+      const autoWeight = p.scheduleMeta?.autoWeight !== false;
+
+      // คำนวณน้ำหนัก % รายแถว
+      const enriched = items.map(it => {
+        const amt = toFiniteNumOrNull(it.amount) || 0;
+        const explicitW = toFiniteNumOrNull(it.weight);
+        let effWeight = 0;
+        if (explicitW !== null && explicitW > 0) effWeight = explicitW;
+        else if (autoWeight && totalAmount > 0 && amt > 0) effWeight = (amt / totalAmount) * 100;
+        else if (explicitW !== null) effWeight = explicitW;
+        const actPct = Math.max(0, Math.min(100, toFiniteNumOrNull(it.actualPct) || 0));
+        const isMilestone = Boolean(it.isMilestone) || (amt === 0 && effWeight === 0);
+        return { ...it, amt, effWeight, actPct, isMilestone };
+      });
+
+      const totalWeight = enriched.reduce((s, it) => s + it.effWeight, 0);
+      const weightScale = totalWeight > 0 ? (100 / totalWeight) : 0;
+
+      // คำนวณแผนสะสม % ณ วันที่ dt ใด ๆ จากช่วง planStart..planEnd
+      const calcPlanAtDate = (dtObj) => {
+        if (!enriched.length || totalWeight <= 0) return 0;
+        let sum = 0;
+        enriched.forEach(it => {
+          if (it.effWeight <= 0) return;
+          const ps = parseDmy(it.planStart);
+          const pe = parseDmy(it.planEnd);
+          if (!ps || !pe || pe < ps) return;
+          const dur = Math.max(1, Math.round((pe - ps) / 86400000) + 1);
+          const el = Math.round((dtObj - ps) / 86400000) + 1;
+          const frac = Math.max(0, Math.min(1, el / dur));
+          sum += it.effWeight * frac;
+        });
+        return Math.min(100, Math.round(sum * weightScale * 100) / 100);
+      };
+
+      // คำนวณผลงานจริงสะสม % ณ วันที่ dtObj (หยุดที่ cutDt)
+      const calcActualAtDate = (dtObj) => {
+        if (!enriched.length || totalWeight <= 0) return 0;
+        let sum = 0;
+        enriched.forEach(it => {
+          if (it.effWeight <= 0 || it.actPct <= 0) return;
+          const as = parseDmy(it.actualStart) || parseDmy(it.planStart);
+          if (!as) {
+            if (dtObj >= cutDt) sum += it.effWeight * (it.actPct / 100);
+            return;
+          }
+          if (dtObj < as) return;
+          const ae = parseDmy(it.actualEnd) || (it.actPct >= 100 ? (parseDmy(it.planEnd) || cutDt) : cutDt);
+          const effectiveEnd = ae >= as ? ae : cutDt;
+          if (dtObj >= effectiveEnd) {
+            sum += it.effWeight * (it.actPct / 100);
+          } else {
+            const dur = Math.max(1, Math.round((effectiveEnd - as) / 86400000) + 1);
+            const el = Math.round((dtObj - as) / 86400000) + 1;
+            const frac = Math.max(0, Math.min(1, el / dur));
+            sum += it.effWeight * (it.actPct / 100) * frac;
+          }
+        });
+        return Math.min(100, Math.round(sum * weightScale * 100) / 100);
+      };
+
+      // สร้างชุดข้อมูลสะสมรายเดือน + จุด SVG
+      const monthlyPlanCum = [];
+      const monthlyActualCum = [];
+      const cutMk = getMonthKeyFromDmy(cutDmy);
+
+      tl.months.forEach(mk => {
+        const endDmy = getLastDayOfMonthDmy(mk);
+        const endDt = parseDmy(endDmy);
+        monthlyPlanCum.push({ mk, pct: calcPlanAtDate(endDt) });
+        if (mk < cutMk) {
+          monthlyActualCum.push({ mk, pct: calcActualAtDate(endDt) });
+        } else if (mk === cutMk) {
+          monthlyActualCum.push({ mk, pct: calcActualAtDate(cutDt) });
+        } else {
+          monthlyActualCum.push({ mk, pct: null });
+        }
+      });
+
+      const weightedActualPct = totalWeight > 0
+        ? Math.min(100, Math.round(enriched.reduce((s, it) => s + (it.effWeight * (it.actPct / 100)), 0) * weightScale * 100) / 100)
+        : 0;
+      const planPctAtCut = calcPlanAtDate(cutDt);
+      const variancePct = Math.round((weightedActualPct - planPctAtCut) * 100) / 100;
+
+      // สร้างจุด S-Curve แบบละเอียดรายสัปดาห์/รายเดือน (0..1000 X, 0..1000 Y โดย Y=1000 คือ 0%, Y=0 คือ 100%)
+      const planPts = [];
+      const actPts = [];
+      const sampleCount = Math.max(24, tl.months.length * 4);
+      for (let i = 0; i <= sampleCount; i++) {
+        const frac = i / sampleCount;
+        const sampleTime = tl.tlStart.getTime() + frac * (tl.tlEnd.getTime() - tl.tlStart.getTime());
+        const dt = new Date(sampleTime);
+        const x = Math.round(frac * 10000) / 10;
+        const pPct = dt < tl.contractStartDt ? 0 : calcPlanAtDate(dt);
+        planPts.push({ x, y: Math.round((1000 - pPct * 10) * 10) / 10, pct: pPct });
+        if (dt <= cutDt && dt >= tl.contractStartDt) {
+          const aPct = calcActualAtDate(dt);
+          actPts.push({ x, y: Math.round((1000 - aPct * 10) * 10) / 10, pct: aPct });
+        }
+      }
+      // ปิดจุดสุดท้ายของเส้นจริงตรง cutDt
+      const cutPctX = dateToTimelinePct(cutDmy, tl);
+      if (cutDt >= tl.contractStartDt && cutDt <= tl.tlEnd) {
+        actPts.push({ x: Math.round(cutPctX * 100) / 10, y: Math.round((1000 - weightedActualPct * 10) * 10) / 10, pct: weightedActualPct });
+        actPts.sort((a, b) => a.x - b.x);
+      }
+
+      // คำนวณระยะเวลาดำเนินการ / คงเหลือ ณ cutDmy
+      let elapsedDays = 0;
+      if (cutDt >= tl.contractStartDt) {
+        elapsedDays = Math.min(tl.contractTotalDays, Math.round((cutDt - tl.contractStartDt) / 86400000) + 1);
+      }
+      const remainDays = Math.max(0, tl.contractTotalDays - elapsedDays);
+      const elapsedPct = Math.round((elapsedDays / tl.contractTotalDays) * 1000) / 10;
+      const remainPct = Math.round((remainDays / tl.contractTotalDays) * 1000) / 10;
+
+      // แถบงวดงาน (Installment Bands)
+      let bands = Array.isArray(p.scheduleMeta?.installmentBands) ? p.scheduleMeta.installmentBands.filter(b => b && b.label) : [];
+      if (!bands.length && Array.isArray(p.installments) && p.installments.length) {
+        const chunk = tl.contractTotalDays / p.installments.length;
+        bands = p.installments.map((inst, i) => ({
+          label: inst.label || `งวดที่ ${i + 1}`,
+          startDate: addDaysDmy(tl.contractStartDmy, Math.round(i * chunk)),
+          endDate: i === p.installments.length - 1 ? tl.contractEndDmy : addDaysDmy(tl.contractStartDmy, Math.round((i + 1) * chunk) - 1)
+        }));
+      }
+
+      return {
+        tl,
+        items: enriched,
+        totalAmount,
+        totalWeight,
+        weightedActualPct,
+        planPctAtCut,
+        variancePct,
+        monthlyPlanCum,
+        monthlyActualCum,
+        planPts,
+        actPts,
+        cutDmy,
+        cutPctX,
+        cutInRange: cutDt >= tl.tlStart && cutDt <= tl.tlEnd,
+        elapsedDays,
+        remainDays,
+        elapsedPct,
+        remainPct,
+        bands
+      };
+    }
+
+    function buildBoqGanttPagesHtml(p, dataDateDmy, useBE, useThai, forcePageBreakFirst = false) {
+      const data = computeBoqAnalytics(p, dataDateDmy);
+      const meta = p.scheduleMeta || {};
+      const rowsPerPageRaw = meta.rowsPerPage || 36;
+      const allItems = data.items;
+      const monthCount = Math.max(1, data.tl.months.length);
+
+      // แบ่งหน้าอัตโนมัติ (รองรับทั้งโหมดกำหนดแถว/หน้า และ "auto2" แบ่งครึ่ง 2 หน้าลงตัวแบบ PDF หน้า 2–3)
+      const chunks = [];
+      if (allItems.length === 0) {
+        chunks.push([]);
+      } else if (rowsPerPageRaw === "auto2" && allItems.length > 1) {
+        const mid = Math.ceil(allItems.length / 2);
+        chunks.push(allItems.slice(0, mid));
+        chunks.push(allItems.slice(mid));
+      } else {
+        const rpp = Math.max(10, Math.min(50, Number(rowsPerPageRaw) || 36));
+        for (let i = 0; i < allItems.length; i += rpp) {
+          chunks.push(allItems.slice(i, i + rpp));
+        }
+      }
+      const totalPages = chunks.length;
+
+      const sgs = (p.supervisors && p.supervisors.length) ? p.supervisors : ((p.signers && p.signers.length) ? p.signers : []);
+
+      // แถบป้ายงวดงาน (position absolute ตามวันจริงบน tl)
+      const bandHtml = meta.showInstallmentBands !== false && data.bands.length ? `
+        <div class="boq-band-strip">
+          ${data.bands.map(b => {
+            const sp = barSpanPct(b.startDate, b.endDate, data.tl);
+            if (!sp) return "";
+            return `<div class="boq-band-item" style="left:${sp.left.toFixed(2)}%;width:${sp.width.toFixed(2)}%;">${escapeHtml(fmtNum(b.label, useThai))}</div>`;
+          }).join("")}
+        </div>
+      ` : "";
+
+      // หัวเดือนสั้น เช่น ส.ค. 69
+      const monthHdrHtml = `
+        <div class="boq-month-strip" style="grid-template-columns:repeat(${monthCount}, 1fr);">
+          ${data.tl.months.map(mk => {
+            const yr = useBE ? Number(mk.slice(0, 4)) + 543 : Number(mk.slice(0, 4));
+            const lbl = `${THAI_MONTHS_SHORT[Number(mk.slice(5, 7)) - 1]} ${String(yr).slice(-2)}`;
+            return `<div class="boq-month-hdr">${escapeHtml(fmtNum(lbl, useThai))}</div>`;
+          }).join("")}
+        </div>
+      `;
+
+      // SVG S-Curve Overlay (ใช้ vector-effect="non-scaling-stroke" ให้เส้นคมเท่ากันทุกหน้า)
+      const buildSCurveOverlaySvg = () => {
+        if (meta.showSCurveOverlay === false || data.totalWeight <= 0) return "";
+        const pPath = data.planPts.map((pt, i) => `${i === 0 ? "M" : "L"}${pt.x},${pt.y}`).join(" ");
+        const aPath = data.actPts.length >= 2
+          ? data.actPts.map((pt, i) => `${i === 0 ? "M" : "L"}${pt.x},${pt.y}`).join(" ")
+          : "";
+        return `
+          <svg class="boq-scurve-svg" viewBox="0 0 1000 1000" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            ${pPath ? `<path d="${pPath}" fill="none" stroke="#1d4ed8" stroke-width="2.1" stroke-dasharray="6 3" vector-effect="non-scaling-stroke" />` : ""}
+            ${aPath ? `<path d="${aPath}" fill="none" stroke="#15803d" stroke-width="2.5" vector-effect="non-scaling-stroke" />` : ""}
+          </svg>
+        `;
+      };
+
+      const yAxisTicksHtml = meta.showSCurveOverlay !== false ? `
+        <div class="boq-yaxis-ticks">
+          ${[100, 80, 60, 40, 20, 0].map(v => `<div class="boq-ytick" style="top:${100 - v}%;">${fmtNum(v, useThai)}%</div>`).join("")}
+        </div>
+      ` : "";
+
+      const cutoffLineHtml = data.cutInRange ? `
+        <div class="boq-cutoff-line" style="left:${data.cutPctX.toFixed(2)}%;"></div>
+        <div class="boq-cutoff-tag" style="left:${Math.min(82, Math.max(1, data.cutPctX + 0.5)).toFixed(2)}%;">ณ ${escapeHtml(formatDatePrint(data.cutDmy, useBE, useThai, false))}</div>
+      ` : "";
+
+      const endPillsHtml = (meta.showSCurveOverlay !== false && data.totalWeight > 0) ? `
+        ${data.cutInRange ? `
+          <div class="boq-end-pill plan" style="left:${Math.min(92, Math.max(8, data.cutPctX)).toFixed(2)}%;top:${Math.max(10, Math.min(96, 100 - data.planPctAtCut)).toFixed(1)}%;">แผน ${fmtMemoPct(data.planPctAtCut, useThai)}</div>
+          <div class="boq-end-pill actual" style="left:${Math.min(92, Math.max(8, data.cutPctX)).toFixed(2)}%;top:${Math.max(14, Math.min(99, 100 - data.weightedActualPct + (Math.abs(data.weightedActualPct - data.planPctAtCut) < 10 ? 9 : 0))).toFixed(1)}%;">จริง ${fmtMemoPct(data.weightedActualPct, useThai)}</div>
+        ` : ""}
+      ` : "";
+
+      return chunks.map((rowsChunk, pageIdx) => {
+        const isLastPage = pageIdx === totalPages - 1;
+        // ปรับความสูงแถวอัตโนมัติให้เต็มหน้า A4 แนวนอนแบบพอดี ไม่ล้นไปหน้าถัดไป
+        const usableMm = isLastPage ? 124 : 162;
+        const rowCount = Math.max(1, rowsChunk.length);
+        const rowHeightMm = Math.max(3.5, Math.min(7.5, Math.floor((usableMm / rowCount) * 10) / 10));
+        const bodyHeightMm = Math.round(rowHeightMm * rowCount * 10) / 10;
+
+        const leftRowsHtml = rowsChunk.length ? rowsChunk.map(it => `
+          <div class="boq-left-row ${it.isMilestone ? "is-milestone" : ""}" style="height:${rowHeightMm}mm;">
+            <div class="boq-cell c">${escapeHtml(fmtNum(it.code || "", useThai))}</div>
+            <div class="boq-cell title-cell" style="line-height:${rowHeightMm}mm;" title="${escapeHtml(it.title || "")}">${escapeHtml(it.title || "-")}</div>
+            <div class="boq-cell r">${it.amt > 0 ? fmtMemoCurrency(it.amt, useThai, 2) : ""}</div>
+            <div class="boq-cell r">${it.effWeight > 0 ? fmtMemoPct(it.effWeight, useThai) : ""}</div>
+            <div class="boq-cell r" style="font-weight:${it.actPct > 0 ? "700" : "400"};">${it.actPct > 0 ? fmtMemoPct(it.actPct, useThai) : (it.isMilestone && it.actPct === 0 ? "" : fmtMemoPct(0, useThai))}</div>
+          </div>
+        `).join("") : `
+          <div class="boq-left-row" style="height:26mm;grid-template-columns:1fr;">
+            <div class="boq-cell c" style="color:#64748b;">ยังไม่มีรายการ BOQ — กดปุ่ม "📊 แก้ไขแผนงาน BOQ Gantt" เพื่อเพิ่มหรือวางตารางจาก Excel</div>
+          </div>
+        `;
+
+        const barsHtml = rowsChunk.length ? rowsChunk.map(it => {
+          const pSpan = barSpanPct(it.planStart, it.planEnd, data.tl);
+          let aSpan = null;
+          if (it.actPct > 0) {
+            if (it.actualStart) {
+              const aEnd = it.actualEnd || data.cutDmy;
+              aSpan = barSpanPct(it.actualStart, aEnd, data.tl);
+            } else if (pSpan) {
+              aSpan = { left: pSpan.left, width: Math.max(0.7, pSpan.width * (it.actPct / 100)) };
+            }
+          }
+          return `
+            <div class="boq-bar-row" style="height:${rowHeightMm}mm;">
+              ${it.isMilestone
+                ? `${pSpan ? `<div class="boq-milestone-bar" style="left:${pSpan.left.toFixed(2)}%;width:${pSpan.width.toFixed(2)}%;"></div>` : ""}${aSpan ? `<div class="boq-milestone-actual" style="left:${aSpan.left.toFixed(2)}%;width:${aSpan.width.toFixed(2)}%;"></div>` : ""}`
+                : `${pSpan ? `<div class="boq-bar-plan" style="left:${pSpan.left.toFixed(2)}%;width:${pSpan.width.toFixed(2)}%;"></div>` : ""}${aSpan ? `<div class="boq-bar-actual" style="left:${aSpan.left.toFixed(2)}%;width:${aSpan.width.toFixed(2)}%;"></div>` : ""}`
+              }
+            </div>
+          `;
+        }).join("") : `<div style="height:26mm;"></div>`;
+
+        const lastPageFooterHtml = isLastPage ? `
+          <div class="boq-sum-row" style="height:5.5mm;">
+            <div class="boq-cell c"></div>
+            <div class="boq-cell r" style="padding-right:4pt;">Sum (รวมทั้งโครงการ)</div>
+            <div class="boq-cell r">${fmtMemoCurrency(data.totalAmount, useThai, 2)}</div>
+            <div class="boq-cell r">${fmtMemoPct(data.totalWeight, useThai)}</div>
+            <div class="boq-cell r">${fmtMemoPct(data.weightedActualPct, useThai)}</div>
+            <div class="boq-cell c" style="font-size:0.86em;">แผน ณ ${escapeHtml(formatDatePrint(data.cutDmy, useBE, useThai, false))}: ${fmtMemoPct(data.planPctAtCut, useThai)} | จริง: ${fmtMemoPct(data.weightedActualPct, useThai)} | +/-: ${fmtMemoSignedPct(data.variancePct, useThai)}</div>
+          </div>
+          <div class="boq-cum-row">
+            <div class="boq-cum-lbl">แผนสะสมรายเดือน (%)</div>
+            <div class="boq-cum-months" style="grid-template-columns:repeat(${monthCount}, 1fr);">
+              ${data.monthlyPlanCum.map(m => `<div class="boq-cum-cell">${fmtNum(m.pct.toFixed(1), useThai)}</div>`).join("")}
+            </div>
+          </div>
+          <div class="boq-cum-row">
+            <div class="boq-cum-lbl">ผลงานจริงสะสมรายเดือน (%)</div>
+            <div class="boq-cum-months" style="grid-template-columns:repeat(${monthCount}, 1fr);">
+              ${data.monthlyActualCum.map(m => `<div class="boq-cum-cell" style="font-weight:700;color:#14532d !important;">${m.pct !== null ? fmtNum(m.pct.toFixed(1), useThai) : ""}</div>`).join("")}
+            </div>
+          </div>
+          <div class="boq-cum-row">
+            <div class="boq-cum-lbl">+/- (%) เร็ว/ช้า</div>
+            <div class="boq-cum-months" style="grid-template-columns:repeat(${monthCount}, 1fr);">
+              ${data.monthlyPlanCum.map((mp, i) => {
+                const ma = data.monthlyActualCum[i];
+                if (ma.pct === null) return `<div class="boq-cum-cell"></div>`;
+                const d = ma.pct - mp.pct;
+                return `<div class="boq-cum-cell" style="color:${d >= 0 ? "#14532d" : "#991b1b"} !important;font-weight:700;">${d > 0 ? "+" : ""}${fmtNum(d.toFixed(1), useThai)}</div>`;
+              }).join("")}
+            </div>
+          </div>
+        ` : "";
+
+        const bottomSummaryBlock = isLastPage ? `
+          <div class="boq-footer-grid">
+            <table class="boq-summary-tbl">
+              <colgroup><col style="width:26%;"><col style="width:14%;"><col style="width:14%;"><col style="width:23%;"><col style="width:23%;"></colgroup>
+              <thead>
+                <tr>
+                  <th colspan="3">สรุปความก้าวหน้า ณ วันที่ ${escapeHtml(formatDatePrint(data.cutDmy, useBE, useThai, false))}</th>
+                  <th colspan="2">เปรียบเทียบแผนงาน / ผลงานจริง</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>วันเริ่มสัญญา</td>
+                  <td colspan="2" style="text-align:center;">${escapeHtml(formatDatePrint(data.tl.contractStartDmy, useBE, useThai, false))}</td>
+                  <td>แผนงานสะสม (Planning)</td>
+                  <td style="text-align:right;font-weight:700;color:#1e3a8a !important;">${fmtMemoPct(data.planPctAtCut, useThai)}</td>
+                </tr>
+                <tr>
+                  <td>วันสิ้นสุดสัญญา${Number(p.eotDays || 0) > 0 ? " (+EOT)" : ""}</td>
+                  <td colspan="2" style="text-align:center;">${escapeHtml(formatDatePrint(data.tl.contractEndDmy, useBE, useThai, false))}</td>
+                  <td>ผลงานจริงสะสม (Actual)</td>
+                  <td style="text-align:right;font-weight:700;color:#14532d !important;">${fmtMemoPct(data.weightedActualPct, useThai)}</td>
+                </tr>
+                <tr>
+                  <td>ระยะเวลาทั้งหมด (วัน)</td>
+                  <td style="text-align:center;font-weight:700;">${fmtNum(data.tl.contractTotalDays, useThai)}</td>
+                  <td style="text-align:center;">${fmtMemoPct(100, useThai)}</td>
+                  <td>ผลต่าง +/- (เร็ว/ช้า)</td>
+                  <td style="text-align:right;font-weight:700;color:${data.variancePct >= 0 ? "#14532d" : "#991b1b"} !important;">${fmtMemoSignedPct(data.variancePct, useThai)}</td>
+                </tr>
+                <tr>
+                  <td>ดำเนินการแล้ว (วัน)</td>
+                  <td style="text-align:center;">${fmtNum(data.elapsedDays, useThai)}</td>
+                  <td style="text-align:center;">${fmtNum(data.elapsedPct.toFixed(1), useThai)}%</td>
+                  <td>สถานะงาน</td>
+                  <td style="text-align:center;font-weight:700;">${data.variancePct >= 0.5 ? "เร็วกว่าแผน" : (data.variancePct >= -0.5 ? "ตามแผน" : "ช้ากว่าแผน")}</td>
+                </tr>
+                <tr>
+                  <td>คงเหลือ (วัน)</td>
+                  <td style="text-align:center;">${fmtNum(data.remainDays, useThai)}</td>
+                  <td style="text-align:center;">${fmtNum(data.remainPct.toFixed(1), useThai)}%</td>
+                  <td>มูลค่างานตาม BOQ</td>
+                  <td style="text-align:right;font-weight:700;">${fmtMemoCurrency(data.totalAmount, useThai, 0)} บ.</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="boq-legend-box">
+              <div style="font-weight:700;margin-bottom:2pt;border-bottom:0.5pt solid #cbd5e1;padding-bottom:1pt;">คำอธิบายสัญลักษณ์ (Legend)</div>
+              <div class="boq-leg-item"><span class="boq-leg-bar" style="background:#2563eb;border:0.3pt solid #1e3a8a;"></span> แผนการดำเนินงาน (แท่งบน/เส้นประ)</div>
+              <div class="boq-leg-item"><span class="boq-leg-bar" style="background:#16a34a;border:0.3pt solid #14532d;"></span> การดำเนินงานจริง (แท่งล่าง/เส้นทึบ)</div>
+              <div class="boq-leg-item"><span class="boq-leg-bar" style="background:#0f172a;"></span> งานเอกสาร / Milestone</div>
+              <div class="boq-leg-item"><span class="boq-leg-line"></span> เส้นตัดข้อมูล ณ วันที่ ${escapeHtml(formatDatePrint(data.cutDmy, useBE, useThai, false))}</div>
+            </div>
+
+            <div class="boq-sig-mini">
+              <div class="boq-sig-mini-grid" style="${sgs.length <= 1 ? "grid-template-columns:1fr;" : ""}">
+                ${(sgs.length ? sgs.slice(0, 2) : [{ name: "..........................", position: "ผู้ควบคุมงาน" }]).map(sp => `
+                  <div>
+                    <div style="margin-top:12pt;">....................................</div>
+                    <div>${escapeHtml(sp.name || "-")}</div>
+                    <div>${escapeHtml(sp.position || "ผู้ควบคุมงาน")}</div>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        ` : `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2mm;font-size:0.86em;">
+            <div>
+              <span style="display:inline-flex;align-items:center;gap:4pt;margin-right:10pt;"><span class="boq-leg-bar" style="background:#2563eb;"></span> แผนการดำเนินงาน</span>
+              <span style="display:inline-flex;align-items:center;gap:4pt;margin-right:10pt;"><span class="boq-leg-bar" style="background:#16a34a;"></span> การดำเนินงานจริง</span>
+              <span style="display:inline-flex;align-items:center;gap:4pt;"><span class="boq-leg-line"></span> ข้อมูล ณ วันที่ ${escapeHtml(formatDatePrint(data.cutDmy, useBE, useThai, false))}</span>
+            </div>
+            <div><em>(ต่อแผ่นที่ ${fmtNum(pageIdx + 2, useThai)} / ${fmtNum(totalPages, useThai)})</em></div>
+          </div>
+        `;
+
+        return `
+          <div class="a4-sheet landscape boq-sheet ${(forcePageBreakFirst || pageIdx > 0) ? "page-break" : ""}">
+            <div class="boq-header-box">
+              <div class="boq-header-left">
+                <div><strong>โครงการ :</strong> ${escapeHtml(p.name)}${p.location ? ` ${escapeHtml(p.location)}` : ""}</div>
+                <div><strong>เจ้าของโครงการ :</strong> ${escapeHtml(p.owner || "-")} &nbsp;|&nbsp; <strong>สัญญาเลขที่ :</strong> ${escapeHtml(fmtNum(p.contractNo || "-", useThai))}</div>
+                <div><strong>สถานที่ตั้งโครงการ :</strong> ${escapeHtml(p.location || "-")} &nbsp;|&nbsp; <strong>ระยะเวลาดำเนินการ :</strong> ${escapeHtml(formatDatePrint(data.tl.contractStartDmy, useBE, useThai, true))} - ${escapeHtml(formatDatePrint(data.tl.contractEndDmy, useBE, useThai, true))} (${fmtNum(data.tl.contractTotalDays, useThai)} วัน)</div>
+              </div>
+              <div class="boq-header-right">
+                <div><strong>แผ่นที่ ${fmtNum(pageIdx + 1, useThai)} / ${fmtNum(totalPages, useThai)}</strong></div>
+                <div>ข้อมูล ณ วันที่ ${escapeHtml(formatDatePrint(data.cutDmy, useBE, useThai, true))}</div>
+                <div>ค่างานสัญญา ${fmtMemoCurrency(p.contractValue, useThai, 2)} บาท</div>
+              </div>
+            </div>
+
+            <div class="boq-frame">
+              <div class="boq-grid-cols boq-head-top">
+                <div class="boq-cell c">ที่</div>
+                <div class="boq-cell c">รายการงาน / กิจกรรม</div>
+                <div class="boq-cell c">มูลค่างาน<br>(บาท)</div>
+                <div class="boq-cell c">น้ำหนัก<br>(%)</div>
+                <div class="boq-cell c">จริง<br>(%)</div>
+                <div class="boq-cell boq-timeline-hdr-wrap">
+                  ${bandHtml}
+                  ${monthHdrHtml}
+                </div>
+              </div>
+
+              <div class="boq-body-wrap" style="${rowsChunk.length ? `height:${bodyHeightMm}mm;` : ""}">
+                <div class="boq-left-rows">${leftRowsHtml}</div>
+                <div class="boq-right-timeline">
+                  <div class="boq-grid-bg" style="grid-template-columns:repeat(${monthCount}, 1fr);">
+                    ${data.tl.months.map(() => `<div class="boq-grid-month-col"></div>`).join("")}
+                  </div>
+                  <div class="boq-h-grid">
+                    ${[20, 40, 60, 80].map(v => `<div class="boq-h-line pct-guide" style="top:${100 - v}%;"></div>`).join("")}
+                  </div>
+                  <div class="boq-bars-layer">${barsHtml}</div>
+                  ${buildSCurveOverlaySvg()}
+                  ${cutoffLineHtml}
+                  ${yAxisTicksHtml}
+                  ${endPillsHtml}
+                </div>
+              </div>
+
+              ${lastPageFooterHtml}
+            </div>
+
+            ${bottomSummaryBlock}
+          </div>
+        `;
+      }).join("");
+    }
+
+    // --- Modal จัดการแผนงาน BOQ Gantt (แก้ไขรายแถว / วางจาก Excel / CSV / ซิงก์ S-Curve หลัก) ---
+    function openBoqScheduleModal(projectId = null) {
+      const targetId = projectId || state.activeProjectId;
+      const p = state.data.projects.find(x => x.id === targetId);
+      if (!p) return showToast("ไม่พบข้อมูลโครงการ", "warning");
+      ensureProjectDefaults(p);
+      boqDraft = {
+        projectId: p.id,
+        projectName: p.name,
+        contractValue: Number(p.contractValue || 0),
+        startDate: p.startDate,
+        endDate: getProjectEffectiveEndDmy(p),
+        dataDateDmy: state.printBoqDataDateDmy || todayDmy(),
+        pasteMode: false,
+        pasteText: "",
+        pasteAction: "replace",
+        items: JSON.parse(JSON.stringify(p.boqSchedule || [])),
+        meta: JSON.parse(JSON.stringify(p.scheduleMeta || {
+          rowsPerPage: 36, autoWeight: true, showSCurveOverlay: true, showInstallmentBands: true, installmentBands: []
+        }))
+      };
+      renderBoqScheduleModal();
+    }
+
+    function renderBoqScheduleModal() {
+      const d = boqDraft;
+      if (!d) return;
+      const realProj = state.data.projects.find(x => x.id === d.projectId) || {};
+      const tmpProj = {
+        ...realProj,
+        boqSchedule: d.items,
+        scheduleMeta: d.meta
+      };
+      const analytics = computeBoqAnalytics(tmpProj, d.dataDateDmy);
+      const sizeChars = getBoqExtraSizeChars(tmpProj);
+      const sizePct = Math.min(100, Math.round((sizeChars / MAX_CELL_CHARS) * 100));
+      const sizeColor = sizeChars > 36000 ? "#ef4444" : (sizeChars > 28000 ? "#f59e0b" : "#10b981");
+
+      const bands = d.meta.installmentBands || [];
+
+      openModal(
+        `📊 จัดการแผนงาน BOQ Gantt & S-Curve — ${d.projectName}`,
+        `<div class="flex-between mb-2">
+          <div class="flex-row text-xs">
+            <span class="badge badge-blue">รายการ: ${d.items.length} แถว</span>
+            <span class="badge badge-slate">รวมมูลค่า: ${fmtMemoCurrency(analytics.totalAmount, false, 2)} / ${fmtMemoCurrency(d.contractValue, false, 2)} บ.</span>
+            <span class="badge ${Math.abs(analytics.totalWeight - 100) < 0.15 ? "badge-emerald" : "badge-amber"}">น้ำหนักรวม: ${analytics.totalWeight.toFixed(2)}%</span>
+            <span class="badge badge-emerald">จริงสะสม: ${analytics.weightedActualPct.toFixed(2)}%</span>
+            <span class="badge ${analytics.variancePct >= 0 ? "badge-emerald" : "badge-rose"}">แผน ณ ${escapeHtml(d.dataDateDmy)}: ${analytics.planPctAtCut.toFixed(2)}% (${analytics.variancePct >= 0 ? "+" : ""}${analytics.variancePct.toFixed(2)}%)</span>
+          </div>
+          <div class="boq-size-meter" title="ขีดจำกัด Google Sheets = 50,000 ตัวอักษร/เซลล์ (ระบบจำกัดที่ 40,000)">
+            <span>ขนาดชีต: <strong style="color:${sizeColor};">${sizeChars.toLocaleString()}</strong> / 40,000</span>
+            <div class="boq-size-bar"><div class="boq-size-fill" style="width:${sizePct}%;background:${sizeColor};"></div></div>
+          </div>
+        </div>
+
+        <div class="print-range-panel mb-2">
+          <div class="grid grid-4" style="gap:8px;align-items:end;">
+            <div class="field">
+              <label>ข้อมูล ณ วันที่ (Data Date)</label>
+              <input type="date" class="input" style="padding:5px 8px;" value="${dmyToYmd(d.dataDateDmy)}" onchange="boqDraft.dataDateDmy=ymdToDmy(this.value); renderBoqScheduleModal()">
+            </div>
+            <div class="field">
+              <label>จำนวนแถวต่อหน้าพิมพ์ A4</label>
+              <select class="select" style="padding:5px 8px;" onchange="boqDraft.meta.rowsPerPage=this.value==='auto2'?'auto2':Number(this.value); renderBoqScheduleModal()">
+                <option value="auto2" ${d.meta.rowsPerPage === "auto2" ? "selected" : ""}>แบ่งอัตโนมัติ 2 หน้าพอดี</option>
+                ${[20, 25, 30, 36, 38, 40, 45].map(n => `<option value="${n}" ${Number(d.meta.rowsPerPage) === n ? "selected" : ""}>${n} แถว / หน้า</option>`).join("")}
+              </select>
+            </div>
+            <label class="flex-row text-xs" style="cursor:pointer;padding-bottom:6px;"><input type="checkbox" ${d.meta.autoWeight !== false ? "checked" : ""} onchange="boqDraft.meta.autoWeight=this.checked; renderBoqScheduleModal()"> คำนวณน้ำหนัก % อัตโนมัติ</label>
+            <label class="flex-row text-xs" style="cursor:pointer;padding-bottom:6px;"><input type="checkbox" ${d.meta.showSCurveOverlay !== false ? "checked" : ""} onchange="boqDraft.meta.showSCurveOverlay=this.checked; renderBoqScheduleModal()"> แสดงเส้น S-Curve ทับกราฟ</label>
+          </div>
+          <details class="mt-2">
+            <summary class="text-xs font-bold" style="cursor:pointer;color:#93c5fd;">⚙️ ตั้งค่าแถบงวดงานด้านบน (${bands.length} งวด) — คลิกเพื่อเปิด/แก้ไข</summary>
+            <div class="mt-2">
+              <div class="flex-between mb-1">
+                <label class="flex-row text-xs" style="cursor:pointer;"><input type="checkbox" ${d.meta.showInstallmentBands !== false ? "checked" : ""} onchange="boqDraft.meta.showInstallmentBands=this.checked; renderBoqScheduleModal()"> แสดงแถบงวดงานบนหัวตาราง</label>
+                <button type="button" class="btn btn-xs btn-primary" onclick="boqDraft.meta.installmentBands.push({label:'งวดที่ '+(boqDraft.meta.installmentBands.length+1),startDate:boqDraft.startDate,endDate:boqDraft.endDate}); renderBoqScheduleModal()">+ เพิ่มงวด</button>
+              </div>
+              ${bands.map((b, i) => `
+                <div class="flex-row mb-1">
+                  <input class="input" style="flex:1.4;padding:4px 6px;" value="${escapeHtml(b.label || "")}" oninput="boqDraft.meta.installmentBands[${i}].label=this.value" placeholder="เช่น งวดที่ 1 (20%)">
+                  <input type="date" class="input" style="flex:1;padding:4px 6px;" value="${dmyToYmd(b.startDate)}" onchange="boqDraft.meta.installmentBands[${i}].startDate=ymdToDmy(this.value)">
+                  <input type="date" class="input" style="flex:1;padding:4px 6px;" value="${dmyToYmd(b.endDate)}" onchange="boqDraft.meta.installmentBands[${i}].endDate=ymdToDmy(this.value)">
+                  <button type="button" class="btn btn-xs btn-danger" onclick="boqDraft.meta.installmentBands.splice(${i},1); renderBoqScheduleModal()">✕</button>
+                </div>
+              `).join("")}
+            </div>
+          </details>
+        </div>
+
+        <div class="flex-row mb-2">
+          <button type="button" class="btn btn-xs btn-primary" onclick="boqDraft.items.push({code:String(boqDraft.items.length+1),title:'',amount:0,weight:0,planStart:boqDraft.startDate,planEnd:boqDraft.endDate,actualStart:'',actualEnd:'',actualPct:0,inst:'1'}); renderBoqScheduleModal()">+ เพิ่มแถว</button>
+          <button type="button" class="btn btn-xs btn-warning" onclick="boqDraft.pasteMode=!boqDraft.pasteMode; renderBoqScheduleModal()">📋 วางจาก Excel</button>
+          <label class="btn btn-xs" style="cursor:pointer;">⬆ Import CSV<input type="file" accept=".csv" style="display:none;" onchange="handleImportBoqCsv(event)"></label>
+          <button type="button" class="btn btn-xs btn-success" onclick="exportBoqCsv(boqDraft.projectId, true)">⬇ Export CSV</button>
+          <button type="button" class="btn btn-xs" onclick="recalcBoqWeights()">⚖ คำนวณน้ำหนัก % จากมูลค่า</button>
+          <button type="button" class="btn btn-xs btn-primary" onclick="syncBoqPlanToSCurve()">🔄 ซิงก์แผน % → S-Curve หลัก</button>
+          <button type="button" class="btn btn-xs btn-danger" onclick="if(boqDraft.items.length){boqDraft.items=[]; renderBoqScheduleModal(); showToast('ล้างตารางฉบับร่างแล้ว (กดบันทึกเพื่อยืนยัน)','info');}">🗑 ล้างแถว</button>
+        </div>
+
+        ${d.pasteMode ? `
+          <div class="scurve-paste-box mb-2">
+            <div class="text-xs font-bold mb-1" style="color:#93c5fd;">วางตารางจาก Microsoft Excel (คั่นคอลัมน์ด้วย Tab) — ลำดับคอลัมน์:</div>
+            <div class="text-xs text-muted mb-1"><code>ที่ | รายการงาน | มูลค่า(บาท) | น้ำหนัก% | เริ่มแผน | จบแผน | เริ่มจริง | จบจริง | จริง% | งวด</code> (รองรับวันที่ DD/MM/YYYY, พ.ศ. 2569, หรือ YYYY-MM-DD — เว้นน้ำหนัก % ได้จะคำนวณจากมูลค่าให้เอง)</div>
+            <textarea class="textarea" rows="5" oninput="boqDraft.pasteText=this.value" placeholder="1\tงานเจาะท่อ HDPE\t1,210,000\t\t01/09/2569\t30/10/2569\t05/09/2569\t\t25\t1">${escapeHtml(d.pasteText)}</textarea>
+            <div class="flex-between mt-2">
+              <div class="flex-row text-xs">
+                <label class="flex-row" style="cursor:pointer;"><input type="radio" name="boqPasteAct" ${d.pasteAction === "replace" ? "checked" : ""} onchange="boqDraft.pasteAction='replace'"> แทนที่รายการทั้งหมด</label>
+                <label class="flex-row" style="cursor:pointer;"><input type="radio" name="boqPasteAct" ${d.pasteAction === "append" ? "checked" : ""} onchange="boqDraft.pasteAction='append'"> เพิ่มต่อท้ายรายการเดิม</label>
+              </div>
+              <div class="flex-row">
+                <button type="button" class="btn btn-xs" onclick="boqDraft.pasteMode=false; renderBoqScheduleModal()">ปิดช่องวาง</button>
+                <button type="button" class="btn btn-xs btn-success" onclick="applyBoqPaste()">นำเข้าแถวที่วาง</button>
+              </div>
+            </div>
+          </div>
+        ` : ""}
+
+        <div class="table-wrap" style="max-height:360px;overflow:auto;">
+          <table class="data-table boq-edit-table" style="min-width:980px;">
+            <thead>
+              <tr>
+                <th style="width:46px;">ที่</th>
+                <th style="min-width:210px;">รายการงาน / กิจกรรม</th>
+                <th style="width:104px;">มูลค่า (บาท)</th>
+                <th style="width:68px;">น้ำหนัก%</th>
+                <th style="width:118px;">เริ่มแผน</th>
+                <th style="width:118px;">จบแผน</th>
+                <th style="width:118px;">เริ่มจริง</th>
+                <th style="width:118px;">จบจริง</th>
+                <th style="width:62px;">จริง%</th>
+                <th style="width:48px;">งวด</th>
+                <th style="width:74px;" class="text-center">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${d.items.length ? d.items.map((it, i) => `
+                <tr>
+                  <td><input class="input" value="${escapeHtml(it.code || "")}" oninput="boqDraft.items[${i}].code=this.value"></td>
+                  <td><input class="input" value="${escapeHtml(it.title || "")}" oninput="boqDraft.items[${i}].title=this.value"></td>
+                  <td><input type="number" step="0.01" class="input text-right" value="${escapeHtml(it.amount ?? 0)}" onchange="boqDraft.items[${i}].amount=Number(this.value||0); if(boqDraft.meta.autoWeight!==false){recalcBoqWeights(true);} renderBoqScheduleModal()"></td>
+                  <td><input type="number" step="0.01" class="input text-right" value="${escapeHtml(it.weight ?? 0)}" onchange="boqDraft.items[${i}].weight=Number(this.value||0); renderBoqScheduleModal()"></td>
+                  <td><input type="date" class="input" value="${dmyToYmd(it.planStart)}" onchange="boqDraft.items[${i}].planStart=ymdToDmy(this.value)"></td>
+                  <td><input type="date" class="input" value="${dmyToYmd(it.planEnd)}" onchange="boqDraft.items[${i}].planEnd=ymdToDmy(this.value)"></td>
+                  <td><input type="date" class="input" value="${dmyToYmd(it.actualStart)}" onchange="boqDraft.items[${i}].actualStart=ymdToDmy(this.value)"></td>
+                  <td><input type="date" class="input" value="${dmyToYmd(it.actualEnd)}" onchange="boqDraft.items[${i}].actualEnd=ymdToDmy(this.value)"></td>
+                  <td><input type="number" step="1" min="0" max="100" class="input text-right" value="${escapeHtml(it.actualPct ?? 0)}" onchange="boqDraft.items[${i}].actualPct=Math.max(0,Math.min(100,Number(this.value||0))); renderBoqScheduleModal()"></td>
+                  <td><input class="input text-center" value="${escapeHtml(it.inst || "")}" oninput="boqDraft.items[${i}].inst=this.value"></td>
+                  <td class="text-center" style="white-space:nowrap;">
+                    <button type="button" class="btn btn-xs" onclick="moveBoqRow(${i}, -1)" title="เลื่อนขึ้น">↑</button>
+                    <button type="button" class="btn btn-xs" onclick="moveBoqRow(${i}, 1)" title="เลื่อนลง">↓</button>
+                    <button type="button" class="btn btn-xs btn-danger" onclick="boqDraft.items.splice(${i},1); renderBoqScheduleModal()" title="ลบ">✕</button>
+                  </td>
+                </tr>
+              `).join("") : `<tr><td colspan="11" class="text-center text-muted" style="padding:20px;">ยังไม่มีรายการ — กด "+ เพิ่มแถว" หรือ "📋 วางจาก Excel" เพื่อนำเข้าทั้งตารางในคลิกเดียว</td></tr>`}
+            </tbody>
+          </table>
+        </div>`,
+        `<button class="btn" onclick="closeModal()">ยกเลิก</button>
+         <button class="btn btn-warning" onclick="saveBoqSchedule(true)">💾 บันทึก &amp; เปิดหน้าพิมพ์ BOQ Gantt</button>
+         <button class="btn btn-primary" onclick="saveBoqSchedule(false)">💾 บันทึกแผนงาน</button>`,
+        "1200px"
+      );
+    }
+
+    function moveBoqRow(idx, delta) {
+      if (!boqDraft) return;
+      const target = idx + delta;
+      if (target < 0 || target >= boqDraft.items.length) return;
+      const tmp = boqDraft.items[idx];
+      boqDraft.items[idx] = boqDraft.items[target];
+      boqDraft.items[target] = tmp;
+      renderBoqScheduleModal();
+    }
+
+    function recalcBoqWeights(silent = false) {
+      if (!boqDraft) return;
+      const totalAmt = boqDraft.items.reduce((s, it) => s + (toFiniteNumOrNull(it.amount) || 0), 0);
+      if (totalAmt <= 0) {
+        if (!silent) showToast("ยังไม่มียอดมูลค่างาน (บาท) ให้คำนวณน้ำหนัก %", "warning");
+        return;
+      }
+      let run = 0;
+      let lastNonZeroIdx = -1;
+      boqDraft.items.forEach((it, i) => {
+        if ((toFiniteNumOrNull(it.amount) || 0) > 0) lastNonZeroIdx = i;
+      });
+      boqDraft.items.forEach((it, i) => {
+        const amt = toFiniteNumOrNull(it.amount) || 0;
+        if (amt <= 0) {
+          it.weight = 0;
+          it.isMilestone = true;
+          return;
+        }
+        it.isMilestone = false;
+        if (i === lastNonZeroIdx) {
+          it.weight = Math.round((100 - run) * 100) / 100;
+        } else {
+          const w = Math.round(((amt / totalAmt) * 100) * 100) / 100;
+          it.weight = w;
+          run += w;
+        }
+      });
+      if (!silent) {
+        renderBoqScheduleModal();
+        showToast("คำนวณน้ำหนัก % จากมูลค่างานรวม 100.00% เรียบร้อย", "success");
+      }
+    }
+
+    function applyBoqPaste() {
+      if (!boqDraft) return;
+      const lines = String(boqDraft.pasteText || "").split(/\r?\n/).map(l => l.trimEnd()).filter(l => l.trim() !== "");
+      if (!lines.length) return showToast("กรุณาวางข้อมูลจาก Excel อย่างน้อย 1 บรรทัด", "warning");
+
+      const parsedRows = [];
+      lines.forEach(line => {
+        const cols = line.includes("\t") ? line.split("\t") : line.split(",");
+        if (cols.length < 2) return;
+        const c0 = String(cols[0] || "").trim();
+        const c1 = String(cols[1] || "").trim();
+        // ข้ามแถวหัวตาราง
+        if (/^(ที่|no\.?|ลำดับ|#)$/i.test(c0) && /รายการ|ชื่องาน|activity|item/i.test(c1)) return;
+        const amt = toFiniteNumOrNull(cols[2]) || 0;
+        const wt = toFiniteNumOrNull(cols[3]);
+        const pStart = normalizeDmyFlexible(cols[4] || "") || boqDraft.startDate;
+        const pEnd = normalizeDmyFlexible(cols[5] || "") || boqDraft.endDate;
+        const aStart = normalizeDmyFlexible(cols[6] || "");
+        const aEnd = normalizeDmyFlexible(cols[7] || "");
+        const aPct = Math.max(0, Math.min(100, toFiniteNumOrNull(cols[8]) || 0));
+        const inst = String(cols[9] || "").trim();
+
+        parsedRows.push({
+          code: c0,
+          title: c1 || c0,
+          amount: amt,
+          weight: wt !== null ? wt : 0,
+          planStart: pStart,
+          planEnd: pEnd,
+          actualStart: aStart,
+          actualEnd: aEnd,
+          actualPct: aPct,
+          inst,
+          isMilestone: amt === 0 && (wt === null || wt === 0)
+        });
+      });
+
+      if (!parsedRows.length) return showToast("ไม่พบแถวข้อมูลที่อ่านได้ กรุณาตรวจลำดับคอลัมน์", "warning");
+
+      if (boqDraft.pasteAction === "replace") boqDraft.items = parsedRows;
+      else boqDraft.items = boqDraft.items.concat(parsedRows);
+
+      const hasAnyWeight = boqDraft.items.some(it => (toFiniteNumOrNull(it.weight) || 0) > 0);
+      if (!hasAnyWeight && boqDraft.meta.autoWeight !== false) {
+        recalcBoqWeights(true);
+      }
+
+      boqDraft.pasteText = "";
+      boqDraft.pasteMode = false;
+      renderBoqScheduleModal();
+      showToast(`นำเข้าข้อมูล BOQ สำเร็จ ${parsedRows.length} รายการ`, "success");
+    }
+
+    function syncBoqPlanToSCurve() {
+      if (!boqDraft) return;
+      const p = state.data.projects.find(x => x.id === boqDraft.projectId);
+      if (!p) return;
+      const tmpProj = { ...p, boqSchedule: boqDraft.items, scheduleMeta: boqDraft.meta };
+      const analytics = computeBoqAnalytics(tmpProj, boqDraft.dataDateDmy);
+      if (analytics.totalWeight <= 0) {
+        return showToast("ยังไม่มีน้ำหนัก % ในตาราง BOQ กรุณาระบุมูลค่างานหรือน้ำหนัก % ก่อน", "warning");
+      }
+      const nextPlan = {};
+      analytics.monthlyPlanCum.forEach(m => {
+        nextPlan[m.mk] = Math.round(m.pct * 100) / 100;
+      });
+      p.sCurvePlan = nextPlan;
+      p.updatedAt = nowTimestampDmy();
+      saveLocalData();
+      showToast(`ซิงก์แผนสะสม ${analytics.monthlyPlanCum.length} เดือนจาก BOQ เข้า S-Curve หลักแล้ว`, "success", 4000);
+    }
+
+    async function saveBoqSchedule(openPrintAfter = false) {
+      if (!boqDraft) return;
+      const p = state.data.projects.find(x => x.id === boqDraft.projectId);
+      if (!p) return;
+
+      // ตัดฟิลด์ว่างเล็กน้อยเพื่อประหยัดขนาดเซลล์ Google Sheets (< 40,000 ตัวอักษร)
+      const compactedItems = boqDraft.items.map(it => {
+        const obj = {
+          code: String(it.code || "").trim(),
+          title: String(it.title || "").trim(),
+          amount: Number(it.amount || 0),
+          weight: Number(it.weight || 0),
+          planStart: normalizeDmyFlexible(it.planStart || ""),
+          planEnd: normalizeDmyFlexible(it.planEnd || ""),
+          actualStart: normalizeDmyFlexible(it.actualStart || ""),
+          actualEnd: normalizeDmyFlexible(it.actualEnd || ""),
+          actualPct: Math.max(0, Math.min(100, Number(it.actualPct || 0))),
+          inst: String(it.inst || "").trim()
+        };
+        if (it.isMilestone || (obj.amount === 0 && obj.weight === 0)) obj.isMilestone = true;
+        return obj;
+      });
+
+      const testProj = { ...p, boqSchedule: compactedItems, scheduleMeta: boqDraft.meta };
+      const sizeChars = getBoqExtraSizeChars(testProj);
+      if (sizeChars > MAX_CELL_CHARS) {
+        showToast(`ขนาดข้อมูลเสริมโครงการ ${sizeChars.toLocaleString()} ตัวอักษร เกินเพดาน ${MAX_CELL_CHARS.toLocaleString()} ต่อเซลล์ กรุณาย่อชื่อรายการหรืองานที่ไม่จำเป็นก่อนซิงก์`, "error", 5500);
+      }
+
+      p.boqSchedule = compactedItems;
+      p.scheduleMeta = JSON.parse(JSON.stringify(boqDraft.meta));
+      p.updatedAt = nowTimestampDmy();
+      state.printBoqDataDateDmy = boqDraft.dataDateDmy || state.printBoqDataDateDmy;
+      saveLocalData();
+      closeModal();
+
+      if (openPrintAfter) {
+        state.activeProjectId = p.id;
+        state.printFormat = "boq_gantt";
+        renderHeader();
+        switchTab("print");
+      } else {
+        renderActiveTab();
+      }
+      showToast(`บันทึกแผนงาน BOQ Gantt (${compactedItems.length} รายการ) เรียบร้อยแล้ว`, "success");
+      if (sizeChars <= MAX_CELL_CHARS) {
+        await tryAutoSync("saveProject", { project: p });
+      }
+    }
+
+    function exportBoqCsv(projectId = null, fromDraft = false) {
+      const p = projectId ? state.data.projects.find(x => x.id === projectId) : getActiveProject();
+      if (!p) return;
+      const items = (fromDraft && boqDraft && boqDraft.projectId === p.id) ? boqDraft.items : (p.boqSchedule || []);
+      const header = ["ที่","รายการงาน","มูลค่า_บาท","น้ำหนัก_%","เริ่มแผน","จบแผน","เริ่มจริง","จบจริง","จริง_%","งวด"];
+      const lines = [header.join(",")];
+      items.forEach(it => {
+        const vals = [it.code || "", it.title || "", it.amount ?? 0, it.weight ?? 0, it.planStart || "", it.planEnd || "", it.actualStart || "", it.actualEnd || "", it.actualPct ?? 0, it.inst || ""];
+        lines.push(vals.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
+      });
+      downloadFile("\uFEFF" + lines.join("\n"), `boq_schedule_${p.id}.csv`, "text/csv;charset=utf-8;");
+      showToast("ส่งออกตาราง BOQ Gantt เป็นไฟล์ CSV (Excel Windows) แล้ว", "success");
+    }
+
+    function handleImportBoqCsv(e) {
+      const file = e.target.files[0];
+      if (!file || !boqDraft) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const rows = parseCsvText(ev.target.result);
+          const imported = [];
+          for (let i = 1; i < rows.length; i++) {
+            const c = rows[i];
+            if (!c || c.length < 2) continue;
+            const amt = toFiniteNumOrNull(c[2]) || 0;
+            const wt = toFiniteNumOrNull(c[3]) || 0;
+            imported.push({
+              code: String(c[0] || "").trim(),
+              title: String(c[1] || "").trim(),
+              amount: amt,
+              weight: wt,
+              planStart: normalizeDmyFlexible(c[4] || "") || boqDraft.startDate,
+              planEnd: normalizeDmyFlexible(c[5] || "") || boqDraft.endDate,
+              actualStart: normalizeDmyFlexible(c[6] || ""),
+              actualEnd: normalizeDmyFlexible(c[7] || ""),
+              actualPct: Math.max(0, Math.min(100, toFiniteNumOrNull(c[8]) || 0)),
+              inst: String(c[9] || "").trim(),
+              isMilestone: amt === 0 && wt === 0
+            });
+          }
+          if (!imported.length) throw new Error("ไม่พบแถวข้อมูลในไฟล์ CSV");
+          boqDraft.items = imported;
+          if (!imported.some(x => x.weight > 0) && boqDraft.meta.autoWeight !== false) {
+            recalcBoqWeights(true);
+          }
+          renderBoqScheduleModal();
+          showToast(`นำเข้า CSV BOQ สำเร็จ ${imported.length} แถว`, "success");
+        } catch (err) {
+          showToast(`นำเข้า CSV BOQ ไม่สำเร็จ: ${err.message}`, "error");
+        }
+        e.target.value = "";
+      };
+      reader.readAsText(file, "utf-8");
+    }
+
+    // =========================================================================
+    // I. TAB 2: ZERO-TYPING DAILY ENTRY
     // =========================================================================
     function createEmptyReport(project, dmy) {
       const prev = getPrevProgressBefore(project.id, dmy);
@@ -4200,7 +5483,6 @@
           </div>
         </div>
 
-        <!-- Zero-Typing Quick Bar -->
         <div class="card" style="border-color:#2563eb;background:rgba(37,99,235,0.08);">
           <div class="text-sm font-bold mb-2" style="color:#93c5fd;">⚡ Zero-Typing Quick Bar (ลดการกรอกเอง)</div>
           <div class="flex-row">
@@ -4218,7 +5500,6 @@
         </div>
 
         <div class="grid grid-2">
-          <!-- Day type & Weather -->
           <div class="card">
             <h3 class="card-title mb-2">ประเภทวัน และสภาพอากาศ</h3>
             <div class="field mb-3">
@@ -4245,7 +5526,6 @@
             </div>
           </div>
 
-          <!-- Labor -->
           <div class="card">
             <div class="flex-between mb-2">
               <h3 class="card-title">กำลังคน / แรงงาน</h3>
@@ -4269,7 +5549,6 @@
           </div>
         </div>
 
-        <!-- Equipment -->
         <div class="card">
           <div class="flex-between mb-2">
             <h3 class="card-title">เครื่องจักร / อุปกรณ์</h3>
@@ -4299,7 +5578,6 @@
           </div>
         </div>
 
-        <!-- Work summary & items -->
         <div class="card">
           <h3 class="card-title mb-2">รายละเอียดงานที่ปฏิบัติ</h3>
           <div class="chip-group mb-2">
@@ -4332,7 +5610,6 @@
           </div>
         </div>
 
-        <!-- Materials, Issues, Orders & Progress -->
         <div class="card">
           <div class="grid grid-2 mb-3">
             <div class="field">
@@ -4389,9 +5666,7 @@
         renderEntryTab();
       });
     }
-    function moveEntryDate(delta) {
-      changeEntryDate(addDaysDmy(state.entryDateDmy, delta));
-    }
+    function moveEntryDate(delta) { changeEntryDate(addDaysDmy(state.entryDateDmy, delta)); }
     function addDraftLabor(role) {
       const idx = state.entryDraft.labor.findIndex(l => l.role === role);
       if (idx >= 0) state.entryDraft.labor[idx].count += 1;
@@ -4550,7 +5825,6 @@
       await tryAutoSync("deleteReport", { id: reportId });
     }
 
-    // Batch Fill, Sundays & Thai Holidays
     function openBatchFillModal() {
       const p = getActiveProject();
       const effEnd = getProjectEffectiveEndDmy(p);
@@ -4705,9 +5979,7 @@
       const scope = document.getElementById("new-tpl-scope").value;
       const d = state.entryDraft;
       const tpl = {
-        id: generateId("TPL"),
-        projectId: scope,
-        name,
+        id: generateId("TPL"), projectId: scope, name,
         payload: {
           dayType: d.dayType, weatherMorning: d.weatherMorning, weatherAfternoon: d.weatherAfternoon,
           workSummary: d.workSummary, workItems: JSON.parse(JSON.stringify(d.workItems || [])),
@@ -4725,7 +5997,7 @@
     }
 
     // =========================================================================
-    // J. TAB 3: RECORDS & CALENDAR (กรองเฉพาะตาราง ไม่ทำให้ช่องค้นหาเสียโฟกัส)
+    // J. TAB 3: RECORDS & CALENDAR
     // =========================================================================
     function getFilteredRecords() {
       const q = (state.recordsSearch || "").toLowerCase().trim();
@@ -4930,25 +6202,15 @@
     }
 
     // =========================================================================
-    // K. TAB 4: PRINT CENTER A4 (7 FORMATS + DAILY RANGE + S-CURVE + MATRIX)
+    // K. TAB 4: PRINT CENTER A4 (8 FORMATS + DAILY RANGE + BOQ GANTT + S-CURVE)
     // =========================================================================
     function getDailyPrintInfo(p, repsInput = null) {
       const reps = repsInput || (p ? getReportsForProject(p.id) : []);
-      if (!p) {
-        return { dates: [], rawCount: 0, isInvalidRange: false, isTruncated: false, mode: state.printDailyMode };
-      }
+      if (!p) return { dates: [], rawCount: 0, isInvalidRange: false, isTruncated: false, mode: state.printDailyMode };
 
       if (state.printDailyMode === "batch") {
-        const batchDates = reps
-          .filter(r => state.printBatchIds.includes(r.id))
-          .map(r => r.date);
-        return {
-          dates: batchDates,
-          rawCount: batchDates.length,
-          isInvalidRange: false,
-          isTruncated: false,
-          mode: "batch"
-        };
+        const batchDates = reps.filter(r => state.printBatchIds.includes(r.id)).map(r => r.date);
+        return { dates: batchDates, rawCount: batchDates.length, isInvalidRange: false, isTruncated: false, mode: "batch" };
       }
 
       if (state.printDailyMode === "range") {
@@ -4973,24 +6235,11 @@
           }
           return true;
         });
-        return {
-          dates: filtered,
-          rawCount: rawList.length,
-          isInvalidRange: false,
-          isTruncated,
-          mode: "range"
-        };
+        return { dates: filtered, rawCount: rawList.length, isInvalidRange: false, isTruncated, mode: "range" };
       }
 
-      // Single mode
       const singleDate = state.printDateDmy || (reps.length ? reps[reps.length - 1].date : (p.startDate || todayDmy()));
-      return {
-        dates: [singleDate],
-        rawCount: 1,
-        isInvalidRange: false,
-        isTruncated: false,
-        mode: "single"
-      };
+      return { dates: [singleDate], rawCount: 1, isInvalidRange: false, isTruncated: false, mode: "single" };
     }
 
     function setPrintDailyMode(mode) {
@@ -5004,24 +6253,13 @@
           state.printRangeStartDmy = addDaysDmy(anchor, -6);
         }
       } else if (mode === "single") {
-        if (!state.printDateDmy) {
-          state.printDateDmy = reps.length ? reps[reps.length - 1].date : (p?.startDate || todayDmy());
-        }
+        if (!state.printDateDmy) state.printDateDmy = reps.length ? reps[reps.length - 1].date : (p?.startDate || todayDmy());
       }
       renderPrintCenter();
     }
 
-    function setPrintRangeStart(dmy) {
-      if (!dmy) return;
-      state.printRangeStartDmy = dmy;
-      renderPrintCenter();
-    }
-
-    function setPrintRangeEnd(dmy) {
-      if (!dmy) return;
-      state.printRangeEndDmy = dmy;
-      renderPrintCenter();
-    }
+    function setPrintRangeStart(dmy) { if (dmy) { state.printRangeStartDmy = dmy; renderPrintCenter(); } }
+    function setPrintRangeEnd(dmy) { if (dmy) { state.printRangeEndDmy = dmy; renderPrintCenter(); } }
 
     function setPrintRangePreset(preset) {
       const p = getActiveProject();
@@ -5030,9 +6268,7 @@
       if (preset === "last7") {
         const end = reps.length ? reps[reps.length - 1].date : (state.printDateDmy || todayDmy());
         let start = addDaysDmy(end, -6);
-        if (p.startDate && dmyToCompact(start) < dmyToCompact(p.startDate) && dmyToCompact(p.startDate) <= dmyToCompact(end)) {
-          start = p.startDate;
-        }
+        if (p.startDate && dmyToCompact(start) < dmyToCompact(p.startDate) && dmyToCompact(p.startDate) <= dmyToCompact(end)) start = p.startDate;
         state.printRangeStartDmy = start;
         state.printRangeEndDmy = end;
         state.printDailyMode = "range";
@@ -5042,10 +6278,7 @@
         state.printRangeEndDmy = getLastDayOfMonthDmy(mk);
         state.printDailyMode = "range";
       } else if (preset === "recorded") {
-        if (!reps.length) {
-          showToast("โครงการนี้ยังไม่มีรายงานที่บันทึกไว้", "warning");
-          return;
-        }
+        if (!reps.length) return showToast("โครงการนี้ยังไม่มีรายงานที่บันทึกไว้", "warning");
         state.printRangeStartDmy = reps[0].date;
         state.printRangeEndDmy = reps[reps.length - 1].date;
         state.printRangeOnlySaved = true;
@@ -5053,8 +6286,7 @@
       } else if (preset === "contract") {
         const start = p.startDate || todayDmy();
         let end = getProjectEffectiveEndDmy(p) || start;
-        const total = diffDaysInclusiveDmy(start, end);
-        if (total > MAX_DAILY_RANGE_DAYS) {
+        if (diffDaysInclusiveDmy(start, end) > MAX_DAILY_RANGE_DAYS) {
           end = addDaysDmy(start, MAX_DAILY_RANGE_DAYS - 1);
           showToast(`ช่วงสัญญาเกิน ${MAX_DAILY_RANGE_DAYS} วัน ระบบจำกัดช่วงแรกไว้ ${MAX_DAILY_RANGE_DAYS} วัน`, "warning", 4000);
         }
@@ -5081,7 +6313,7 @@
           return;
         }
       }
-      const isLandscape = state.printFormat === "matrix" || state.printFormat === "portfolio" || state.printFormat === "scurve";
+      const isLandscape = state.printFormat === "matrix" || state.printFormat === "portfolio" || state.printFormat === "scurve" || state.printFormat === "boq_gantt";
       printReport(isLandscape ? "landscape" : "portrait", "0");
     }
 
@@ -5095,12 +6327,12 @@
       if (!state.printDateDmy) state.printDateDmy = reps.length ? reps[reps.length - 1].date : (p.startDate || todayDmy());
       if (!state.printRangeStartDmy) state.printRangeStartDmy = reps.length ? reps[0].date : state.printDateDmy;
       if (!state.printRangeEndDmy) state.printRangeEndDmy = state.printDateDmy;
+      if (!state.printBoqDataDateDmy) state.printBoqDataDateDmy = getLastDayOfMonthDmy(state.printMonth);
 
-      if (state.printDailyMode === "batch" && state.printBatchIds.length === 0) {
-        state.printDailyMode = "single";
-      }
+      if (state.printDailyMode === "batch" && state.printBatchIds.length === 0) state.printDailyMode = "single";
 
-      const isLandscape = state.printFormat === "matrix" || state.printFormat === "portfolio" || state.printFormat === "scurve";
+      const isLandscape = state.printFormat === "matrix" || state.printFormat === "portfolio" || state.printFormat === "scurve" || state.printFormat === "boq_gantt";
+      const isMixedMonthly = state.printFormat === "monthly" && state.printMonthlyIncludeBoqGantt;
       const dailyInfo = state.printFormat === "daily" ? getDailyPrintInfo(p, reps) : null;
       const printPageCount = dailyInfo ? dailyInfo.dates.length : 0;
       const printBtnLabel = state.printFormat === "daily"
@@ -5110,11 +6342,12 @@
       const formats = [
         { k: "cover", t: "1. หน้าปก", s: "A4 แนวตั้ง" },
         { k: "daily", t: "2. รายงานประจำวัน", s: "ฟอร์มบันทึกข้อความ" },
-        { k: "monthly", t: "3. สรุปประจำเดือน", s: "ฟอร์มบันทึกข้อความ" },
+        { k: "monthly", t: "3. สรุปประจำเดือน", s: "บันทึกข้อความ + แนบ BOQ" },
         { k: "contract", t: "4. สรุปตลอดสัญญา", s: "รวม EOT" },
         { k: "matrix", t: "5. ตารางคุม Matrix", s: "A4 แนวนอน" },
         { k: "portfolio", t: "6. รวมทุกโครงการ", s: "A4 แนวนอน" },
-        { k: "scurve", t: "7. กราฟ S-Curve", s: "A4 แนวนอน" }
+        { k: "scurve", t: "7. กราฟ S-Curve", s: "A4 แนวนอน" },
+        { k: "boq_gantt", t: "8. แผนงาน BOQ Gantt", s: "แนวนอน + S-Curve หน้า 2–3" }
       ];
 
       const showMonthPicker = state.printFormat === "monthly" || state.printFormat === "matrix";
@@ -5125,10 +6358,7 @@
       let dailyControlsHtml = "";
       if (state.printFormat === "daily") {
         const badgeCls = dailyInfo.isInvalidRange || printPageCount === 0 ? "badge-rose" : (printPageCount > 60 ? "badge-amber" : "badge-emerald");
-        const countText = dailyInfo.isInvalidRange
-          ? "ช่วงวันที่ไม่ถูกต้อง"
-          : `รวมที่จะพิมพ์: ${printPageCount} หน้า`;
-
+        const countText = dailyInfo.isInvalidRange ? "ช่วงวันที่ไม่ถูกต้อง" : `รวมที่จะพิมพ์: ${printPageCount} หน้า`;
         dailyControlsHtml = `
           <div class="print-range-panel">
             <div class="flex-between mb-2">
@@ -5155,14 +6385,8 @@
               </div>
             ` : state.printDailyMode === "range" ? `
               <div class="grid grid-2 mb-2" style="max-width:560px;">
-                <div class="field">
-                  <label>ตั้งแต่วันที่</label>
-                  <input type="date" class="input" value="${dmyToYmd(state.printRangeStartDmy)}" onchange="setPrintRangeStart(ymdToDmy(this.value))">
-                </div>
-                <div class="field">
-                  <label>ถึงวันที่</label>
-                  <input type="date" class="input" value="${dmyToYmd(state.printRangeEndDmy)}" onchange="setPrintRangeEnd(ymdToDmy(this.value))">
-                </div>
+                <div class="field"><label>ตั้งแต่วันที่</label><input type="date" class="input" value="${dmyToYmd(state.printRangeStartDmy)}" onchange="setPrintRangeStart(ymdToDmy(this.value))"></div>
+                <div class="field"><label>ถึงวันที่</label><input type="date" class="input" value="${dmyToYmd(state.printRangeEndDmy)}" onchange="setPrintRangeEnd(ymdToDmy(this.value))"></div>
               </div>
               <div class="flex-between">
                 <div class="flex-row">
@@ -5180,7 +6404,7 @@
               ${dailyInfo.isInvalidRange ? `<div class="range-warn-banner error">⚠ วันที่เริ่มต้นต้องไม่มากกว่าวันที่สิ้นสุด กรุณาปรับช่วงวันที่ใหม่</div>` : ""}
               ${dailyInfo.isTruncated ? `<div class="range-warn-banner">⚠ ช่วงวันที่เลือกยาว ${dailyInfo.rawCount} วัน ระบบจำกัดแสดงและพิมพ์สูงสุดไม่เกิน ${MAX_DAILY_RANGE_DAYS} วันต่อครั้ง</div>` : ""}
               ${!dailyInfo.isInvalidRange && printPageCount > 60 ? `<div class="range-warn-banner">⚠ มีเอกสารจำนวนมาก (${printPageCount} หน้า) การสร้างตัวอย่าง PDF อาจใช้เวลาสักครู่ แนะนำพิมพ์แบ่งทีละเดือนหากเครื่องช้า</div>` : ""}
-              <div class="text-xs text-muted mt-2">💡 เลขที่หนังสือและเนื้อหาจะดึงแยกตามแต่ละวันอัตโนมัติ (ข้ามปีจะเปลี่ยน /2569 → /2570 ให้เอง) • ต้องการแก้ไขเฉพาะวันให้สลับเป็นโหมด "วันเดียว"</div>
+              <div class="text-xs text-muted mt-2">💡 เลขที่หนังสือและเนื้อหาจะดึงแยกตามแต่ละวันอัตโนมัติ (ข้ามปีเปลี่ยน /2569 → /2570 ให้เอง)</div>
             ` : `
               <div class="flex-between">
                 <div class="text-sm">กำลังพิมพ์รายการที่เลือกไว้จากแท็บ <strong>3. รายการ &amp; ตารางคุม</strong> จำนวน <strong>${printPageCount} วัน</strong></div>
@@ -5216,20 +6440,44 @@
         </div>
       ` : "";
 
+      const boqControlsHtml = state.printFormat === "boq_gantt" ? `
+        <div class="print-range-panel">
+          <div class="flex-between">
+            <div class="flex-row">
+              <span class="text-xs font-bold text-muted">ข้อมูล ณ วันที่:</span>
+              <input type="date" class="input" style="width:auto;padding:5px 8px;" value="${dmyToYmd(state.printBoqDataDateDmy)}" onchange="state.printBoqDataDateDmy=ymdToDmy(this.value); renderPrintAreaHtml()">
+              <button type="button" class="btn btn-xs" onclick="state.printBoqDataDateDmy=getLastDayOfMonthDmy(state.printMonth); renderPrintCenter()">สิ้นเดือนที่เลือก</button>
+              <button type="button" class="btn btn-xs" onclick="state.printBoqDataDateDmy=todayDmy(); renderPrintCenter()">วันนี้</button>
+              <select class="select" style="width:auto;padding:5px 8px;" onchange="const p=getActiveProject(); p.scheduleMeta.rowsPerPage=this.value==='auto2'?'auto2':Number(this.value); saveLocalData(); renderPrintAreaHtml();">
+                <option value="auto2" ${p.scheduleMeta?.rowsPerPage === "auto2" ? "selected" : ""}>แบ่งอัตโนมัติ 2 หน้า</option>
+                ${[20, 25, 30, 36, 38, 40, 45].map(n => `<option value="${n}" ${Number(p.scheduleMeta?.rowsPerPage || 36) === n ? "selected" : ""}>${n} แถว/หน้า</option>`).join("")}
+              </select>
+              <label class="flex-row text-xs" style="cursor:pointer;"><input type="checkbox" ${p.scheduleMeta?.showSCurveOverlay !== false ? "checked" : ""} onchange="const pr=getActiveProject(); pr.scheduleMeta.showSCurveOverlay=this.checked; saveLocalData(); renderPrintAreaHtml();"> เส้น S-Curve ทับกราฟ</label>
+              <label class="flex-row text-xs" style="cursor:pointer;"><input type="checkbox" ${p.scheduleMeta?.showInstallmentBands !== false ? "checked" : ""} onchange="const pr=getActiveProject(); pr.scheduleMeta.showInstallmentBands=this.checked; saveLocalData(); renderPrintAreaHtml();"> แถบงวดงาน</label>
+            </div>
+            <div class="flex-row">
+              <button type="button" class="btn btn-xs btn-warning" onclick="openBoqScheduleModal(null)">📊 แก้ไข / วางข้อมูลจาก Excel</button>
+              <button type="button" class="btn btn-xs btn-success" onclick="exportBoqCsv(null, false)">⬇ CSV</button>
+            </div>
+          </div>
+        </div>
+      ` : "";
+
       box.innerHTML = `
         <div class="card no-print">
           <div class="card-header">
             <div>
-              <h2 class="card-title">ศูนย์พิมพ์รายงาน A4 (Official Thai Government Memo)</h2>
+              <h2 class="card-title">ศูนย์พิมพ์รายงาน A4 (Official Thai Government Memo + BOQ Gantt)</h2>
               <div class="card-sub">
                 ${state.hasThSarabun
                   ? `<span class="badge badge-emerald">✓ พบฟอนต์ TH Sarabun New ในเครื่อง</span>`
                   : `<span class="badge badge-amber">! ไม่พบ TH Sarabun New กำลังใช้ Sarabun / Tahoma สำรอง</span>`}
-                <span class="text-xs text-muted" style="margin-left:8px;">หน้ากระดาษ: <strong>A4 ${isLandscape ? "แนวนอน (Landscape)" : "แนวตั้ง (Portrait)"}</strong></span>
+                <span class="text-xs text-muted" style="margin-left:8px;">หน้ากระดาษ: <strong>${isMixedMonthly ? "ผสม (หน้า 1 แนวตั้ง + หน้า BOQ แนวนอน)" : `A4 ${isLandscape ? "แนวนอน (Landscape)" : "แนวตั้ง (Portrait)"}`}</strong></span>
               </div>
             </div>
             <div class="flex-row">
-              ${state.printFormat === "monthly" ? `<button class="btn btn-sm" onclick="openMonthlyOverrideModal()">✏️ แก้ไขข้อมูลบันทึกข้อความเดือนนี้</button>` : ""}
+              ${state.printFormat === "monthly" ? `<button class="btn btn-sm" onclick="openMonthlyOverrideModal()">✏️ แก้ไขบันทึกข้อความเดือนนี้</button>` : ""}
+              ${state.printFormat === "monthly" ? `<button class="btn btn-sm btn-warning" onclick="openBoqScheduleModal(null)">📊 แก้ไขแผน BOQ Gantt</button>` : ""}
               <label class="btn btn-sm" style="cursor:pointer;" title="อัปโหลดรูปตราครุฑใส่หัวบันทึกข้อความ">
                 🦅 ตราครุฑ<input type="file" accept="image/*" style="display:none;" onchange="handleGarudaQuickUpload(event)">
               </label>
@@ -5248,6 +6496,7 @@
 
           ${dailyControlsHtml}
           ${sCurveControlsHtml}
+          ${boqControlsHtml}
 
           <div class="grid ${settingsGridCols} mb-2" style="align-items:end;">
             <div class="field">
@@ -5279,7 +6528,7 @@
             ${showMonthPicker ? `
               <div class="field">
                 <label>${state.printFormat === "matrix" ? "เน้นเดือนในตาราง Matrix" : "เลือกเดือนสรุป"}</label>
-                <select class="select" onchange="state.printMonth=this.value; renderPrintAreaHtml();">
+                <select class="select" onchange="state.printMonth=this.value; state.printBoqDataDateDmy=getLastDayOfMonthDmy(this.value); renderPrintAreaHtml();">
                   ${months.map(mk => `<option value="${mk}" ${mk === state.printMonth ? "selected" : ""}>${formatMonthLabel(mk, true, false)}</option>`).join("")}
                 </select>
               </div>
@@ -5295,8 +6544,9 @@
             <div class="flex-row text-xs">
               ${state.printFormat === "daily" ? `<label class="flex-row" style="cursor:pointer;"><input type="checkbox" ${state.printDailyShowDisbursement ? "checked" : ""} onchange="state.printDailyShowDisbursement=this.checked; renderPrintAreaHtml()"> แสดงตารางผลการเบิกจ่าย (งวดที่ 1–3) ในรายวันด้วย</label>` : ""}
               ${state.printFormat === "monthly" ? `
-                <label class="flex-row" style="cursor:pointer;"><input type="checkbox" ${state.printMonthlyIncludeDailyLog ? "checked" : ""} onchange="state.printMonthlyIncludeDailyLog=this.checked; renderPrintAreaHtml()"> แนบตารางบันทึกรายวันประจำเดือนในหน้าถัดไป</label>
-                <label class="flex-row" style="cursor:pointer;"><input type="checkbox" ${state.printMonthlyIncludeSCurve ? "checked" : ""} onchange="state.printMonthlyIncludeSCurve=this.checked; renderPrintAreaHtml()"> แนบกราฟ S-Curve สะสมผลงานในหน้าถัดไป</label>
+                <label class="flex-row" style="cursor:pointer;"><input type="checkbox" ${state.printMonthlyIncludeBoqGantt ? "checked" : ""} onchange="state.printMonthlyIncludeBoqGantt=this.checked; renderPrintCenter()"> <strong>แนบแผนงาน BOQ Gantt + S-Curve แนวนอน (แบบหน้า 2–3)</strong></label>
+                <label class="flex-row" style="cursor:pointer;"><input type="checkbox" ${state.printMonthlyIncludeDailyLog ? "checked" : ""} onchange="state.printMonthlyIncludeDailyLog=this.checked; renderPrintAreaHtml()"> แนบตารางบันทึกรายวัน</label>
+                <label class="flex-row" style="cursor:pointer;"><input type="checkbox" ${state.printMonthlyIncludeSCurve ? "checked" : ""} onchange="state.printMonthlyIncludeSCurve=this.checked; renderPrintAreaHtml()"> แนบกราฟ S-Curve แนวตั้ง</label>
               ` : ""}
               ${state.printFormat === "contract" ? `
                 <label class="flex-row" style="cursor:pointer;"><input type="checkbox" ${state.printContractIncludeSCurve ? "checked" : ""} onchange="state.printContractIncludeSCurve=this.checked; renderPrintAreaHtml()"> แนบกราฟ S-Curve และตารางเปรียบเทียบในหน้าถัดไป</label>
@@ -5333,7 +6583,7 @@
           return;
         }
         if (info.dates.length === 0) {
-          area.innerHTML = `<div class="print-empty-state no-print"><strong>ไม่พบรายงานที่ตรงกับช่วงวันที่ / ตัวกรองที่เลือก</strong><div class="mt-2 text-sm">ลองยกเลิกตัวเลือก "เฉพาะวันที่มีบันทึกแล้ว" หรือ "ข้ามวันหยุด" เพื่อแสดงเอกสารทั้งหมดในช่วงวันที่นั้น</div></div>`;
+          area.innerHTML = `<div class="print-empty-state no-print"><strong>ไม่พบรายงานที่ตรงกับช่วงวันที่ / ตัวกรองที่เลือก</strong><div class="mt-2 text-sm">ลองยกเลิกตัวเลือก "เฉพาะวันที่มีบันทึกแล้ว" หรือ "ข้ามวันหยุด"</div></div>`;
           return;
         }
         area.innerHTML = info.dates.map((dmy, idx) => buildDailyMemoHtml(p, dmy, useBE, useThai, idx > 0, reps)).join("");
@@ -5347,10 +6597,11 @@
         area.innerHTML = buildPortfolioHtml(useBE, useThai);
       } else if (state.printFormat === "scurve") {
         area.innerHTML = buildSCurveLandscapeSheetHtml(p, useBE, useThai);
+      } else if (state.printFormat === "boq_gantt") {
+        area.innerHTML = buildBoqGanttPagesHtml(p, state.printBoqDataDateDmy || todayDmy(), useBE, useThai, false);
       }
     }
 
-    // --- ส่วนหัว/ท้ายร่วมกันของ "บันทึกข้อความ" (ใช้ทั้งรายวัน & รายเดือน 100%) ---
     function buildOfficialMemoHeaderHtml(p, docNoHtml, memoDateDmy, subject, recipient, useBE, useThai) {
       const garudaHtml = p.garudaDataUrl
         ? `<img src="${escapeHtml(p.garudaDataUrl)}" class="memo-garuda-img" alt="ตราครุฑ">`
@@ -5438,9 +6689,7 @@
 
     function buildDisbursementRowsHtml(p, overrideInst, budgetYear, budgetTotal, extraRowText, useThai) {
       const instBase = Array.isArray(p.installments) ? p.installments : [
-        { label: "งวดที่ 1", value: "" },
-        { label: "งวดที่ 2", value: "" },
-        { label: "งวดที่ 3", value: "" }
+        { label: "งวดที่ 1", value: "" }, { label: "งวดที่ 2", value: "" }, { label: "งวดที่ 3", value: "" }
       ];
       const lbls = [0, 1, 2].map(i => instBase[i]?.label || `งวดที่ ${i + 1}`);
       const vals = [0, 1, 2].map(i => (overrideInst && overrideInst[i] !== undefined) ? overrideInst[i] : (instBase[i]?.value || ""));
@@ -5463,16 +6712,11 @@
         <tr>
           <td colspan="2">รวม</td>
           <td class="memo-c">${fmtMemoCurrency(bTotal, useThai, 2)}</td>
-          <td></td>
-          <td></td>
-          <td></td>
+          <td></td><td></td><td></td>
         </tr>
         <tr class="memo-double-b">
           <td colspan="2">${escapeHtml(extraRowText || "")}</td>
-          <td></td>
-          <td></td>
-          <td></td>
-          <td></td>
+          <td></td><td></td><td></td><td></td>
         </tr>
       `;
     }
@@ -5537,17 +6781,14 @@
       if (Array.isArray(ov.issues) && ov.issues.length > 0) {
         issueRows = ov.issues.map((it, i) => ({
           no: it.no || fmtNum(i + 1, useThai),
-          problem: it.problem || "",
-          solution: it.solution || "",
-          note: it.note || ""
+          problem: it.problem || "", solution: it.solution || "", note: it.note || ""
         }));
       } else {
         const mRepsWithIssues = reps.filter(r => getMonthKeyFromDmy(r.date) === monthKey && (r.issues || "").trim());
         issueRows = mRepsWithIssues.slice(0, 4).map((r, i) => ({
           no: fmtNum(i + 1, useThai),
           problem: `${formatDateShortPrint(r.date, useBE, useThai)}: ${r.issues}`,
-          solution: r.orders || "",
-          note: ""
+          solution: r.orders || "", note: ""
         }));
       }
 
@@ -5561,34 +6802,13 @@
             </colgroup>
             <tbody>
               ${buildOfficialMemoContractRowsHtml(p, useBE, useThai)}
-              <tr>
-                <td colspan="3"></td>
-                ${mKeys.map(mk => `<td class="memo-c">${escapeHtml(formatMonthLabel(mk, useBE, useThai))}</td>`).join("")}
-              </tr>
-              <tr>
-                <td colspan="3"></td>
-                ${[0,1,2].map(i => `<td class="memo-c">${escapeHtml(fmtNum(row1[i] || "", useThai))}</td>`).join("")}
-              </tr>
-              <tr>
-                <td colspan="3">ผลงานเมื่อเดือนสิ้นสุดเดือน (%)</td>
-                ${[0,1,2].map(i => `<td class="memo-c">${escapeHtml(fmtNum(actEnd[i] || "", useThai))}</td>`).join("")}
-              </tr>
-              <tr>
-                <td colspan="3">+/- (%) (เร็ว/ช้า)</td>
-                ${[0,1,2].map(i => `<td class="memo-c">${escapeHtml(fmtNum(diffEnd[i] || "", useThai))}</td>`).join("")}
-              </tr>
-              <tr>
-                <td colspan="3">แผนงานรวมสำหรับเดือน (%)</td>
-                ${planTotal.map(v => `<td class="memo-c">${escapeHtml(v)}</td>`).join("")}
-              </tr>
-              <tr>
-                <td colspan="3">ผลงานรวมเมื่อสิ้นสุดเดือน (%)</td>
-                ${actualTotal.map(v => `<td class="memo-c">${escapeHtml(v)}</td>`).join("")}
-              </tr>
-              <tr>
-                <td colspan="3">+/- (%) (เร็ว/ช้า)</td>
-                ${diffTotal.map(v => `<td class="memo-c">${escapeHtml(v)}</td>`).join("")}
-              </tr>
+              <tr><td colspan="3"></td>${mKeys.map(mk => `<td class="memo-c">${escapeHtml(formatMonthLabel(mk, useBE, useThai))}</td>`).join("")}</tr>
+              <tr><td colspan="3"></td>${[0,1,2].map(i => `<td class="memo-c">${escapeHtml(fmtNum(row1[i] || "", useThai))}</td>`).join("")}</tr>
+              <tr><td colspan="3">ผลงานเมื่อเดือนสิ้นสุดเดือน (%)</td>${[0,1,2].map(i => `<td class="memo-c">${escapeHtml(fmtNum(actEnd[i] || "", useThai))}</td>`).join("")}</tr>
+              <tr><td colspan="3">+/- (%) (เร็ว/ช้า)</td>${[0,1,2].map(i => `<td class="memo-c">${escapeHtml(fmtNum(diffEnd[i] || "", useThai))}</td>`).join("")}</tr>
+              <tr><td colspan="3">แผนงานรวมสำหรับเดือน (%)</td>${planTotal.map(v => `<td class="memo-c">${escapeHtml(v)}</td>`).join("")}</tr>
+              <tr><td colspan="3">ผลงานรวมเมื่อสิ้นสุดเดือน (%)</td>${actualTotal.map(v => `<td class="memo-c">${escapeHtml(v)}</td>`).join("")}</tr>
+              <tr><td colspan="3">+/- (%) (เร็ว/ช้า)</td>${diffTotal.map(v => `<td class="memo-c">${escapeHtml(v)}</td>`).join("")}</tr>
               ${buildDisbursementRowsHtml(p, ov.installments, ov.budgetYear, ov.budgetTotal, ov.extraRow, useThai)}
               ${buildIssuesSectionHtml(issueRows)}
             </tbody>
@@ -5598,10 +6818,13 @@
       `;
 
       let appendix = "";
+      if (state.printMonthlyIncludeBoqGantt) {
+        appendix += buildBoqGanttPagesHtml(p, getLastDayOfMonthDmy(monthKey), useBE, useThai, true);
+      }
       if (state.printMonthlyIncludeDailyLog) {
         const mReps = reps.filter(r => getMonthKeyFromDmy(r.date) === monthKey);
         appendix += `
-          <div class="a4-sheet compact-report page-break">
+          <div class="a4-sheet portrait-sheet compact-report page-break">
             <div style="text-align:center;margin-bottom:4mm;">
               <div style="font-size:1.35em;font-weight:700;">เอกสารแนบ: สรุปรายละเอียดการปฏิบัติงานรายวัน</div>
               <div>ประจำเดือน${formatMonthLabel(monthKey, useBE, useThai)} • ${escapeHtml(p.name)}</div>
@@ -5640,31 +6863,17 @@
       const existingCur = findRep(targetDmy);
       const prevLatest = existingCur ? null : getLatestProgressReport(reps.filter(x => dmyToCompact(x.date) < targetCompactCur));
       const curRep = existingCur || {
-        id: makeReportId(p.id, targetDmy),
-        projectId: p.id,
-        date: targetDmy,
-        dayNo: calcDayNo(p, targetDmy),
-        dayType: "วันทำงาน",
-        weatherMorning: "แจ่มใส",
-        weatherAfternoon: "แจ่มใส",
-        rainMm: 0,
-        workSummary: "",
-        workItems: [],
-        labor: [],
-        equipment: [],
-        materials: "",
-        issues: "",
-        orders: "",
-        progressActual: Number(prevLatest?.progressActual || 0),
-        progressPlan: Number(prevLatest?.progressPlan || 0),
+        id: makeReportId(p.id, targetDmy), projectId: p.id, date: targetDmy, dayNo: calcDayNo(p, targetDmy),
+        dayType: "วันทำงาน", weatherMorning: "แจ่มใส", weatherAfternoon: "แจ่มใส", rainMm: 0,
+        workSummary: "", workItems: [], labor: [], equipment: [], materials: "", issues: "", orders: "",
+        progressActual: Number(prevLatest?.progressActual || 0), progressPlan: Number(prevLatest?.progressPlan || 0),
         recordedBy: state.config.currentUser || "ผู้ควบคุมงาน"
       };
       const meta = curRep.memoMeta || {};
 
       const dayStats = dayKeys.map(dmy => {
         const r = findRep(dmy);
-        const targetCompact = dmyToCompact(dmy);
-        const latest = getLatestProgressReport(reps.filter(x => dmyToCompact(x.date) <= targetCompact));
+        const latest = getLatestProgressReport(reps.filter(x => dmyToCompact(x.date) <= dmyToCompact(dmy)));
         const plan = r && Number(r.progressPlan || 0) > 0 ? Number(r.progressPlan) : Number(latest?.progressPlan || 0);
         const actual = r && Number(r.progressActual || 0) > 0 ? Number(r.progressActual) : Number(latest?.progressActual || 0);
         return { r, plan, actual, diff: actual - plan };
@@ -5676,9 +6885,7 @@
       const subject = meta.memoSubject || `รายงานความก้าวหน้างานประจำวัน${curRep.dayType === "วันทำงาน" ? "" : ` (${curRep.dayType})`} วันที่ ${formatDatePrint(targetDmy, useBE, useThai, true)}`;
 
       const workLines = [];
-      if (curRep.workSummary) {
-        curRep.workSummary.split("\n").map(s => s.trim()).filter(Boolean).forEach(s => workLines.push(s));
-      }
+      if (curRep.workSummary) curRep.workSummary.split("\n").map(s => s.trim()).filter(Boolean).forEach(s => workLines.push(s));
       if (Array.isArray(curRep.workItems) && curRep.workItems.length > 0 && workLines.length === 0) {
         curRep.workItems.forEach(it => {
           workLines.push(`${it.category ? `[${it.category}] ` : ""}${it.detail || ""}${it.qty ? ` (${it.qty} ${it.unit || ""})` : ""}`);
@@ -5691,18 +6898,10 @@
       let issueRows = [];
       if (Array.isArray(meta.issues) && meta.issues.length > 0) {
         issueRows = meta.issues.map((it, i) => ({
-          no: it.no || fmtNum(i + 1, useThai),
-          problem: it.problem || "",
-          solution: it.solution || "",
-          note: it.note || ""
+          no: it.no || fmtNum(i + 1, useThai), problem: it.problem || "", solution: it.solution || "", note: it.note || ""
         }));
       } else if ((curRep.issues || "").trim() || (curRep.orders || "").trim()) {
-        issueRows.push({
-          no: fmtNum(1, useThai),
-          problem: curRep.issues || "-",
-          solution: curRep.orders || "",
-          note: ""
-        });
+        issueRows.push({ no: fmtNum(1, useThai), problem: curRep.issues || "-", solution: curRep.orders || "", note: "" });
       }
 
       return `
@@ -5715,10 +6914,7 @@
             </colgroup>
             <tbody>
               ${buildOfficialMemoContractRowsHtml(p, useBE, useThai)}
-              <tr>
-                <td colspan="3">ผลการดำเนินงาน (ย้อนหลัง ${fmtNum(3, useThai)} วัน)</td>
-                ${dayKeys.map(dmy => `<td class="memo-c">${formatDateShortPrint(dmy, useBE, useThai)}</td>`).join("")}
-              </tr>
+              <tr><td colspan="3">ผลการดำเนินงาน (ย้อนหลัง ${fmtNum(3, useThai)} วัน)</td>${dayKeys.map(dmy => `<td class="memo-c">${formatDateShortPrint(dmy, useBE, useThai)}</td>`).join("")}</tr>
               <tr class="memo-weather-row">
                 <td colspan="3">สภาพอากาศ / ปริมาณฝน (มม.)</td>
                 ${dayStats.map(st => {
@@ -5727,18 +6923,9 @@
                   return `<td class="memo-c">${escapeHtml(r.weatherMorning || "-")}/${escapeHtml(r.weatherAfternoon || "-")}${Number(r.rainMm || 0) > 0 ? `<br>ฝน ${fmtNum(r.rainMm, useThai)} มม.` : ""}</td>`;
                 }).join("")}
               </tr>
-              <tr>
-                <td colspan="3">แผนงานรวมสะสม (%)</td>
-                ${dayStats.map(st => `<td class="memo-c">${fmtMemoPct(st.plan, useThai)}</td>`).join("")}
-              </tr>
-              <tr>
-                <td colspan="3">ผลงานรวมสะสม (%)</td>
-                ${dayStats.map(st => `<td class="memo-c">${fmtMemoPct(st.actual, useThai)}</td>`).join("")}
-              </tr>
-              <tr>
-                <td colspan="3">+/- (%) (เร็ว/ช้า)</td>
-                ${dayStats.map(st => `<td class="memo-c">${Math.abs(st.diff) < 0.005 ? fmtMemoPct(0, useThai) : fmtMemoSignedPct(st.diff, useThai)}</td>`).join("")}
-              </tr>
+              <tr><td colspan="3">แผนงานรวมสะสม (%)</td>${dayStats.map(st => `<td class="memo-c">${fmtMemoPct(st.plan, useThai)}</td>`).join("")}</tr>
+              <tr><td colspan="3">ผลงานรวมสะสม (%)</td>${dayStats.map(st => `<td class="memo-c">${fmtMemoPct(st.actual, useThai)}</td>`).join("")}</tr>
+              <tr><td colspan="3">+/- (%) (เร็ว/ช้า)</td>${dayStats.map(st => `<td class="memo-c">${Math.abs(st.diff) < 0.005 ? fmtMemoPct(0, useThai) : fmtMemoSignedPct(st.diff, useThai)}</td>`).join("")}</tr>
               <tr>
                 <td colspan="3" class="memo-c">รายละเอียดงานที่ปฏิบัติ (${escapeHtml(curRep.dayType)})</td>
                 <td class="memo-c">กำลังคน/แรงงาน</td>
@@ -5746,21 +6933,9 @@
                 <td class="memo-c">วัสดุนำเข้าหน้างาน</td>
               </tr>
               <tr class="memo-detail-row ${state.printDailyShowDisbursement ? "memo-detail-compact" : ""}">
-                <td colspan="3">
-                  <ul class="memo-detail-list">
-                    ${workLines.length ? workLines.map(ln => `<li>• ${escapeHtml(ln)}</li>`).join("") : `<li>- ไม่มีรายละเอียดงาน -</li>`}
-                  </ul>
-                </td>
-                <td>
-                  <ul class="memo-detail-list">
-                    ${laborList.length ? laborList.map(l => `<li>${escapeHtml(l.role)}: ${fmtNum(l.count, useThai)}</li>`).join("") + `<li class="memo-b" style="margin-top:3pt;">รวม ${fmtNum(laborTotal, useThai)} คน</li>` : `<li>-</li>`}
-                  </ul>
-                </td>
-                <td>
-                  <ul class="memo-detail-list">
-                    ${equipList.length ? equipList.map(e => `<li>${escapeHtml(e.name)} (${fmtNum(e.count, useThai)})</li>`).join("") : `<li>-</li>`}
-                  </ul>
-                </td>
+                <td colspan="3"><ul class="memo-detail-list">${workLines.length ? workLines.map(ln => `<li>• ${escapeHtml(ln)}</li>`).join("") : `<li>- ไม่มีรายละเอียดงาน -</li>`}</ul></td>
+                <td><ul class="memo-detail-list">${laborList.length ? laborList.map(l => `<li>${escapeHtml(l.role)}: ${fmtNum(l.count, useThai)}</li>`).join("") + `<li class="memo-b" style="margin-top:3pt;">รวม ${fmtNum(laborTotal, useThai)} คน</li>` : `<li>-</li>`}</ul></td>
+                <td><ul class="memo-detail-list">${equipList.length ? equipList.map(e => `<li>${escapeHtml(e.name)} (${fmtNum(e.count, useThai)})</li>`).join("") : `<li>-</li>`}</ul></td>
                 <td style="white-space:pre-line;">${escapeHtml(curRep.materials || "-")}</td>
               </tr>
               ${state.printDailyShowDisbursement ? buildDisbursementRowsHtml(p, null, p.budgetYear, p.contractValue, "", useThai) : ""}
@@ -5820,7 +6995,7 @@
       const months = getProjectMonthsForPicker(p, reps);
       const sgs = (p.signers && p.signers.length) ? p.signers : p.supervisors || [];
       return `
-        <div class="a4-sheet compact-report">
+        <div class="a4-sheet portrait-sheet compact-report">
           <div style="text-align:center;margin-bottom:5mm;">
             <div style="font-size:1.45em;font-weight:700;">สรุปผลการปฏิบัติงานตลอดอายุสัญญา</div>
             <div style="font-size:1.15em;font-weight:700;">${escapeHtml(p.name)}</div>
@@ -5858,7 +7033,6 @@
       `;
     }
 
-    // --- รูปแบบที่ 5: ตารางคุมการปฏิบัติงานรายวัน Matrix 1–31 (A4 แนวนอน) ---
     function buildMatrixHtml(p, focusMonthKey, useBE, useThai) {
       const reps = getReportsForProject(p.id);
       const effEnd = getProjectEffectiveEndDmy(p);
@@ -5869,10 +7043,7 @@
       const repByDate = {};
       reps.forEach(r => { repByDate[r.date] = r; });
 
-      let sumWorkAll = 0;
-      let sumHolidayAll = 0;
-      let sumRainAll = 0;
-      let sumRecordedAll = 0;
+      let sumWorkAll = 0, sumHolidayAll = 0, sumRainAll = 0, sumRecordedAll = 0;
 
       const bodyRows = months.map(mk => {
         const [yr, mo] = mk.split("-").map(Number);
@@ -5883,41 +7054,22 @@
 
         let cells = "";
         for (let day = 1; day <= 31; day++) {
-          if (day > dim) {
-            cells += `<td class="cell-muted"></td>`;
-            continue;
-          }
+          if (day > dim) { cells += `<td class="cell-muted"></td>`; continue; }
           const dmy = `${pad2(day)}/${pad2(mo)}/${yr}`;
           const cmp = dmyToCompact(dmy);
           const r = repByDate[dmy];
           const inContract = (!startKey || cmp >= startKey) && (!endKey || cmp <= endKey);
-          if (!inContract && !r) {
-            cells += `<td class="cell-muted"></td>`;
-            continue;
-          }
-          if (!r) {
-            cells += `<td>-</td>`;
-            continue;
-          }
+          if (!inContract && !r) { cells += `<td class="cell-muted"></td>`; continue; }
+          if (!r) { cells += `<td>-</td>`; continue; }
           mRec++;
-          let cls = "cell-work";
-          let code = "ท";
-          if (r.dayType === "วันทำงาน") {
-            mWork++;
-          } else if (r.dayType === "หยุดฝนตก") {
-            cls = "cell-rain"; code = "ฝ"; mRain++;
-          } else if (r.dayType === "หยุดสั่งการ") {
-            cls = "cell-rain"; code = "ส"; mRain++;
-          } else {
-            cls = "cell-holiday"; code = "ห"; mHol++;
-          }
+          let cls = "cell-work", code = "ท";
+          if (r.dayType === "วันทำงาน") mWork++;
+          else if (r.dayType === "หยุดฝนตก") { cls = "cell-rain"; code = "ฝ"; mRain++; }
+          else if (r.dayType === "หยุดสั่งการ") { cls = "cell-rain"; code = "ส"; mRain++; }
+          else { cls = "cell-holiday"; code = "ห"; mHol++; }
           cells += `<td class="${cls}" style="font-weight:700;">${code}</td>`;
         }
-
-        sumWorkAll += mWork;
-        sumHolidayAll += mHol;
-        sumRainAll += mRain;
-        sumRecordedAll += mRec;
+        sumWorkAll += mWork; sumHolidayAll += mHol; sumRainAll += mRain; sumRecordedAll += mRec;
 
         return `
           <tr class="${mk === focusMonthKey ? "row-focus-month" : ""}">
@@ -5943,16 +7095,11 @@
 
           <table class="matrix-table">
             <colgroup>
-              <col style="width:9.6%;">
-              ${Array.from({ length: 31 }, () => `<col style="width:2.4%;">`).join("")}
+              <col style="width:9.6%;">${Array.from({ length: 31 }, () => `<col style="width:2.4%;">`).join("")}
               <col style="width:4%;"><col style="width:4%;"><col style="width:4%;"><col style="width:4%;">
             </colgroup>
             <thead>
-              <tr>
-                <th>เดือน</th>
-                ${Array.from({ length: 31 }, (_, i) => `<th>${fmtNum(i + 1, useThai)}</th>`).join("")}
-                <th>ทำ</th><th>หยุด</th><th>ฝน/สั่ง</th><th>รวม</th>
-              </tr>
+              <tr><th>เดือน</th>${Array.from({ length: 31 }, (_, i) => `<th>${fmtNum(i + 1, useThai)}</th>`).join("")}<th>ทำ</th><th>หยุด</th><th>ฝน/สั่ง</th><th>รวม</th></tr>
             </thead>
             <tbody>${bodyRows}</tbody>
             <tfoot>
@@ -5968,12 +7115,7 @@
 
           <div style="margin-top:3mm;font-size:0.92em;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8pt;">
             <div>
-              สัญลักษณ์:
-              <strong>ท</strong> = วันทำงาน,
-              <strong>ห</strong> = วันหยุดประจำสัปดาห์/นักขัตฤกษ์,
-              <strong>ฝ</strong> = หยุดฝนตก,
-              <strong>ส</strong> = หยุดสั่งการ,
-              <strong>-</strong> = ยังไม่บันทึก,
+              สัญลักษณ์: <strong>ท</strong> = วันทำงาน, <strong>ห</strong> = วันหยุดประจำสัปดาห์/นักขัตฤกษ์, <strong>ฝ</strong> = หยุดฝนตก, <strong>ส</strong> = หยุดสั่งการ, <strong>-</strong> = ยังไม่บันทึก,
               <span style="display:inline-block;width:10pt;height:8pt;background:#e2e8f0;border:0.5pt solid #000;vertical-align:middle;"></span> = นอกกรอบสัญญา
             </div>
             <div>เดือนที่เน้น: <strong>${escapeHtml(formatMonthLabel(focusMonthKey, useBE, useThai))}</strong></div>
@@ -5982,13 +7124,7 @@
           ${sgs.length ? `
             <div class="signature-block" style="margin-top:6mm;">
               <div class="sig-grid">
-                ${sgs.slice(0, 3).map(s => `
-                  <div>
-                    <div class="sig-line" style="margin-top:16pt;">ลงชื่อ.....................................</div>
-                    <div>${escapeHtml(s.name || "")}</div>
-                    <div>${escapeHtml(s.position || s.role || "ผู้ควบคุมงาน")}</div>
-                  </div>
-                `).join("")}
+                ${sgs.slice(0, 3).map(s => `<div><div class="sig-line" style="margin-top:16pt;">ลงชื่อ.....................................</div><div>${escapeHtml(s.name || "")}</div><div>${escapeHtml(s.position || s.role || "ผู้ควบคุมงาน")}</div></div>`).join("")}
               </div>
             </div>
           ` : ""}
@@ -5996,7 +7132,6 @@
       `;
     }
 
-    // --- หน้าพิมพ์รายงานกราฟ S-Curve A4 แนวนอน (รูปแบบที่ 7) ---
     function buildSCurvePrintTableHtml(sc, hasThb, useBE, useThai) {
       return `
         <table class="scurve-print-table">
@@ -6007,12 +7142,7 @@
           </colgroup>
           <thead>
             <tr>
-              <th>เดือน</th>
-              <th>แผนงวด %</th>
-              <th>แผนสะสม %</th>
-              <th>จริงงวด %</th>
-              <th>จริงสะสม %</th>
-              <th>ผลต่าง (+/- %)</th>
+              <th>เดือน</th><th>แผนงวด %</th><th>แผนสะสม %</th><th>จริงงวด %</th><th>จริงสะสม %</th><th>ผลต่าง (+/- %)</th>
               ${hasThb ? `<th>แผนสะสม (บาท)</th><th>จริงสะสม (บาท)</th><th>ผลต่าง (บาท)</th>` : ""}
             </tr>
           </thead>
@@ -6075,13 +7205,7 @@
           ${sgs.length ? `
             <div class="signature-block" style="margin-top:6mm;">
               <div class="sig-grid">
-                ${sgs.slice(0, 3).map(s => `
-                  <div>
-                    <div class="sig-line" style="margin-top:16pt;">ลงชื่อ.....................................</div>
-                    <div>${escapeHtml(s.name || "")}</div>
-                    <div>${escapeHtml(s.position || s.role || "ผู้ควบคุมงาน")}</div>
-                  </div>
-                `).join("")}
+                ${sgs.slice(0, 3).map(s => `<div><div class="sig-line" style="margin-top:16pt;">ลงชื่อ.....................................</div><div>${escapeHtml(s.name || "")}</div><div>${escapeHtml(s.position || s.role || "ผู้ควบคุมงาน")}</div></div>`).join("")}
               </div>
             </div>
           ` : ""}
@@ -6089,7 +7213,6 @@
       `;
     }
 
-    // --- เอกสารแนบกราฟ S-Curve แนวตั้ง (ใช้แนบท้ายรายงานประจำเดือน / สรุปตลอดสัญญา) ---
     function buildSCurveAttachmentSheetHtml(p, useBE, useThai, subtitleText) {
       const sc = computeSCurveData(p, getReportsForProject(p.id), "monthly");
       const unit = (state.sCurveUnit === "thb" && sc.contractValue > 0) ? "thb" : "pct";
@@ -6098,7 +7221,7 @@
       const effEnd = getProjectEffectiveEndDmy(p);
 
       return `
-        <div class="a4-sheet compact-report page-break">
+        <div class="a4-sheet portrait-sheet compact-report page-break">
           <div style="text-align:center;margin-bottom:4mm;">
             <div style="font-size:1.35em;font-weight:700;">เอกสารแนบ: แผนภูมิความก้าวหน้าสะสม (S-Curve)</div>
             <div style="font-weight:700;">${escapeHtml(subtitleText || "")} • ${escapeHtml(p.name)}</div>
@@ -6163,7 +7286,6 @@
       `;
     }
 
-    // --- อัปโหลดตราครุฑด่วนจากแท็บพิมพ์ ---
     function handleGarudaQuickUpload(e) {
       const file = e.target.files[0];
       if (!file) return;
@@ -6179,7 +7301,7 @@
       e.target.value = "";
     }
 
-    // --- แก้ไขข้อมูลบันทึกข้อความประจำเดือน (monthlyOverrides -> แยกแท็บใน Code.gs v2.0) ---
+    // --- แก้ไขบันทึกข้อความประจำเดือน ---
     function openMonthlyOverrideModal() {
       const p = getActiveProject();
       const mk = state.printMonth;
@@ -6301,7 +7423,7 @@
       showToast("รีเซ็ตเดือนนี้กลับเป็นค่าอัตโนมัติแล้ว", "info");
     }
 
-    // --- แก้ไขข้อมูลบันทึกข้อความประจำวัน (memoMeta -> รายงานประจำวันใน Code.gs v2.0) ---
+    // --- แก้ไขข้อมูลบันทึกข้อความประจำวัน ---
     function openDailyMemoMetaModal() {
       const p = getActiveProject();
       const dmy = state.printDateDmy || todayDmy();
@@ -6374,8 +7496,7 @@
       const dmy = dailyMemoDraft.dmy;
       let idx = state.data.reports.findIndex(r => r.projectId === p.id && r.date === dmy);
       if (idx < 0) {
-        const empty = createEmptyReport(p, dmy);
-        state.data.reports.push(empty);
+        state.data.reports.push(createEmptyReport(p, dmy));
         idx = state.data.reports.length - 1;
       }
       const meta = JSON.parse(JSON.stringify(dailyMemoDraft));
@@ -6396,7 +7517,6 @@
         delete state.data.reports[idx].memoMeta;
         state.data.reports[idx].updatedAt = nowTimestampDmy();
         saveLocalData();
-        // ส่ง memoMeta: null เพื่อให้ Code.gs ล้างข้อมูลบันทึกข้อความใน Google Sheets ด้วย
         await tryAutoSync("saveReport", { report: { ...state.data.reports[idx], memoMeta: null } });
       }
       closeModal();
@@ -6546,7 +7666,6 @@
     function renderSettingsTab() {
       const box = document.getElementById("tab-settings");
       box.innerHTML = `
-        <!-- Google Sheets Cloud DB Panel -->
         <div class="card" style="border-color:#2563eb;">
           <div class="card-header">
             <div>
@@ -6587,7 +7706,6 @@
           </div>
         </div>
 
-        <!-- Project Management -->
         <div class="card">
           <div class="card-header">
             <h2 class="card-title">จัดการโครงการทั้งหมด (${state.data.projects.length} โครงการ)</h2>
@@ -6601,12 +7719,13 @@
                   <tr>
                     <td>
                       <strong>${escapeHtml(p.name)}</strong>
-                      <div class="text-xs text-muted">${escapeHtml(p.id)} • ${escapeHtml(p.owner || "-")}</div>
+                      <div class="text-xs text-muted">${escapeHtml(p.id)} • ${escapeHtml(p.owner || "-")} • BOQ ${Array.isArray(p.boqSchedule) ? p.boqSchedule.length : 0} แถว</div>
                     </td>
                     <td>${escapeHtml(p.contractNo || "-")}</td>
                     <td class="text-sm">${escapeHtml(p.contractor || "-")}</td>
                     <td class="text-sm">${escapeHtml(p.startDate)} – ${escapeHtml(getProjectEffectiveEndDmy(p))} ${Number(p.eotDays || 0) > 0 ? `<span class="badge badge-amber">EOT +${p.eotDays}</span>` : ""}</td>
                     <td class="text-center" style="white-space:nowrap;">
+                      <button class="btn btn-xs btn-warning" data-pid="${escapeHtml(p.id)}" onclick="openBoqScheduleModal(this.dataset.pid)">📊 BOQ Gantt</button>
                       <button class="btn btn-xs" data-pid="${escapeHtml(p.id)}" onclick="openSCurveBaselineModal(this.dataset.pid)">📈 S-Curve</button>
                       <button class="btn btn-xs" data-pid="${escapeHtml(p.id)}" onclick="openProjectModal(this.dataset.pid)">แก้ไข</button>
                       <button class="btn btn-xs btn-danger" data-pid="${escapeHtml(p.id)}" onclick="confirmDeleteProject(this.dataset.pid)">ลบ</button>
@@ -6618,7 +7737,6 @@
           </div>
         </div>
 
-        <!-- Backup & Import/Export -->
         <div class="grid grid-2">
           <div class="card">
             <h3 class="card-title mb-2">สำรองและกู้คืนข้อมูล (JSON)</h3>
@@ -6671,38 +7789,20 @@
         prjDraft = {
           _isNew: true,
           id: `PRJ-${String(state.data.projects.length + 1).padStart(3, "0")}`,
-          name: "",
-          projectCode: "",
-          owner: "",
-          deptOffice: "หน่วยควบคุมงานก่อสร้างฯ",
-          memoDocPrefix: DEFAULT_DOC_PREFIX,
-          memoRecipient: "ประธานกรรมการตรวจรับพัสดุ",
-          memoNote: "",
-          contractNo: "",
-          contractSignedDate: start,
-          contractor: "",
-          contractorLine1: "",
-          contractorLine2: "",
-          location: "",
-          startDate: start,
-          endDate: addDaysDmy(start, 89),
-          durationDays: 90,
-          eotDays: 0,
-          contractValue: 0,
-          budgetYear: Number(start.slice(6, 10)) + 543,
-          logoDataUrl: "",
-          garudaDataUrl: "",
+          name: "", projectCode: "", owner: "", deptOffice: "หน่วยควบคุมงานก่อสร้างฯ",
+          memoDocPrefix: DEFAULT_DOC_PREFIX, memoRecipient: "ประธานกรรมการตรวจรับพัสดุ", memoNote: "",
+          contractNo: "", contractSignedDate: start, contractor: "", contractorLine1: "", contractorLine2: "",
+          location: "", startDate: start, endDate: addDaysDmy(start, 89), durationDays: 90, eotDays: 0,
+          contractValue: 0, budgetYear: Number(start.slice(6, 10)) + 543, logoDataUrl: "", garudaDataUrl: "",
           committee: [{ name: "", position: "ประธานกรรมการตรวจรับพัสดุ" }],
           supervisors: [{ name: "", position: "ผู้ควบคุมงาน" }],
           signers: [{ role: "ผู้ควบคุมงาน", name: "", position: "ผู้ควบคุมงาน" }],
           installments: [
-            { label: "งวดที่ 1", value: "", note: "" },
-            { label: "งวดที่ 2", value: "", note: "" },
-            { label: "งวดที่ 3", value: "", note: "" }
+            { label: "งวดที่ 1", value: "", note: "" }, { label: "งวดที่ 2", value: "", note: "" }, { label: "งวดที่ 3", value: "", note: "" }
           ],
-          monthlyOverrides: {},
-          sCurvePlan: {},
-          sCurveActualOverride: {},
+          monthlyOverrides: {}, sCurvePlan: {}, sCurveActualOverride: {},
+          boqSchedule: [],
+          scheduleMeta: { rowsPerPage: 36, autoWeight: true, showSCurveOverlay: true, showInstallmentBands: true, installmentBands: [] },
           settings: { thaiDigits: true, buddhistYearPrint: true }
         };
       }
@@ -6884,7 +7984,6 @@
       await tryAutoSync("deleteProject", { id, cascade: true });
     }
 
-    // Export / Import JSON (รองรับเลือก Merge หรือ Replace) & CSV (State-Machine Parser)
     function downloadFile(content, filename, mime) {
       const blob = new Blob([content], { type: mime });
       const url = URL.createObjectURL(blob);
@@ -6928,9 +8027,8 @@
       if (!pendingImportData) return;
       const inc = pendingImportData;
       pendingImportData = null;
-      if (mode === "replace") {
-        state.data = inc;
-      } else {
+      if (mode === "replace") state.data = inc;
+      else {
         const upsertArr = (target, items) => {
           items.forEach(it => {
             const idx = target.findIndex(x => x.id === it.id);
@@ -6988,25 +8086,15 @@
             const existing = state.data.reports.find(x => x.id === id);
             const importedLaborTotal = Number(cols[8] || 0);
             const rec = {
-              id,
-              projectId: pId,
-              date: dmy,
-              dayNo: Number(cols[2] || 1),
-              dayType: cols[3] || "วันทำงาน",
-              weatherMorning: cols[4] || "แจ่มใส",
-              weatherAfternoon: cols[5] || "แจ่มใส",
-              rainMm: Number(cols[6] || 0),
-              workSummary: cols[7] || "",
+              id, projectId: pId, date: dmy, dayNo: Number(cols[2] || 1),
+              dayType: cols[3] || "วันทำงาน", weatherMorning: cols[4] || "แจ่มใส", weatherAfternoon: cols[5] || "แจ่มใส",
+              rainMm: Number(cols[6] || 0), workSummary: cols[7] || "",
               workItems: existing?.workItems || [],
               labor: (existing?.labor && existing.labor.length) ? existing.labor : (importedLaborTotal > 0 ? [{ role: "รวมแรงงาน (นำเข้า CSV)", count: importedLaborTotal }] : []),
               equipment: existing?.equipment || [],
-              progressActual: Number(cols[9] || 0),
-              progressPlan: Number(cols[10] || 0),
-              materials: cols[11] || "",
-              issues: cols[12] || "",
-              orders: cols[13] || "",
-              recordedBy: cols[14] || state.config.currentUser,
-              updatedAt: nowTimestampDmy()
+              progressActual: Number(cols[9] || 0), progressPlan: Number(cols[10] || 0),
+              materials: cols[11] || "", issues: cols[12] || "", orders: cols[13] || "",
+              recordedBy: cols[14] || state.config.currentUser, updatedAt: nowTimestampDmy()
             };
             if (existing?.memoMeta) rec.memoMeta = existing.memoMeta;
             const idx = state.data.reports.findIndex(x => x.id === id);
