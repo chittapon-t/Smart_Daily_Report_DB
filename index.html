@@ -334,6 +334,53 @@
       color: #93c5fd;
     }
 
+    /* แผงควบคุมช่วงวันที่พิมพ์รายงานประจำวัน */
+    .print-range-panel {
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .segmented-ctrl {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 3px;
+      flex-wrap: wrap;
+    }
+    .segmented-btn {
+      padding: 5px 12px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .segmented-btn:hover { color: #fff; background: rgba(59, 130, 246, 0.12); }
+    .segmented-btn.active { background: var(--blue); color: #fff; }
+    .range-warn-banner {
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.12);
+      color: #fde68a;
+    }
+    .range-warn-banner.error {
+      border-color: rgba(239, 68, 68, 0.5);
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+    }
+
     .badge {
       display: inline-flex;
       align-items: center;
@@ -543,6 +590,19 @@
       font-size: 12px;
       color: #cbd5e1;
       line-height: 1.5;
+    }
+
+    .print-empty-state {
+      max-width: 160mm;
+      margin: 40px auto;
+      padding: 28px 20px;
+      text-align: center;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px dashed #475569;
+      border-radius: 12px;
+      color: #cbd5e1;
+      font-family: "Noto Sans Thai", "Sarabun", sans-serif;
+      font-size: 14px;
     }
 
     /* =====================================================================
@@ -1051,6 +1111,7 @@
     const STORAGE_CONFIG_KEY = "sdr_cloud_config_v1";
     const STORAGE_QUEUE_KEY = "sdr_cloud_queue_v1";
     const MAX_IMAGE_CHARS = 40000;
+    const MAX_DAILY_RANGE_DAYS = 366;
 
     const THAI_MONTHS = ["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
     const THAI_MONTHS_SHORT = ["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
@@ -1171,7 +1232,7 @@
       return s || DEFAULT_DOC_PREFIX;
     }
 
-    // ดึงเฉพาะส่วน "เลข" มาแสดงในช่องกรอก กรณีข้อมูลเดิมบันทึกไว้แบบเต็ม (เช่น ทนธ.พิเศษ.017.4/2569 -> .017.4 หรือ 017.4)
+    // ดึงเฉพาะส่วน "เลข" มาแสดงในช่องกรอก กรณีข้อมูลเดิมบันทึกไว้แบบเต็ม (เช่น ทนธ.พิเศษ.017.4/2569 -> 017.4)
     function extractDocNoNumberPart(p, storedDocNo) {
       const raw = String(storedDocNo ?? "").trim();
       if (!raw) return "";
@@ -1373,6 +1434,11 @@
       if (!m) return "";
       const dt = new Date(Number(m[1]), Number(m[2]) - 1 + Number(delta || 0), 1);
       return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}`;
+    }
+    function getFirstDayOfMonthDmy(monthKey) {
+      const m = /^(\d{4})-(\d{2})$/.exec(String(monthKey || ""));
+      if (!m) return todayDmy();
+      return `01/${m[2]}/${m[1]}`;
     }
     function getLastDayOfMonthDmy(monthKey) {
       const m = /^(\d{4})-(\d{2})$/.exec(String(monthKey || ""));
@@ -1883,7 +1949,12 @@
       selectedReportIds: new Set(),
       // Print tab state
       printFormat: "daily", // cover | daily | monthly | contract | matrix | portfolio
+      printDailyMode: "single", // single | range | batch
       printDateDmy: "",
+      printRangeStartDmy: "",
+      printRangeEndDmy: "",
+      printRangeOnlySaved: false,
+      printRangeExcludeHolidays: false,
       printMonth: "",
       printBatchIds: [],
       printFont: "thsarabun", // thsarabun | sarabun
@@ -2025,18 +2096,27 @@
       const p = getActiveProject();
       const reps = getActiveReports();
       if (reps.length) {
-        state.entryDateDmy = reps[reps.length - 1].date;
-        state.printDateDmy = reps[reps.length - 1].date;
-        state.printMonth = getMonthKeyFromDmy(reps[reps.length - 1].date);
+        const firstDate = reps[0].date;
+        const lastDate = reps[reps.length - 1].date;
+        state.entryDateDmy = lastDate;
+        state.printDateDmy = lastDate;
+        state.printMonth = getMonthKeyFromDmy(lastDate);
+        state.printRangeEndDmy = lastDate;
+        state.printRangeStartDmy = diffDaysInclusiveDmy(firstDate, lastDate) <= 31 ? firstDate : addDaysDmy(lastDate, -6);
       } else if (p) {
         state.entryDateDmy = p.startDate || todayDmy();
         state.printDateDmy = state.entryDateDmy;
         state.printMonth = getMonthKeyFromDmy(state.entryDateDmy) || getMonthKeyFromDmy(todayDmy());
+        state.printRangeStartDmy = state.entryDateDmy;
+        state.printRangeEndDmy = addDaysDmy(state.entryDateDmy, 6);
       }
       if (p && p.settings) {
         state.printThaiDigits = p.settings.thaiDigits !== false;
         state.printBuddhistYear = p.settings.buddhistYearPrint !== false;
       }
+      state.printDailyMode = "single";
+      state.printRangeOnlySaved = false;
+      state.printRangeExcludeHolidays = false;
       state.entryDraft = null;
       state.entryDirty = false;
       state.selectedReportIds = new Set();
@@ -3094,6 +3174,7 @@
     async function saveAndPrintEntry() {
       await saveEntryReport(false);
       state.printFormat = "daily";
+      state.printDailyMode = "single";
       state.printDateDmy = state.entryDateDmy;
       state.printBatchIds = [];
       switchTab("print");
@@ -3121,6 +3202,7 @@
       closeModal();
       state.data.reports = state.data.reports.filter(r => r.id !== reportId);
       state.selectedReportIds.delete(reportId);
+      state.printBatchIds = state.printBatchIds.filter(id => id !== reportId);
       saveLocalData();
       if (refreshEntry) {
         state.entryDraft = null;
@@ -3459,7 +3541,7 @@
                     <td class="text-center font-bold">${Number(r.progressActual || 0).toFixed(2)}%</td>
                     <td class="text-center" style="white-space:nowrap;">
                       <button class="btn btn-xs" data-dmy="${escapeHtml(r.date)}" onclick="changeEntryDate(this.dataset.dmy); switchTab('entry')">แก้</button>
-                      <button class="btn btn-xs btn-warning" data-dmy="${escapeHtml(r.date)}" onclick="state.printFormat='daily'; state.printDateDmy=this.dataset.dmy; state.printBatchIds=[]; switchTab('print')">พิมพ์</button>
+                      <button class="btn btn-xs btn-warning" data-dmy="${escapeHtml(r.date)}" onclick="state.printFormat='daily'; state.printDailyMode='single'; state.printDateDmy=this.dataset.dmy; state.printBatchIds=[]; switchTab('print')">พิมพ์</button>
                       <button class="btn btn-xs btn-danger" data-rid="${escapeHtml(r.id)}" onclick="executeDeleteReport(this.dataset.rid, false)">ลบ</button>
                     </td>
                   </tr>
@@ -3485,6 +3567,7 @@
     function batchPrintSelectedRecords() {
       if (state.selectedReportIds.size === 0) return;
       state.printFormat = "daily";
+      state.printDailyMode = "batch";
       state.printBatchIds = Array.from(state.selectedReportIds);
       switchTab("print");
     }
@@ -3503,6 +3586,7 @@
       const idSet = new Set(ids);
       state.data.reports = state.data.reports.filter(r => !idSet.has(r.id));
       state.selectedReportIds.clear();
+      state.printBatchIds = state.printBatchIds.filter(id => !idSet.has(id));
       saveLocalData();
       closeModal();
       renderRecordsResults();
@@ -3511,8 +3595,161 @@
     }
 
     // =========================================================================
-    // K. TAB 4: PRINT CENTER A4 (DAILY & MONTHLY OFFICIAL MEMO 100% IDENTICAL)
+    // K. TAB 4: PRINT CENTER A4 (DAILY RANGE + OFFICIAL MEMO 100% IDENTICAL)
     // =========================================================================
+    function getDailyPrintInfo(p, repsInput = null) {
+      const reps = repsInput || (p ? getReportsForProject(p.id) : []);
+      if (!p) {
+        return { dates: [], rawCount: 0, isInvalidRange: false, isTruncated: false, mode: state.printDailyMode };
+      }
+
+      if (state.printDailyMode === "batch") {
+        const batchDates = reps
+          .filter(r => state.printBatchIds.includes(r.id))
+          .map(r => r.date);
+        return {
+          dates: batchDates,
+          rawCount: batchDates.length,
+          isInvalidRange: false,
+          isTruncated: false,
+          mode: "batch"
+        };
+      }
+
+      if (state.printDailyMode === "range") {
+        const sDmy = normalizeDmyFlexible(state.printRangeStartDmy);
+        const eDmy = normalizeDmyFlexible(state.printRangeEndDmy);
+        const sDt = parseDmy(sDmy);
+        const eDt = parseDmy(eDmy);
+        if (!sDt || !eDt || eDt < sDt) {
+          return { dates: [], rawCount: 0, isInvalidRange: true, isTruncated: false, mode: "range" };
+        }
+        const repByDate = {};
+        reps.forEach(r => { repByDate[r.date] = r; });
+
+        const rawList = getDateListDmy(sDmy, eDmy);
+        const isTruncated = rawList.length > MAX_DAILY_RANGE_DAYS;
+        const capped = rawList.slice(0, MAX_DAILY_RANGE_DAYS);
+        const filtered = capped.filter(dmy => {
+          const r = repByDate[dmy];
+          if (state.printRangeOnlySaved && !r) return false;
+          if (state.printRangeExcludeHolidays && r) {
+            if (r.dayType === "วันหยุดประจำสัปดาห์" || r.dayType === "วันหยุดนักขัตฤกษ์") return false;
+          }
+          return true;
+        });
+        return {
+          dates: filtered,
+          rawCount: rawList.length,
+          isInvalidRange: false,
+          isTruncated,
+          mode: "range"
+        };
+      }
+
+      // Single mode
+      const singleDate = state.printDateDmy || (reps.length ? reps[reps.length - 1].date : (p.startDate || todayDmy()));
+      return {
+        dates: [singleDate],
+        rawCount: 1,
+        isInvalidRange: false,
+        isTruncated: false,
+        mode: "single"
+      };
+    }
+
+    function setPrintDailyMode(mode) {
+      const p = getActiveProject();
+      const reps = p ? getReportsForProject(p.id) : [];
+      state.printDailyMode = mode;
+      if (mode === "range") {
+        if (!state.printRangeStartDmy || !state.printRangeEndDmy) {
+          const anchor = state.printDateDmy || (reps.length ? reps[reps.length - 1].date : (p?.startDate || todayDmy()));
+          state.printRangeEndDmy = anchor;
+          state.printRangeStartDmy = addDaysDmy(anchor, -6);
+        }
+      } else if (mode === "single") {
+        if (!state.printDateDmy) {
+          state.printDateDmy = reps.length ? reps[reps.length - 1].date : (p?.startDate || todayDmy());
+        }
+      }
+      renderPrintCenter();
+    }
+
+    function setPrintRangeStart(dmy) {
+      if (!dmy) return;
+      state.printRangeStartDmy = dmy;
+      renderPrintCenter();
+    }
+
+    function setPrintRangeEnd(dmy) {
+      if (!dmy) return;
+      state.printRangeEndDmy = dmy;
+      renderPrintCenter();
+    }
+
+    function setPrintRangePreset(preset) {
+      const p = getActiveProject();
+      if (!p) return;
+      const reps = getReportsForProject(p.id);
+      if (preset === "last7") {
+        const end = reps.length ? reps[reps.length - 1].date : (state.printDateDmy || todayDmy());
+        let start = addDaysDmy(end, -6);
+        if (p.startDate && dmyToCompact(start) < dmyToCompact(p.startDate) && dmyToCompact(p.startDate) <= dmyToCompact(end)) {
+          start = p.startDate;
+        }
+        state.printRangeStartDmy = start;
+        state.printRangeEndDmy = end;
+        state.printDailyMode = "range";
+      } else if (preset === "month") {
+        const mk = getMonthKeyFromDmy(state.printRangeStartDmy || state.printDateDmy) || state.printMonth || getMonthKeyFromDmy(todayDmy());
+        state.printRangeStartDmy = getFirstDayOfMonthDmy(mk);
+        state.printRangeEndDmy = getLastDayOfMonthDmy(mk);
+        state.printDailyMode = "range";
+      } else if (preset === "recorded") {
+        if (!reps.length) {
+          showToast("โครงการนี้ยังไม่มีรายงานที่บันทึกไว้", "warning");
+          return;
+        }
+        state.printRangeStartDmy = reps[0].date;
+        state.printRangeEndDmy = reps[reps.length - 1].date;
+        state.printRangeOnlySaved = true;
+        state.printDailyMode = "range";
+      } else if (preset === "contract") {
+        const start = p.startDate || todayDmy();
+        let end = getProjectEffectiveEndDmy(p) || start;
+        const total = diffDaysInclusiveDmy(start, end);
+        if (total > MAX_DAILY_RANGE_DAYS) {
+          end = addDaysDmy(start, MAX_DAILY_RANGE_DAYS - 1);
+          showToast(`ช่วงสัญญาเกิน ${MAX_DAILY_RANGE_DAYS} วัน ระบบจำกัดช่วงแรกไว้ ${MAX_DAILY_RANGE_DAYS} วัน`, "warning", 4000);
+        }
+        state.printRangeStartDmy = start;
+        state.printRangeEndDmy = end;
+        state.printDailyMode = "range";
+      }
+      renderPrintCenter();
+    }
+
+    function clearPrintBatchMode() {
+      state.printBatchIds = [];
+      state.printDailyMode = "single";
+      renderPrintCenter();
+    }
+
+    function triggerPrint() {
+      const p = getActiveProject();
+      if (!p) return;
+      if (state.printFormat === "daily") {
+        const info = getDailyPrintInfo(p);
+        if (info.isInvalidRange || info.dates.length === 0) {
+          showToast("ไม่มีหน้าเอกสารให้พิมพ์ กรุณาตรวจสอบช่วงวันที่หรือตัวกรอง", "warning", 3500);
+          return;
+        }
+      }
+      const isLandscape = state.printFormat === "matrix" || state.printFormat === "portfolio";
+      printReport(isLandscape ? "landscape" : "portrait", "0");
+    }
+
     function renderPrintCenter() {
       const p = getActiveProject();
       const box = document.getElementById("tab-print");
@@ -3521,7 +3758,20 @@
       const months = getProjectMonthsForPicker(p, reps);
       if (!state.printMonth || !months.includes(state.printMonth)) state.printMonth = months[months.length - 1];
       if (!state.printDateDmy) state.printDateDmy = reps.length ? reps[reps.length - 1].date : (p.startDate || todayDmy());
+      if (!state.printRangeStartDmy) state.printRangeStartDmy = reps.length ? reps[0].date : state.printDateDmy;
+      if (!state.printRangeEndDmy) state.printRangeEndDmy = state.printDateDmy;
+
+      // หากสลับมาที่ daily และยังมี batch จากแท็บ 3 แต่ mode ไม่ตรง ให้ sync อัตโนมัติ
+      if (state.printDailyMode === "batch" && state.printBatchIds.length === 0) {
+        state.printDailyMode = "single";
+      }
+
       const isLandscape = state.printFormat === "matrix" || state.printFormat === "portfolio";
+      const dailyInfo = state.printFormat === "daily" ? getDailyPrintInfo(p, reps) : null;
+      const printPageCount = dailyInfo ? dailyInfo.dates.length : 0;
+      const printBtnLabel = state.printFormat === "daily"
+        ? `🖨️ สั่งพิมพ์ / Save as PDF (${printPageCount} หน้า)`
+        : "🖨️ สั่งพิมพ์ / Save as PDF";
 
       const formats = [
         { k: "cover", t: "1. หน้าปก", s: "A4 แนวตั้ง" },
@@ -3531,6 +3781,79 @@
         { k: "matrix", t: "5. ตารางคุม Matrix", s: "A4 แนวนอน" },
         { k: "portfolio", t: "6. รวมทุกโครงการ", s: "A4 แนวนอน" }
       ];
+
+      const showMonthPicker = state.printFormat === "monthly" || state.printFormat === "matrix";
+      const showTableSizeSlider = state.printFormat === "contract" || state.printFormat === "portfolio";
+      const settingsGridCols = (showMonthPicker || showTableSizeSlider) ? "grid-4" : "grid-3";
+
+      let dailyControlsHtml = "";
+      if (state.printFormat === "daily") {
+        const badgeCls = dailyInfo.isInvalidRange || printPageCount === 0 ? "badge-rose" : (printPageCount > 60 ? "badge-amber" : "badge-emerald");
+        const countText = dailyInfo.isInvalidRange
+          ? "ช่วงวันที่ไม่ถูกต้อง"
+          : `รวมที่จะพิมพ์: ${printPageCount} หน้า`;
+
+        dailyControlsHtml = `
+          <div class="print-range-panel">
+            <div class="flex-between mb-2">
+              <div class="flex-row">
+                <span class="text-xs font-bold text-muted">รูปแบบการเลือกวันพิมพ์:</span>
+                <div class="segmented-ctrl">
+                  <button type="button" class="segmented-btn ${state.printDailyMode === "single" ? "active" : ""}" onclick="setPrintDailyMode('single')">วันเดียว</button>
+                  <button type="button" class="segmented-btn ${state.printDailyMode === "range" ? "active" : ""}" onclick="setPrintDailyMode('range')">ช่วงวันที่ (เลือกได้หลายวัน)</button>
+                  ${state.printBatchIds.length > 0 ? `<button type="button" class="segmented-btn ${state.printDailyMode === "batch" ? "active" : ""}" onclick="setPrintDailyMode('batch')">ที่เลือกจากแท็บ 3 (${state.printBatchIds.length})</button>` : ""}
+                </div>
+              </div>
+              <span class="badge ${badgeCls}">${countText}</span>
+            </div>
+
+            ${state.printDailyMode === "single" ? `
+              <div class="flex-between">
+                <div class="flex-row">
+                  <button class="btn btn-sm" onclick="state.printDateDmy=addDaysDmy(state.printDateDmy,-1); renderPrintCenter()">← วันก่อนหน้า</button>
+                  <input type="date" class="input" style="width:auto;" value="${dmyToYmd(state.printDateDmy)}" onchange="state.printDateDmy=ymdToDmy(this.value); renderPrintCenter()">
+                  <button class="btn btn-sm" onclick="state.printDateDmy=addDaysDmy(state.printDateDmy,1); renderPrintCenter()">วันถัดไป →</button>
+                  <span class="text-xs text-muted">${formatDatePrint(state.printDateDmy, true, false, true)}</span>
+                </div>
+                <button class="btn btn-sm" onclick="openDailyMemoMetaModal()">✏️ แก้ไขข้อมูลบันทึกข้อความวันนี้</button>
+              </div>
+            ` : state.printDailyMode === "range" ? `
+              <div class="grid grid-2 mb-2" style="max-width:560px;">
+                <div class="field">
+                  <label>ตั้งแต่วันที่</label>
+                  <input type="date" class="input" value="${dmyToYmd(state.printRangeStartDmy)}" onchange="setPrintRangeStart(ymdToDmy(this.value))">
+                </div>
+                <div class="field">
+                  <label>ถึงวันที่</label>
+                  <input type="date" class="input" value="${dmyToYmd(state.printRangeEndDmy)}" onchange="setPrintRangeEnd(ymdToDmy(this.value))">
+                </div>
+              </div>
+              <div class="flex-between">
+                <div class="flex-row">
+                  <span class="text-xs text-muted">เลือกด่วน:</span>
+                  <button type="button" class="btn btn-xs" onclick="setPrintRangePreset('last7')">7 วันล่าสุด</button>
+                  <button type="button" class="btn btn-xs" onclick="setPrintRangePreset('month')">ทั้งเดือนนี้</button>
+                  <button type="button" class="btn btn-xs" onclick="setPrintRangePreset('recorded')">เฉพาะวันที่มีบันทึกทั้งหมด</button>
+                  <button type="button" class="btn btn-xs" onclick="setPrintRangePreset('contract')">ตลอดสัญญา</button>
+                </div>
+                <div class="flex-row text-xs">
+                  <label class="flex-row" style="cursor:pointer;"><input type="checkbox" ${state.printRangeOnlySaved ? "checked" : ""} onchange="state.printRangeOnlySaved=this.checked; renderPrintCenter()"> เฉพาะวันที่มีบันทึกแล้ว</label>
+                  <label class="flex-row" style="cursor:pointer;"><input type="checkbox" ${state.printRangeExcludeHolidays ? "checked" : ""} onchange="state.printRangeExcludeHolidays=this.checked; renderPrintCenter()"> ข้ามวันหยุด</label>
+                </div>
+              </div>
+              ${dailyInfo.isInvalidRange ? `<div class="range-warn-banner error">⚠ วันที่เริ่มต้นต้องไม่มากกว่าวันที่สิ้นสุด กรุณาปรับช่วงวันที่ใหม่</div>` : ""}
+              ${dailyInfo.isTruncated ? `<div class="range-warn-banner">⚠ ช่วงวันที่เลือกยาว ${dailyInfo.rawCount} วัน ระบบจำกัดแสดงและพิมพ์สูงสุดไม่เกิน ${MAX_DAILY_RANGE_DAYS} วันต่อครั้ง</div>` : ""}
+              ${!dailyInfo.isInvalidRange && printPageCount > 60 ? `<div class="range-warn-banner">⚠ มีเอกสารจำนวนมาก (${printPageCount} หน้า) การสร้างตัวอย่าง PDF อาจใช้เวลาสักครู่ แนะนำพิมพ์แบ่งทีละเดือนหากเครื่องช้า</div>` : ""}
+              <div class="text-xs text-muted mt-2">💡 เลขที่หนังสือและเนื้อหาจะดึงแยกตามแต่ละวันอัตโนมัติ (ข้ามปีจะเปลี่ยน /2569 → /2570 ให้เอง) • ต้องการแก้ไขเฉพาะวันให้สลับเป็นโหมด "วันเดียว"</div>
+            ` : `
+              <div class="flex-between">
+                <div class="text-sm">กำลังพิมพ์รายการที่เลือกไว้จากแท็บ <strong>3. รายการ &amp; ตารางคุม</strong> จำนวน <strong>${printPageCount} วัน</strong></div>
+                <button type="button" class="btn btn-xs btn-danger" onclick="clearPrintBatchMode()">ล้างชุดที่เลือก</button>
+              </div>
+            `}
+          </div>
+        `;
+      }
 
       box.innerHTML = `
         <div class="card no-print">
@@ -3545,25 +3868,26 @@
               </div>
             </div>
             <div class="flex-row">
-              ${state.printFormat === "daily" ? `<button class="btn btn-sm" onclick="openDailyMemoMetaModal()">✏️ แก้ไขข้อมูลบันทึกข้อความวันนี้</button>` : ""}
               ${state.printFormat === "monthly" ? `<button class="btn btn-sm" onclick="openMonthlyOverrideModal()">✏️ แก้ไขข้อมูลบันทึกข้อความเดือนนี้</button>` : ""}
               <label class="btn btn-sm" style="cursor:pointer;" title="อัปโหลดรูปตราครุฑใส่หัวบันทึกข้อความ">
                 🦅 ตราครุฑ<input type="file" accept="image/*" style="display:none;" onchange="handleGarudaQuickUpload(event)">
               </label>
-              <button class="btn btn-primary" onclick="printReport('${isLandscape ? "landscape" : "portrait"}', '0')">🖨️ สั่งพิมพ์ / Save as PDF</button>
+              <button class="btn btn-primary" onclick="triggerPrint()" ${state.printFormat === "daily" && (dailyInfo.isInvalidRange || printPageCount === 0) ? "disabled" : ""}>${printBtnLabel}</button>
             </div>
           </div>
 
           <div class="grid grid-3 mb-3" style="grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;">
             ${formats.map(f => `
-              <button class="btn ${state.printFormat === f.k ? "btn-primary" : ""}" style="flex-direction:column;height:auto;padding:8px 6px;" onclick="state.printFormat='${f.k}'; if(state.printFormat!=='daily') state.printBatchIds=[]; renderPrintCenter()">
+              <button class="btn ${state.printFormat === f.k ? "btn-primary" : ""}" style="flex-direction:column;height:auto;padding:8px 6px;" onclick="state.printFormat='${f.k}'; if(state.printFormat!=='daily' && state.printDailyMode==='batch'){state.printDailyMode='single';} renderPrintCenter()">
                 <span class="text-sm">${f.t}</span>
                 <span class="text-xs" style="font-weight:400;opacity:0.85;">${f.s}</span>
               </button>
             `).join("")}
           </div>
 
-          <div class="grid grid-4 mb-2" style="align-items:end;">
+          ${dailyControlsHtml}
+
+          <div class="grid ${settingsGridCols} mb-2" style="align-items:end;">
             <div class="field">
               <label>ฟอนต์เอกสาร</label>
               <select class="select" onchange="state.printFont=this.value; renderPrintAreaHtml()">
@@ -3588,21 +3912,19 @@
               <label>ซูมตัวอย่าง: ${Math.round(state.printZoom * 100)}%</label>
               <input type="range" min="0.45" max="1.15" step="0.05" value="${state.printZoom}" oninput="state.printZoom=parseFloat(this.value); document.getElementById('print-zoom-wrap').style.transform='scale('+this.value+')'; this.previousElementSibling.textContent='ซูมตัวอย่าง: '+Math.round(this.value*100)+'%'">
             </div>
-            <div class="field">
-              ${state.printFormat === "daily" ? `
-                <label>วันที่พิมพ์ (${state.printBatchIds.length ? `Batch ${state.printBatchIds.length} วัน` : "เดี่ยว"})</label>
-                <div class="flex-row" style="flex-wrap:nowrap;">
-                  <button class="btn btn-sm" onclick="state.printBatchIds=[]; state.printDateDmy=addDaysDmy(state.printDateDmy,-1); renderPrintCenter()">←</button>
-                  <input type="date" class="input" value="${dmyToYmd(state.printDateDmy)}" onchange="state.printBatchIds=[]; state.printDateDmy=ymdToDmy(this.value); renderPrintAreaHtml()">
-                  <button class="btn btn-sm" onclick="state.printBatchIds=[]; state.printDateDmy=addDaysDmy(state.printDateDmy,1); renderPrintCenter()">→</button>
-                </div>
-              ` : (state.printFormat === "monthly" || state.printFormat === "matrix") ? `
+            ${showMonthPicker ? `
+              <div class="field">
                 <label>เลือกเดือน</label>
                 <select class="select" onchange="state.printMonth=this.value; renderPrintAreaHtml()">
                   ${months.map(mk => `<option value="${mk}" ${mk === state.printMonth ? "selected" : ""}>${formatMonthLabel(mk, true, false)}</option>`).join("")}
                 </select>
-              ` : `<label>ขนาดฟอนต์ตาราง: ${state.printTableSize}pt</label><input type="range" min="9" max="12.5" step="0.5" value="${state.printTableSize}" oninput="state.printTableSize=parseFloat(this.value); document.documentElement.style.setProperty('--print-table-size', this.value+'pt'); this.previousElementSibling.textContent='ขนาดฟอนต์ตาราง: '+this.value+'pt'">`}
-            </div>
+              </div>
+            ` : showTableSizeSlider ? `
+              <div class="field">
+                <label>ขนาดฟอนต์ตาราง: ${state.printTableSize}pt</label>
+                <input type="range" min="9" max="12.5" step="0.5" value="${state.printTableSize}" oninput="state.printTableSize=parseFloat(this.value); document.documentElement.style.setProperty('--print-table-size', this.value+'pt'); this.previousElementSibling.textContent='ขนาดฟอนต์ตาราง: '+this.value+'pt'">
+              </div>
+            ` : ""}
           </div>
 
           <div class="flex-between mb-2">
@@ -3634,12 +3956,17 @@
       if (state.printFormat === "cover") {
         area.innerHTML = buildCoverHtml(p, useBE, useThai);
       } else if (state.printFormat === "daily") {
-        const reps = getActiveReports();
-        const batchList = state.printBatchIds.length
-          ? reps.filter(r => state.printBatchIds.includes(r.id))
-          : [];
-        const dates = batchList.length ? batchList.map(r => r.date) : [state.printDateDmy || todayDmy()];
-        area.innerHTML = dates.map((dmy, idx) => buildDailyMemoHtml(p, dmy, useBE, useThai, idx > 0)).join("");
+        const reps = getReportsForProject(p.id);
+        const info = getDailyPrintInfo(p, reps);
+        if (info.isInvalidRange) {
+          area.innerHTML = `<div class="print-empty-state no-print"><strong>ช่วงวันที่ไม่ถูกต้อง</strong><div class="mt-2 text-sm">วันที่เริ่มต้นต้องน้อยกว่าหรือเท่ากับวันที่สิ้นสุด กรุณาเลือกช่วงวันที่ใหม่อีกครั้ง</div></div>`;
+          return;
+        }
+        if (info.dates.length === 0) {
+          area.innerHTML = `<div class="print-empty-state no-print"><strong>ไม่พบรายงานที่ตรงกับช่วงวันที่ / ตัวกรองที่เลือก</strong><div class="mt-2 text-sm">ลองยกเลิกตัวเลือก "เฉพาะวันที่มีบันทึกแล้ว" หรือ "ข้ามวันหยุด" เพื่อแสดงเอกสารทั้งหมดในช่วงวันที่นั้น</div></div>`;
+          return;
+        }
+        area.innerHTML = info.dates.map((dmy, idx) => buildDailyMemoHtml(p, dmy, useBE, useThai, idx > 0, reps)).join("");
       } else if (state.printFormat === "monthly") {
         area.innerHTML = buildMonthlyMemoHtml(p, state.printMonth, useBE, useThai);
       } else if (state.printFormat === "contract") {
@@ -3931,11 +4258,33 @@
       return mainSheet + appendix;
     }
 
-    function buildDailyMemoHtml(p, targetDmy, useBE, useThai, isPageBreak = false) {
-      const reps = getReportsForProject(p.id);
+    function buildDailyMemoHtml(p, targetDmy, useBE, useThai, isPageBreak = false, cachedReps = null) {
+      const reps = cachedReps || getReportsForProject(p.id);
       const dayKeys = [addDaysDmy(targetDmy, -2), addDaysDmy(targetDmy, -1), targetDmy];
       const findRep = dmy => reps.find(r => r.date === dmy) || null;
-      const curRep = findRep(targetDmy) || createEmptyReport(p, targetDmy);
+      const targetCompactCur = dmyToCompact(targetDmy);
+      const existingCur = findRep(targetDmy);
+      const prevLatest = existingCur ? null : getLatestProgressReport(reps.filter(x => dmyToCompact(x.date) < targetCompactCur));
+      const curRep = existingCur || {
+        id: makeReportId(p.id, targetDmy),
+        projectId: p.id,
+        date: targetDmy,
+        dayNo: calcDayNo(p, targetDmy),
+        dayType: "วันทำงาน",
+        weatherMorning: "แจ่มใส",
+        weatherAfternoon: "แจ่มใส",
+        rainMm: 0,
+        workSummary: "",
+        workItems: [],
+        labor: [],
+        equipment: [],
+        materials: "",
+        issues: "",
+        orders: "",
+        progressActual: Number(prevLatest?.progressActual || 0),
+        progressPlan: Number(prevLatest?.progressPlan || 0),
+        recordedBy: state.config.currentUser || "ผู้ควบคุมงาน"
+      };
       const meta = curRep.memoMeta || {};
 
       const dayStats = dayKeys.map(dmy => {
